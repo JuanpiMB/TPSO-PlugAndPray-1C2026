@@ -1,6 +1,6 @@
-#include <utils/hello.h>
+#include <headers/main.h>
 
 int main(int argc, char* argv[]) {
-    saludar("kernel_scheduler");
+    inicializar_kernel_scheduler(argc, argv);
     return 0;
 }

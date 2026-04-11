@@ -1,6 +1,6 @@
-#include <utils/hello.h>
+#include <headers/main.h>
 
 int main(int argc, char* argv[]) {
-    saludar("memory_stick");
+    inicializar_memory_stick(argc, argv);
     return 0;
 }
