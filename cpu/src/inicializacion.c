@@ -12,13 +12,26 @@ void validar_argumentos(int argc, char* argv[]) {
 
 void inicializar_cpu(int argc, char* argv[]) {
     validar_argumentos(argc, argv);
+
     leer_configuracion(argv[1]);
+    if (configuracion == NULL){
+        fprintf(stderr, "Error al cargar el config\n");
+        exit(EXIT_FAILURE);
+    }
     logger = log_create("cpu.log", "CPU", true, configuracion->log_level);
     if (logger == NULL) {
         fprintf(stderr, "Error al crear el logger\n");
         exit(EXIT_FAILURE);
     }
-    identificador_modulo = atoi(argv[2]);
+    char* fin_conversion; 
+    long valor_convertido = strtol(argv[2], &fin_conversion, 10);
+    if (*fin_conversion != '\0'){ // si queda algo sin convertir, es invalido
+        fprintf(stderr, "Error: el identificador '%s' no es un numero valido\n", argv[2]);
+        exit(EXIT_FAILURE);
+    }
+    log_info(logger, "CPU iniciada correctamente. ID: %d", identificador_modulo);
+    
+    identificador_modulo = (int) valor_convertido;
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     t_kernel_scheduler* kernel_scheduler = conectarse_a_kernel_scheduler();
