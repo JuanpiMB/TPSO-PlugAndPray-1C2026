@@ -1,13 +1,13 @@
 #include <headers/conexion.h>
 
 t_kernel_scheduler* conectarse_a_kernel_scheduler() {
-    int kernel_memory_socket = crear_conexion(configuracion->ip_kernel_scheduler, configuracion->puerto_kernel_scheduler, logger);
-    if (kernel_memory_socket == -1) {
+    int kernel_scheduler_socket = crear_conexion(configuracion->ip_kernel_scheduler, configuracion->puerto_kernel_scheduler, logger);
+    if (kernel_scheduler_socket == -1) {
         log_error(logger, "Error al conectar con Kernel Scheduler en el puerto %s", configuracion->puerto_kernel_scheduler);
         exit(EXIT_FAILURE);
     }
     t_kernel_scheduler* nueva_kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
-    nueva_kernel_scheduler->socket = kernel_memory_socket;
+    nueva_kernel_scheduler->socket = kernel_scheduler_socket;
     return nueva_kernel_scheduler;
 }
 
