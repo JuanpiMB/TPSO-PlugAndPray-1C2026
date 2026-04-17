@@ -17,6 +17,7 @@ void inicializar_memory_stick(int argc, char* argv[]) {
         fprintf(stderr, "Error al crear el logger\n");
         exit(EXIT_FAILURE);
     }
+    log_info(logger, "Memory Stick iniciado correctamente");
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     iniciar_servidor_memory_stick();
