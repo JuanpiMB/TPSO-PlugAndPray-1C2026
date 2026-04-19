@@ -23,7 +23,7 @@ void inicializar_cpu(int argc, char* argv[]) {
         fprintf(stderr, "Error al crear el logger\n");
         exit(EXIT_FAILURE);
     }
-    char* fin_conversion; 
+    char* fin_conversion;
     long valor_convertido = strtol(argv[2], &fin_conversion, 10);
     if (*fin_conversion != '\0'){ // si queda algo sin convertir, es invalido
         fprintf(stderr, "Error: el identificador '%s' no es un numero valido\n", argv[2]);

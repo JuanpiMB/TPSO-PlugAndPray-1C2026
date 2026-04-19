@@ -86,7 +86,7 @@ bool chequear_validez_configuracion(t_log* logger_debug) {
     if (configuracion->segment_max_size <= 0) {
         return false;
     }
-    if (strcmp(configuracion->allocation_strategy, "BEST_FIT") != 0 && strcmp(configuracion->allocation_strategy, "WORST_FIT") != 0) {
+    if (strcmp(configuracion->allocation_strategy, "BEST") != 0 && strcmp(configuracion->allocation_strategy, "WORST") != 0) {
         return false;
     }
     if (configuracion->instruction_delay < 0) {

@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": [],
+      "args": ["configs/io.config", "teclado"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

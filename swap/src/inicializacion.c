@@ -13,7 +13,6 @@ void inicializar_swap(int argc, char* argv[]) {
     validar_argumentos(argc, argv);
     leer_configuracion(argv[1]);
     if (configuracion == NULL){
-        fprintf("Error al cargar la configuracion\n");
         exit(EXIT_FAILURE);
     }
     logger = log_create("swap.log", "Swap", true, configuracion->log_level);

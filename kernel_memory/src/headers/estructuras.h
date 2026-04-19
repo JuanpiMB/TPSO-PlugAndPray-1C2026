@@ -47,8 +47,8 @@ typedef struct Swap {
 } t_swap;
 
 // Variables globales
-extern t_log* logger; // Logger del proceso storage.
-extern t_configuracion* configuracion; // Configuracion del proceso storage.
+extern t_log* logger;
+extern t_configuracion* configuracion;
 extern t_log* logger_debug; // Logger para debug.}
 
 

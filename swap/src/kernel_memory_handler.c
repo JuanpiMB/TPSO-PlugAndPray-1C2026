@@ -2,8 +2,8 @@
 
 void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
     enviar_identificacion_modulo(kernel_memory->socket, NUEVA_SWAP, logger, NULL);
-     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
-     while (1) {
+    log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
+    while (1) {
         Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
         if (paquete == NULL) {
             log_error(logger, "Error al recibir datos de Kernel Memory en socket %d", kernel_memory->socket);

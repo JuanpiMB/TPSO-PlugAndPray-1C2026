@@ -60,7 +60,6 @@ void manejar_cliente(int* pclient_socket) {
     }
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
@@ -123,7 +122,7 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
     if (tipo == NUEVA_SWAP) {
         t_swap* swap = (t_swap*) estructura_conexion;
         pthread_t hilo_swap;
-        if (pthread_create(&hilo_swap, NULL, (void*) manejar_swap, swap) != 0) {
+        if (pthread_create(&hilo_swap, NULL, (void*) manejar_swap, (void*)swap) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion Swap en socket %d", swap->socket);
             free(swap);
             return;

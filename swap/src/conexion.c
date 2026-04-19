@@ -2,12 +2,14 @@
 
 t_kernel_memory* conectarse_a_kernel_memory() {
     int kernel_memory_socket = crear_conexion(configuracion->ip_kernel_memory, configuracion->puerto_kernel_memory, logger);
+    log_info(logger, "socket de Kernel Memory: %d", kernel_memory_socket);
     if (kernel_memory_socket == -1) {
         log_error(logger, "Error al conectar con Kernel Memory en el puerto %s", configuracion->puerto_kernel_memory);
         exit(EXIT_FAILURE);
     }
     t_kernel_memory* nueva_kernel_memory = malloc(sizeof(t_kernel_memory));
     nueva_kernel_memory->socket = kernel_memory_socket;
+    log_info(logger, "socket de Kernel Memory: %d", nueva_kernel_memory->socket);
     return nueva_kernel_memory;
 }
 
