@@ -83,6 +83,17 @@ typedef enum {
     NUEVA_KERNEL_MEMORY,
 } TipoConexion;
 
+typedef struct {
+    uint32_t pc;
+
+    uint8_t ax, bx, cx, dx;
+
+    uint32_t eax, ebx, ecx, edx;
+
+    uint32_t si, di;
+
+} t_registros;
+
 // Funciones de conexión
 
 /**

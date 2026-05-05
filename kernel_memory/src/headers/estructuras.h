@@ -29,16 +29,28 @@ typedef struct CONFIGURACION{
     char* scripts_basepath;
 } t_configuracion;
 
-typedef struct KernelScheduler {
+typedef struct CONTEXTO_PROCESO {
+    int pid;
+    t_list* programa;
+    t_registros registros;
+    t_list* segmentos;
+}t_contexto_proceso;
+typedef struct {
+    uint32_t inicio;
+    uint32_t tamanio;
+    bool libre;
+} t_bloque_memoria;
+
+typedef struct KERNEL_SCHEDULER {
     int socket;
 } t_kernel_scheduler;
 
-typedef struct Cpu {
+typedef struct CPU {
     int socket;
     int identificador;
 } t_cpu;
 
-typedef struct MemoryStick {
+typedef struct MEMORY_STICK {
     int socket;
 } t_memory_stick;
 
@@ -49,7 +61,11 @@ typedef struct Swap {
 // Variables globales
 extern t_log* logger;
 extern t_configuracion* configuracion;
-extern t_log* logger_debug; // Logger para debug.}
+extern t_log* logger_debug; // Logger para debug.
+extern void* memoria_principal;
+extern t_list* lista_particiones; // Lista de particiones de memoria.
+
+
 
 
 

@@ -1,6 +1,8 @@
 #include <headers/inicializacion.h>
 
 t_log*logger = NULL;
+void* memoria_principal;
+t_list* lista_particiones;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -25,4 +27,18 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
     iniciar_servidor_kernel_memory();
     crear_hilo_escucha();
     return;
+}
+
+void inicializar_memoria_principal(int tamanio) {
+    memoria_principal = malloc(tamanio);
+    
+    lista_particiones = list_create();
+
+    t_bloque_memoria* particion_inicial = malloc(sizeof(t_bloque_memoria));
+    particion_inicial->inicio = 0;
+    particion_inicial->tamanio = tamanio;
+    particion_inicial->libre = true;
+
+    list_add(lista_particiones, particion_inicial);
+    printf("Memoria principal inicializada con %u bytes.\n", tamanio);
 }

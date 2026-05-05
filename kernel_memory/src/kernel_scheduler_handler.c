@@ -18,3 +18,71 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         }
     }
 }
+
+t_list* obtener_programa(char* path){
+    t_list* programa = list_create();
+    char* linea_codigo = malloc(sizeof(char)*100);
+    char* path_carpeta = configuracion->scripts_basepath;
+    char* path_completo = string_new();
+    string_append(&path_completo, path_carpeta);
+    string_append(&path_completo, path);
+    FILE* archivo = fopen(path_completo, "r");
+    size_t len = 0;
+    ssize_t read;
+    while((read = getline(&linea_codigo, &len, archivo)) != -1){
+        list_add(programa,linea_codigo);
+        linea_codigo = malloc(sizeof(char)*100);
+    }
+    free(linea_codigo);
+    fclose(archivo);
+    return programa;
+}
+
+void inicializar_registros(t_contexto_proceso* contexto) {
+    contexto->registros.pc = 0;
+    contexto->registros.ax = 0;
+    contexto->registros.bx = 0;
+    contexto->registros.cx = 0;
+    contexto->registros.dx = 0;
+    contexto->registros.eax = 0;
+    contexto->registros.ebx = 0;
+    contexto->registros.ecx = 0;
+    contexto->registros.edx = 0;
+    contexto->registros.si = 0;
+    contexto->registros.di = 0;
+}
+
+t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
+    t_contexto_proceso* contexto = malloc(sizeof(t_contexto_proceso));
+    contexto->pid = pid;
+    inicializar_registros(contexto);
+    contexto->programa = obtener_programa(path_programa);
+    return contexto;
+}
+
+int asignar_espacio_proceso(uint32_t pid, uint32_t tamanio_requerido) {
+    for (int i = 0; i < list_size(lista_particiones); i++) {
+        t_bloque_memoria* particion = list_get(lista_particiones, i);
+
+        if (particion->libre && particion->tamanio >= tamanio_requerido) {
+            
+            if (particion->tamanio > tamanio_requerido) {
+                t_bloque_memoria* particion_sobrante = malloc(sizeof(t_bloque_memoria));
+                particion_sobrante->inicio = particion->inicio + tamanio_requerido;
+                particion_sobrante->tamanio = particion->tamanio - tamanio_requerido;
+                particion_sobrante->libre = true;
+
+                list_add_in_index(lista_particiones, i + 1, particion_sobrante);
+            }
+
+            particion->tamanio = tamanio_requerido;
+            particion->libre = false;
+
+            printf("Proceso %u asignado en la dirección %u\n", pid, particion->inicio);
+            return 0;
+        }
+    }
+
+    printf("Error: No hay espacio suficiente para el proceso %u\n", pid);
+    return -1;
+}

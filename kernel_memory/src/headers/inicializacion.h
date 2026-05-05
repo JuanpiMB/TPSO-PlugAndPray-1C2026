@@ -9,4 +9,6 @@ void validar_argumentos(int argc, char* argv[]);
 
 void inicializar_kernel_memory(int argc, char* argv[]);
 
+void inicializar_memoria_principal(int tamanio);
+
 #endif // HEADERS_INICIALIZACION_H
