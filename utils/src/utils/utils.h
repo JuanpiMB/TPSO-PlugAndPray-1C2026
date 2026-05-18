@@ -83,6 +83,12 @@ typedef enum {
     NUEVA_KERNEL_MEMORY,
 } TipoConexion;
 
+typedef enum {
+    IO_STDIN,
+    IO_STDOUT,
+    IO_SLEEP,
+} TipoIO;
+
 typedef struct {
     uint32_t pc;
 
