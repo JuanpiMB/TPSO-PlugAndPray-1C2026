@@ -41,6 +41,8 @@ extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.}
 
+extern void* memoria;
+
 
 
 
