@@ -2,7 +2,7 @@
 
 t_log*logger = NULL;
 int identificador_modulo;
-char* instruccion;
+char* instruccion_actual;
 t_pcb* pcb_en_ejecucion;
 t_kernel_memory* kernel_memory;
 t_kernel_scheduler* kernel_scheduler;

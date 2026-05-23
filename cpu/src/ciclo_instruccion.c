@@ -7,7 +7,7 @@ bool flag_interrupt;
 t_pcb* ciclo_de_instrucciones(t_pcb* pcb) {
     while (!flag_interrupt && !desalojar_cpu) {
         fetch(pcb);
-        t_list* instruccion_decodificada = decode (instruccion);
+        t_list* instruccion_decodificada = decode (instruccion_actual);
         execute(instruccion_decodificada, pcb);
     }
     desalojar_cpu = false;

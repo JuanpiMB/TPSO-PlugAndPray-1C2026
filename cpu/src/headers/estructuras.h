@@ -75,7 +75,7 @@ extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.
 extern int identificador_modulo; // Identificador del módulo.
 extern t_pcb* pcb_en_ejecucion; // PCB del proceso en ejecución.
-extern char* instruccion;
+extern char* instruccion_actual; // Instrucción actual en ejecución.
 extern t_kernel_memory* kernel_memory;
 extern t_kernel_scheduler* kernel_scheduler;
 extern sem_t sem_instruccion_recibida; // Semáforo para indicar que se ha recibido una instrucción.

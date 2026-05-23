@@ -102,6 +102,7 @@ typedef enum {
 
 typedef enum {
     PEDIDO_INSTRUCCION,
+    PEDIR_CONTEXTO,
 } ComCpuMemory;
 
 typedef struct {

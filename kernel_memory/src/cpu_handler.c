@@ -27,6 +27,10 @@ void* manejar_cpu(t_cpu* cpu) {
                 char* instruccion = list_get(contexto->programa, pc);
                 enviar_instruccion(cpu->socket, instruccion);
                 break;
+            case PEDIR_CONTEXTO:
+                int pid_contexto = *(int*)paquete->campos[1].dato;
+                enviar_contexto(pcb, cpu->socket, logger);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;

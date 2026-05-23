@@ -13,6 +13,14 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
+            case PEDIDO_INSTRUCCION:
+                int pid = *(int*)paquete->campos[1].dato;
+                char* instruccion = (char*)paquete->campos[2].dato;
+                instruccion_actual = strdup(instruccion);
+                sem_post(&sem_instruccion_recibida);
+                break;
+            case PEDIR_CONTEXTO:
+                
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
