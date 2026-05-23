@@ -8,6 +8,7 @@ t_kernel_memory* conectarse_a_kernel_memory() {
     }
     t_kernel_memory* nueva_kernel_memory = malloc(sizeof(t_kernel_memory));
     nueva_kernel_memory->socket = kernel_memory_socket;
+    kernel_memory = nueva_kernel_memory;
     return nueva_kernel_memory;
 }
 
@@ -30,6 +31,7 @@ t_kernel_scheduler* conectarse_a_kernel_scheduler() {
     }
     t_kernel_scheduler* nuevo_kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
     nuevo_kernel_scheduler->socket = kernel_scheduler_socket;
+    kernel_scheduler = nuevo_kernel_scheduler;
     return nuevo_kernel_scheduler;
 }
 

@@ -115,6 +115,19 @@ typedef struct {
 
 } t_registros;
 
+typedef enum {
+    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_LOCK,
+    SYSCALL_MUTEX_UNLOCK,
+    SYSCALL_MEM_ALLOC,
+    SYSCALL_MEM_FREE,
+    SYSCALL_SLEEP,
+    SYSCALL_STDOUT,
+    SYSCALL_STDIN,
+    SYSCALL_INIT_PROC,
+    SYSCALL_EXIT,
+} CodigoSyscall;
+
 // Funciones de conexión
 
 /**

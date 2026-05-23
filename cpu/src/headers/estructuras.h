@@ -41,13 +41,44 @@ typedef struct KernelScheduler {
     int socket;
 } t_kernel_scheduler;
 
+typedef struct {
+    int pid;
+    int pc;
+    t_registros registros;
+} t_pcb;
+
+typedef enum {
+    NOOP,
+    SET,
+    MOV_IN,
+    MOV_OUT,
+    SUM,
+    SUB,
+    JNZ,
+    COPY_MEM,
+    MUTEX_CREATE,
+    MUTEX_LOCK,
+    MUTEX_UNLOCK,
+    MEM_ALLOC,
+    MEM_FREE,
+    SLEEP,
+    STDOUT,
+    STDIN,
+    INIT_PROC,
+    EXIT,
+} t_codigo_instruccion;
+
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.
 extern int identificador_modulo; // Identificador del módulo.
-
+extern t_pcb* pcb_en_ejecucion; // PCB del proceso en ejecución.
+extern char* instruccion;
+extern t_kernel_memory* kernel_memory;
+extern t_kernel_scheduler* kernel_scheduler;
+extern sem_t sem_instruccion_recibida; // Semáforo para indicar que se ha recibido una instrucción.
 
 
 

@@ -2,6 +2,11 @@
 
 t_log*logger = NULL;
 int identificador_modulo;
+char* instruccion;
+t_pcb* pcb_en_ejecucion;
+t_kernel_memory* kernel_memory;
+t_kernel_scheduler* kernel_scheduler;
+sem_t sem_instruccion_recibida;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -29,6 +34,7 @@ void inicializar_cpu(int argc, char* argv[]) {
         fprintf(stderr, "Error: el identificador '%s' no es un numero valido\n", argv[2]);
         exit(EXIT_FAILURE);
     }
+    inicializar_semaforos();
     log_info(logger, "CPU iniciada correctamente. ID: %d", identificador_modulo);
     
     identificador_modulo = (int) valor_convertido;
@@ -39,4 +45,8 @@ void inicializar_cpu(int argc, char* argv[]) {
     t_memory_stick* memory_stick = conectarse_a_memory_stick();
     generar_hilo_memory_stick((void*)memory_stick);
     return;
+}
+
+void inicializar_semaforos() {
+    sem_init(&sem_instruccion_recibida, 0, 0);
 }

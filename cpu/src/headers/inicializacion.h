@@ -9,4 +9,6 @@ void validar_argumentos(int argc, char* argv[]);
 
 void inicializar_cpu(int argc, char* argv[]);
 
+void inicializar_semaforos();
+
 #endif // HEADERS_INICIALIZACION_H
