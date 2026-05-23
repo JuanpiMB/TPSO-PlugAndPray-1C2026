@@ -20,10 +20,30 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 sem_post(&sem_instruccion_recibida);
                 break;
             case PEDIR_CONTEXTO:
+                guardar_contexto(paquete);
+                break;
                 
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
         }
     }
+}
+
+void guardar_contexto(Paquete* paquete) {
+    int pid = *(int*)paquete->campos[1].dato;
+    pcb_en_ejecucion->pid = pid;
+    pcb_en_ejecucion->pc = *(int*)paquete->campos[2].dato;
+    pcb_en_ejecucion->registros.ax = *(uint8_t*)paquete->campos[3].dato;
+    pcb_en_ejecucion->registros.bx = *(uint8_t*)paquete->campos[4].dato;
+    pcb_en_ejecucion->registros.cx = *(uint8_t*)paquete->campos[5].dato;
+    pcb_en_ejecucion->registros.dx = *(uint8_t*)paquete->campos[6].dato;
+    pcb_en_ejecucion->registros.eax = *(uint32_t*)paquete->campos[7].dato;
+    pcb_en_ejecucion->registros.ebx = *(uint32_t*)paquete->campos[8].dato;
+    pcb_en_ejecucion->registros.ecx = *(uint32_t*)paquete->campos[9].dato;
+    pcb_en_ejecucion->registros.edx = *(uint32_t*)paquete->campos[10].dato;
+    pcb_en_ejecucion->registros.si = *(uint32_t*)paquete->campos[11].dato;
+    pcb_en_ejecucion->registros.di = *(uint32_t*)paquete->campos[12].dato;
+
+    log_info(logger, "Contexto del proceso con PID %d recibido y guardado", pid);
 }
