@@ -10,7 +10,7 @@ void iniciar_servidor_kernel_scheduler() {
     }
 }
 
-t_kernel_memory* conectarse_a_kernel_memory() {
+void conectarse_a_kernel_memory() {
     int kernel_memory_socket = crear_conexion(configuracion->ip_kernel_memory, configuracion->puerto_kernel_memory, logger);
     if (kernel_memory_socket == -1) {
         log_error(logger, "Error al conectar con Kernel Memory en el puerto %s", configuracion->puerto_kernel_memory);
@@ -18,7 +18,7 @@ t_kernel_memory* conectarse_a_kernel_memory() {
     }
     t_kernel_memory* nueva_kernel_memory = malloc(sizeof(t_kernel_memory));
     nueva_kernel_memory->socket = kernel_memory_socket;
-    return nueva_kernel_memory;
+    kernel_memory = nueva_kernel_memory;
 }
 
 void crear_hilo_escucha() {
@@ -82,7 +82,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         nueva_io->tipo = strdup((char*)paquete->campos[1].dato);
         return nueva_io;
     } else if (tipo == NUEVA_CPU) {
-        t_Cpu* nueva_cpu = malloc(sizeof(t_Cpu));
+        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
         return nueva_cpu;
@@ -101,7 +101,7 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
         }
         pthread_detach(hilo_io);
     } else if (tipo == NUEVA_CPU) {
-        t_Cpu* cpu = (t_Cpu*) estructura_conexion;
+        t_cpu* cpu = (t_cpu*) estructura_conexion;
         pthread_t hilo_cpu;
         if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
@@ -112,10 +112,9 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
     }
 }
 
-void generar_hilo_kernel_memory(void* estructura_conexion) {
-    t_kernel_memory* kernel_memory = (t_kernel_memory*) estructura_conexion;
+void generar_hilo_kernel_memory() {
     pthread_t hilo_kernel_memory;
-    if (pthread_create(&hilo_kernel_memory, NULL, (void*) manejar_kernel_memory, kernel_memory) != 0) {
+    if (pthread_create(&hilo_kernel_memory, NULL, (void*) manejar_kernel_memory, NULL) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Kernel Memory en socket %d", kernel_memory->socket);
         free(kernel_memory);
         return;
@@ -123,7 +122,7 @@ void generar_hilo_kernel_memory(void* estructura_conexion) {
     pthread_detach(hilo_kernel_memory);
 }
 
-void enviar_pcb(T_PCB* pcb, int socket_fd, t_log* logger) {
+void enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int codigo_operacion = ENVIO_PCB;
@@ -134,17 +133,5 @@ void enviar_pcb(T_PCB* pcb, int socket_fd, t_log* logger) {
     list_add(datos, &pcb->pid); //1
     TipoDato tipo_pid = INT;
     list_add(tipos, &tipo_pid); 
-    
-    // Crear el paquete
-    Paquete* paquete = crear_paquete(datos, tipos);
-
-    // Serializar y enviar el paquete
-    size_t tamano_buffer = 0;
-    uint8_t* buffer = serializar_paquete(paquete, &tamano_buffer);
-    log_info(logger, "Enviando PCB con PID %d a socket %d", pcb->pid, socket_fd);
-    enviar_datos(socket_fd, buffer, tamano_buffer);
-
-    // Liberar recursos
-    liberar_paquete(paquete);
-    free(buffer);
+    enviar_paquete(socket_fd, logger, datos, tipos);
 }

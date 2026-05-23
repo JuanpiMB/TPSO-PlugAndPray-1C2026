@@ -3,6 +3,6 @@
 
 #include <headers/estructuras.h>
 
-void* manejar_kernel_memory(t_kernel_memory* kernel_memory);
+void* manejar_kernel_memory();
 
 #endif /* HEADERS_KERNEL_MEMORY_HANDLER_H */

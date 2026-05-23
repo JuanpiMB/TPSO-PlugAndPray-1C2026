@@ -64,6 +64,7 @@ typedef enum{
 typedef struct {
     int pid;
     int prioridad;
+    char* path_programa;
 } t_pcb;
 
 
@@ -74,6 +75,19 @@ extern t_log* logger_debug; // Logger para debug.}
 
 extern t_estados* estados;
 extern t_list* lista_cpus; // Lista de CPUs conectadas al kernel.
+extern t_kernel_memory* kernel_memory; // Estructura para la conexión con Kernel Memory.
+extern int proximo_pid; // Variable para asignar el próximo PID disponible.
 
+//semaforos
+extern sem_t sem_cpus_libres; // Semáforo para indicar la cantidad de CPUs libres
+extern sem_t sem_ready; // Semáforo para indicar la cantidad de procesos en READY
+extern sem_t sem_new; // Semáforo para indicar la cantidad de procesos en NEW
+extern pthread_mutex_t mutex_ready; // Mutex para proteger el acceso a la lista de READY
+extern pthread_mutex_t mutex_exec; // Mutex para proteger el acceso a la lista de EXEC
+extern pthread_mutex_t mutex_cpus; // Mutex para proteger el acceso a la lista de CPUs
+extern pthread_mutex_t mutex_new; // Mutex para proteger el acceso a la lista de NEW
+extern pthread_mutex_t mutex_block; // Mutex para proteger el acceso a la lista de BLOCK
+extern pthread_mutex_t mutex_suspended_ready; // Mutex para proteger el acceso a la lista de SUSPENDED
+extern pthread_mutex_t mutex_suspended_block; // Mutex para proteger el acceso a la lista de SUSPENDED_BLOCK
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

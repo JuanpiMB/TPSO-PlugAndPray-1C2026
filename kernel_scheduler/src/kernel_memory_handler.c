@@ -1,6 +1,6 @@
 #include <headers/kernel_memory_handler.h>
 
-void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
+void* manejar_kernel_memory() {
      log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
      enviar_identificacion_modulo(kernel_memory->socket, NUEVA_KERNEL_SCHEDULER, logger, NULL);
      while (1) {
@@ -20,3 +20,4 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
         }
     }
 }
+

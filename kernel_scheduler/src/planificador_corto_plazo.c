@@ -1,7 +1,7 @@
-#include "headers/planificador.h"
+#include "headers/planificador_corto_plazo.h"
 
 void* hilo_planificador_corto_plazo(void* args){
-    int algoritmo = identificar_algoritmo_planificacion(configuracion->algoritmo_planificacion);
+    int algoritmo = identificar_algoritmo_planificacion(configuracion->planification_algorithm);
 
     switch (algoritmo)
     {
@@ -53,7 +53,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 log_info(logger, "FIFO: Enviando proceso PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
 
                 // 6. Enviar a CPU (simula dispatch)
-                enviar_pcb(proceso, cpu_libre->socket_cpu_dispatch, logger);
+                enviar_pcb(proceso, cpu_libre->socket, logger);
             }
             break;
         default:
@@ -108,12 +108,7 @@ void enviar_interrupcion(int identificador_cpu) {
     list_add(datos, &codigo_operacion);
     TipoDato tipo_codigo = INT;
     list_add(tipos, &tipo_codigo);
-    Paquete* paquete = crear_paquete(1, datos, tipos);
-    size_t tamano_buffer = 0;
-    uint8_t* buffer = serializar_paquete(paquete, &tamano_buffer);
-    enviar_datos(cpu->socket_cpu_interrupt, buffer, tamano_buffer);
-    free(buffer);
-    free(paquete);
+    enviar_paquete(cpu->socket, logger, datos, tipos);
 }
 
 t_cpu* obtener_cpu_libre(){

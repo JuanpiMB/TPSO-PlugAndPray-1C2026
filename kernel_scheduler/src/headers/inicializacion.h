@@ -4,9 +4,16 @@
 #include <headers/estructuras.h>
 #include <headers/configuracion.h>
 #include <headers/conexion.h>
+#include <headers/cpu_handler.h>
+#include <headers/planificador_corto_plazo.h>
+#include <headers/planificador_largo_plazo.h>
 
 void validar_argumentos(int argc, char* argv[]);
 
 void inicializar_kernel_scheduler(int argc, char* argv[]);
+
+void inicializar_listas();
+
+void inicializar_semaforos();
 
 #endif // HEADERS_INICIALIZACION_H

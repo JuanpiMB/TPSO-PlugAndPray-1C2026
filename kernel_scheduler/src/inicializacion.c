@@ -1,6 +1,21 @@
 #include <headers/inicializacion.h>
 
 t_log*logger = NULL;
+t_estados* estados = NULL;
+t_list* lista_cpus = NULL;
+t_kernel_memory* kernel_memory = NULL; // Estructura para la conexión con Kernel Memory.
+int proximo_pid = 0; // Variable para asignar el próximo PID disponible.
+sem_t sem_cpus_libres;
+sem_t sem_ready;
+sem_t sem_new;
+pthread_mutex_t mutex_ready;
+pthread_mutex_t mutex_exec;
+pthread_mutex_t mutex_cpus;
+pthread_mutex_t mutex_new;
+pthread_mutex_t mutex_block;
+pthread_mutex_t mutex_suspended_ready;
+pthread_mutex_t mutex_suspended_block;
+
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -23,9 +38,41 @@ void inicializar_kernel_scheduler(int argc, char* argv[]) {
     }
     log_info(logger, "Kernel Scheduler iniciado correctamente");
 
-    t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
-    generar_hilo_kernel_memory((void*)kernel_memory);
+    inicializar_listas();
+    inicializar_semaforos();
+
+    conectarse_a_kernel_memory();
+    generar_hilo_kernel_memory();
     iniciar_servidor_kernel_scheduler();
     crear_hilo_escucha();
+    crear_proceso(argv[2], 0);
+    iniciar_hilo_planificador_corto_plazo();
+    iniciar_hilo_planificador_largo_plazo();
     return;
+}
+
+void inicializar_listas(){
+    estados = malloc(sizeof(t_estados));
+    estados->lista_ready = list_create();
+    estados->lista_exec = list_create();
+    estados->lista_exit = list_create();
+    estados->lista_block = list_create();
+    estados->lista_new = list_create();
+    estados->lista_suspended_ready = list_create();
+    estados->lista_suspended_block = list_create();
+
+    lista_cpus = list_create();
+}
+
+void inicializar_semaforos(){
+    sem_init(&sem_cpus_libres, 0, 0);
+    sem_init(&sem_ready, 0, 0);
+    sem_init(&sem_new, 0, 0);
+    pthread_mutex_init(&mutex_ready, NULL);
+    pthread_mutex_init(&mutex_exec, NULL);
+    pthread_mutex_init(&mutex_cpus, NULL);
+    pthread_mutex_init(&mutex_new, NULL);
+    pthread_mutex_init(&mutex_block, NULL);
+    pthread_mutex_init(&mutex_suspended_ready, NULL);
+    pthread_mutex_init(&mutex_suspended_block, NULL);
 }

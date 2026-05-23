@@ -89,6 +89,17 @@ typedef enum {
     IO_SLEEP,
 } TipoIO;
 
+typedef enum {
+    ENVIO_PCB,
+    INTERRUPCION,
+    CPU_CREAR_PROCESO,
+} ComKernelCpu;
+
+typedef enum {
+    CREAR_PROCESO,
+    SACAR_SWAP,
+} ComKernelMemory;
+
 typedef struct {
     uint32_t pc;
 

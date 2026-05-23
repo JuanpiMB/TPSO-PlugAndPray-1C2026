@@ -3,6 +3,7 @@
 
 #include <headers/estructuras.h>
 
-void* manejar_cpu(t_Cpu* cpu);
+void* manejar_cpu(t_cpu* cpu);
+void crear_proceso(char* path_programa, int prioridad);
 
 #endif /* HEADERS_CPU_HANDLER_H */
