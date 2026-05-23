@@ -9,4 +9,6 @@ t_contexto_proceso* buscar_contexto_proceso(int pid);
 
 void enviar_instruccion(int socket, char* instruccion);
 
+void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger);
+
 #endif /* HEADERS_CPU_HANDLER_H */

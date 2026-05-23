@@ -37,3 +37,5 @@ void pedir_contexto_pcb(int pid, int socket_fd, t_log* logger) {
     list_destroy(datos);
     list_destroy(tipos);
 }
+
+void enviar_contexto(t_pro)

@@ -15,21 +15,26 @@ void* manejar_cpu(t_cpu* cpu) {
             case PEDIDO_INSTRUCCION:
                 int pid = *(int*)paquete->campos[1].dato;
                 int pc = *(int*)paquete->campos[2].dato;
-                t_contexto_proceso* contexto = buscar_contexto_proceso(pid);
-                if (contexto == NULL) {
+                t_contexto_proceso* contexto_instruccion = buscar_contexto_proceso(pid);
+                if (contexto_instruccion == NULL) {
                     log_error(logger, "Contexto de proceso con PID %d no encontrado para pedido de instrucción en CPU socket %d", pid, cpu->socket);
                     break;
                 }
-                if (pc < 0 || pc >= list_size(contexto->programa)) {
+                if (pc < 0 || pc >= list_size(contexto_instruccion->programa)) {
                     log_error(logger, "PC %d fuera de rango para proceso con PID %d en CPU socket %d", pc, pid, cpu->socket);
                     break;
                 }
-                char* instruccion = list_get(contexto->programa, pc);
+                char* instruccion = list_get(contexto_instruccion->programa, pc);
                 enviar_instruccion(cpu->socket, instruccion);
                 break;
             case PEDIR_CONTEXTO:
                 int pid_contexto = *(int*)paquete->campos[1].dato;
-                enviar_contexto(pcb, cpu->socket, logger);
+                t_contexto_proceso* contexto = buscar_contexto_proceso(pid_contexto);
+                if (contexto == NULL) {
+                    log_error(logger, "Contexto de proceso con PID %d no encontrado para pedido de contexto en CPU socket %d", pid_contexto, cpu->socket);
+                    break;
+                }
+                enviar_contexto(contexto, cpu->socket, logger);
                 break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
@@ -58,6 +63,43 @@ void enviar_instruccion(int socket, char* instruccion) {
     int tipo_instruccion = CHAR_PTR;
     list_add(datos, instruccion);
     list_add(tipos, &tipo_instruccion);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIR_CONTEXTO;
+    int tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int tipo_pid = INT;
+    list_add(datos, &contexto->pid);
+    list_add(tipos, &tipo_pid);
+    list_add(datos, &contexto->registros.ax);
+    TipoDato tipo_registros = INT;
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.bx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.cx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.dx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.eax);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.ebx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.ecx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.edx);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.si);
+    list_add(tipos, &tipo_registros);
+    list_add(datos, &contexto->registros.di);
+    list_add(tipos, &tipo_registros);
+
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
