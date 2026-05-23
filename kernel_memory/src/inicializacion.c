@@ -3,6 +3,7 @@
 t_log*logger = NULL;
 void* memoria_principal;
 t_list* lista_particiones;
+t_list* lista_contextos;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -23,6 +24,7 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
         fprintf(stderr, "Error al crear el logger\n");
         exit(EXIT_FAILURE);
     }
+    inicializar_listas();
     log_info(logger, "Kernel memory iniciado correctamente");
     iniciar_servidor_kernel_memory();
     crear_hilo_escucha();
@@ -41,4 +43,8 @@ void inicializar_memoria_principal(int tamanio) {
 
     list_add(lista_particiones, particion_inicial);
     printf("Memoria principal inicializada con %u bytes.\n", tamanio);
+}
+
+void inicializar_listas() {
+    lista_contextos = list_create();
 }

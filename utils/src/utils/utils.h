@@ -100,6 +100,10 @@ typedef enum {
     SACAR_SWAP,
 } ComKernelMemory;
 
+typedef enum {
+    PEDIDO_INSTRUCCION,
+} ComCpuMemory;
+
 typedef struct {
     uint32_t pc;
 

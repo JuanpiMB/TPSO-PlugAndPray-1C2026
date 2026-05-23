@@ -63,6 +63,7 @@ extern t_log* logger;
 extern t_configuracion* configuracion;
 extern t_log* logger_debug; // Logger para debug.
 extern void* memoria_principal;
+extern t_list* lista_contextos; // Lista de contextos de procesos.
 extern t_list* lista_particiones; // Lista de particiones de memoria.
 
 

@@ -5,4 +5,8 @@
 
 void* manejar_cpu(t_cpu* cpu);
 
+t_contexto_proceso* buscar_contexto_proceso(int pid);
+
+void enviar_instruccion(int socket, char* instruccion);
+
 #endif /* HEADERS_CPU_HANDLER_H */

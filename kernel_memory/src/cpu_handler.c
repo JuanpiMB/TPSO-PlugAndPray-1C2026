@@ -12,9 +12,49 @@ void* manejar_cpu(t_cpu* cpu) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
+            case PEDIDO_INSTRUCCION:
+                int pid = *(int*)paquete->campos[1].dato;
+                int pc = *(int*)paquete->campos[2].dato;
+                t_contexto_proceso* contexto = buscar_contexto_proceso(pid);
+                if (contexto == NULL) {
+                    log_error(logger, "Contexto de proceso con PID %d no encontrado para pedido de instrucción en CPU socket %d", pid, cpu->socket);
+                    break;
+                }
+                if (pc < 0 || pc >= list_size(contexto->programa)) {
+                    log_error(logger, "PC %d fuera de rango para proceso con PID %d en CPU socket %d", pc, pid, cpu->socket);
+                    break;
+                }
+                char* instruccion = list_get(contexto->programa, pc);
+                enviar_instruccion(cpu->socket, instruccion);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;
         }
     }
+}
+
+t_contexto_proceso* buscar_contexto_proceso(int pid) {
+    for (int i = 0; i < list_size(lista_contextos); i++) {
+        t_contexto_proceso* contexto = list_get(lista_contextos, i);
+        if (contexto->pid == pid) {
+            return contexto;
+        }
+    }
+    return NULL;
+}
+
+void enviar_instruccion(int socket, char* instruccion) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_INSTRUCCION;
+    int tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int tipo_instruccion = CHAR_PTR;
+    list_add(datos, instruccion);
+    list_add(tipos, &tipo_instruccion);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

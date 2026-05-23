@@ -11,4 +11,6 @@ void inicializar_registros(t_contexto_proceso* contexto);
 
 int asignar_espacio_proceso(uint32_t pid, uint32_t tamanio_requerido);
 
+t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa);
+
 #endif /* HEADERS_KERNEL_SCHEDULER_HANDLER_H */
