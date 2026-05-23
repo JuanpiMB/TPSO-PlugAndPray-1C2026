@@ -122,3 +122,29 @@ void generar_hilo_kernel_memory(void* estructura_conexion) {
     }
     pthread_detach(hilo_kernel_memory);
 }
+
+void enviar_pcb(T_PCB* pcb, int socket_fd, t_log* logger) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ENVIO_PCB;
+    list_add(datos, &codigo_operacion);
+    TipoDato tipo_codigo = INT;
+    list_add(tipos, &tipo_codigo);
+    // Agregar datos al paquete
+    list_add(datos, &pcb->pid); //1
+    TipoDato tipo_pid = INT;
+    list_add(tipos, &tipo_pid); 
+    
+    // Crear el paquete
+    Paquete* paquete = crear_paquete(datos, tipos);
+
+    // Serializar y enviar el paquete
+    size_t tamano_buffer = 0;
+    uint8_t* buffer = serializar_paquete(paquete, &tamano_buffer);
+    log_info(logger, "Enviando PCB con PID %d a socket %d", pcb->pid, socket_fd);
+    enviar_datos(socket_fd, buffer, tamano_buffer);
+
+    // Liberar recursos
+    liberar_paquete(paquete);
+    free(buffer);
+}

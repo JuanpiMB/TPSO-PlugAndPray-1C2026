@@ -38,23 +38,42 @@ typedef struct IO {
 typedef struct Cpu {
     int socket;
     int identificador;
-} t_Cpu;
+    bool ocupado;
+} t_cpu;
 
 typedef struct KernelMemory{
     int socket;
 } t_kernel_memory;
+
+typedef struct {
+    t_list* lista_ready;
+    t_list* lista_exec;
+    t_list* lista_exit;
+    t_list* lista_block;
+    t_list* lista_new;
+    t_list* lista_suspended_ready;
+    t_list* lista_suspended_block;
+} t_estados;
+
+typedef enum{
+    FIFO,
+    ROUND_ROBIN,
+    MULTINIVEL,
+} t_algoritmo_planificacion;
+
+typedef struct {
+    int pid;
+    int prioridad;
+} t_pcb;
+
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.}
 
-
-
-
-
-
-
+extern t_estados* estados;
+extern t_list* lista_cpus; // Lista de CPUs conectadas al kernel.
 
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */
