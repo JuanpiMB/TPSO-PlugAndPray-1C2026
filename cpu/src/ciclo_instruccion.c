@@ -4,14 +4,14 @@ bool desalojar_cpu;
 bool flag_interrupt;
 
 //Puede cambiar a retornar otra cosa
-t_pcb* ciclo_de_instrucciones(t_pcb* pcb) {
+t_pcb* ciclo_de_instrucciones() {
     while (!flag_interrupt && !desalojar_cpu) {
-        fetch(pcb);
+        fetch(pcb_en_ejecucion);
         t_list* instruccion_decodificada = decode (instruccion_actual);
-        execute(instruccion_decodificada, pcb);
+        execute(instruccion_decodificada, pcb_en_ejecucion);
     }
     desalojar_cpu = false;
-    return pcb;
+    return pcb_en_ejecucion;
 }
 
 void fetch(t_pcb* pcb) {

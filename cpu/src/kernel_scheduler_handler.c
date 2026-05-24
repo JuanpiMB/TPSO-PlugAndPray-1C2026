@@ -16,6 +16,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
             case ENVIO_PCB:
                 int pid = *(int*)paquete->campos[1].dato;
                 pedir_contexto_pcb(pid, kernel_scheduler->socket, logger);
+                sem_post(&sem_pcb_disponible);
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;

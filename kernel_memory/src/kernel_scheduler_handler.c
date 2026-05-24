@@ -66,30 +66,3 @@ t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
     contexto->programa = obtener_programa(path_programa);
     return contexto;
 }
-
-int asignar_espacio_proceso(uint32_t pid, uint32_t tamanio_requerido) {
-    for (int i = 0; i < list_size(lista_particiones); i++) {
-        t_bloque_memoria* particion = list_get(lista_particiones, i);
-
-        if (particion->libre && particion->tamanio >= tamanio_requerido) {
-            
-            if (particion->tamanio > tamanio_requerido) {
-                t_bloque_memoria* particion_sobrante = malloc(sizeof(t_bloque_memoria));
-                particion_sobrante->inicio = particion->inicio + tamanio_requerido;
-                particion_sobrante->tamanio = particion->tamanio - tamanio_requerido;
-                particion_sobrante->libre = true;
-
-                list_add_in_index(lista_particiones, i + 1, particion_sobrante);
-            }
-
-            particion->tamanio = tamanio_requerido;
-            particion->libre = false;
-
-            printf("Proceso %u asignado en la dirección %u\n", pid, particion->inicio);
-            return 0;
-        }
-    }
-
-    printf("Error: No hay espacio suficiente para el proceso %u\n", pid);
-    return -1;
-}

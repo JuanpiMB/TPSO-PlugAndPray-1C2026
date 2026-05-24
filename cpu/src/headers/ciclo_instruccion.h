@@ -17,7 +17,7 @@
  * @param socket_kernel_dispatch Socket conectado al módulo de dispatch del kernel
  * @return T_PCB* PCB actualizado después de la ejecución
  */
-t_pcb* ciclo_de_instrucciones(t_pcb* pc);
+t_pcb* ciclo_de_instrucciones();
 
 /**
  * @brief Obtiene la siguiente instrucción a ejecutar

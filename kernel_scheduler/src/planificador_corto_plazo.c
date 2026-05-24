@@ -52,7 +52,7 @@ void* hilo_planificador_corto_plazo(void* args){
 
                 log_info(logger, "FIFO: Enviando proceso PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
 
-                // 6. Enviar a CPU (simula dispatch)
+                // 6. Enviar a CPU
                 enviar_pcb(proceso, cpu_libre->socket, logger);
             }
             break;
