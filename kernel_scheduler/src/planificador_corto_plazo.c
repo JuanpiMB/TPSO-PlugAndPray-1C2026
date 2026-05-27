@@ -1,4 +1,86 @@
 #include "headers/planificador_corto_plazo.h"
+#include "headers/conexion.h"
+#include <pthread.h>
+#include <unistd.h>
+
+
+// ======== IMPLEMENTO TIMER
+
+typedef struct {
+    t_cpu* cpu;                // CPU a la que se le asignó el proceso
+    int quantum_ms;            // quantum en milisegundos
+    pthread_t timer_thread;    // hilo del temporizador
+    bool activo;               // si el timer sigue vigente
+} t_quantum_timer;
+
+static t_list* timers_activos = NULL;      // lista de timers activos
+static pthread_mutex_t mutex_timers = PTHREAD_MUTEX_INITIALIZER;
+
+
+// Ejecuta cuando el quantum expira (por ahora solo log)
+static void quantum_expirado(t_cpu* cpu) {
+    log_info(logger, "## [RR] Quantum expirado para CPU %d (aún no se implementa desalojo)", 
+             cpu->identificador);
+    // enviar_interrupcion_quantum(cpu);
+}
+
+
+// Hilo del temporizador: duerme el quantum y luego ejecuta la expiración si sigue activo
+static void* timer_quantum_thread(void* arg) {
+    t_quantum_timer* timer = (t_quantum_timer*)arg;
+    usleep(timer->quantum_ms * 1000);
+    
+    pthread_mutex_lock(&mutex_timers);
+    if (timer->activo) {
+        timer->activo = false;
+        quantum_expirado(timer->cpu);
+    }
+    pthread_mutex_unlock(&mutex_timers);
+    
+    free(timer);
+    return NULL;
+}
+
+
+//se llama al enviar un proceso a esa CPU
+static void iniciar_timer_quantum(t_cpu* cpu, int quantum_ms) {
+    t_quantum_timer* timer = malloc(sizeof(t_quantum_timer));
+    timer->cpu = cpu;
+    timer->quantum_ms = quantum_ms;
+    timer->activo = true;
+    
+    pthread_mutex_lock(&mutex_timers);
+    if (timers_activos == NULL) timers_activos = list_create();
+    list_add(timers_activos, timer);
+    pthread_mutex_unlock(&mutex_timers);
+    
+    pthread_create(&timer->timer_thread, NULL, timer_quantum_thread, timer);
+    pthread_detach(timer->timer_thread);
+}
+
+//cuando el proceso termina antes del quantum
+static void cancelar_timer_quantum(t_cpu* cpu) {
+    pthread_mutex_lock(&mutex_timers);
+    if (timers_activos) {
+        for (int i = 0; i < list_size(timers_activos); i++) {
+            t_quantum_timer* timer = list_get(timers_activos, i);
+            if (timer->cpu == cpu) {
+                timer->activo = false;      // desactiva la expiración
+                list_remove(timers_activos, i);
+                free(timer);
+                break;
+            }
+        }
+    }
+    pthread_mutex_unlock(&mutex_timers);
+}
+
+
+
+
+
+
+
 
 void* hilo_planificador_corto_plazo(void* args){
     int algoritmo = identificar_algoritmo_planificacion(configuracion->planification_algorithm);
@@ -56,6 +138,57 @@ void* hilo_planificador_corto_plazo(void* args){
                 enviar_pcb(proceso, cpu_libre->socket, logger);
             }
             break;
+
+         case ROUND_ROBIN:
+            while (1) {
+                // 1. Esperar que haya proceso en READY
+                sem_wait(&sem_ready);
+
+                // 2. Esperar que haya CPU disponible
+                sem_wait(&sem_cpus_libres);
+
+                // 3. Tomar el primer proceso de READY
+                pthread_mutex_lock(&mutex_ready);
+                t_pcb* proceso = list_remove(estados->lista_ready, 0);
+                pthread_mutex_unlock(&mutex_ready);
+
+                if (proceso == NULL) {
+                    log_error(logger, "ERROR: Se esperaba un proceso en READY, pero estaba vacío");
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
+                // 4. Buscar CPU libre
+                pthread_mutex_lock(&mutex_cpus);
+                t_cpu* cpu_libre = obtener_cpu_libre();
+                pthread_mutex_unlock(&mutex_cpus);
+
+                if (cpu_libre == NULL) {
+                    log_error(logger, "ERROR: Semáforo permitió planificar pero no hay CPU libre");
+                    pthread_mutex_lock(&mutex_ready);
+                    list_add_in_index(estados->lista_ready, 0, proceso);
+                    pthread_mutex_unlock(&mutex_ready);
+                    sem_post(&sem_ready);
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
+                // 5. Mover proceso a EXEC
+                pthread_mutex_lock(&mutex_exec);
+                list_add(estados->lista_exec, proceso);
+                pthread_mutex_unlock(&mutex_exec);
+                log_info(logger, "## %d - Pasa del estado READY al estado EXEC", proceso->pid);
+                log_info(logger, "RR: Enviando proceso PID %d a CPU ID %d (quantum=%d ms)", 
+                         proceso->pid, cpu_libre->identificador, configuracion->rr_quantum);
+
+                // 6. Enviar a CPU
+                enviar_pcb(proceso, cpu_libre->socket, logger);
+
+                // 7. Iniciar temporizador para esta CPU (solo para contar el tiempo)
+                iniciar_timer_quantum(cpu_libre, configuracion->rr_quantum);
+            }
+            break;
+
         default:
             log_error(logger, "Algoritmo de planificación desconocido.");
             break;
@@ -123,17 +256,3 @@ t_cpu* obtener_cpu_libre(){
     }
     return cpu_libre;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

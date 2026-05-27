@@ -1,31 +1,58 @@
-#include <headers/cpu_handler.h>
+#include "headers/cpu_handler.h"
+#include <utils/utils.h> 
+
+/**
+ * Maneja la conexión con una CPU.
+ * - Registra la CPU en la lista global y la marca como disponible.
+ * - Queda a la espera de mensajes (syscalls, interrupciones, etc.).
+ * - Si la conexión se cae, limpia los recursos.
+ */
+
 
 void* manejar_cpu(t_cpu* cpu) {
-    sem_post(&sem_cpus_libres);
+    // 1. Agrego la CPU a la lista global y libero semáforo de CPUs disponibles
+    pthread_mutex_lock(&mutex_cpus);
+    list_add(lista_cpus, cpu);
+    pthread_mutex_unlock(&mutex_cpus);
+    
+    sem_post(&sem_cpus_libres);   // Avisa al planificador que hay una CPU libre
+    log_info(logger, "## CPU %d Conectada", cpu->identificador);
+    
+    //Bucle principal de atención a mensajes de la CPU
     while (1) {
         Paquete* paquete = recibir_datos(cpu->socket, logger);
         if (paquete == NULL) {
+            // La CPU se desconectó o hubo error
             log_error(logger, "Error al recibir datos de la CPU en socket %d", cpu->socket);
+            // Limpio todo
+            pthread_mutex_lock(&mutex_cpus);
+            list_remove_element(lista_cpus, cpu);
+            pthread_mutex_unlock(&mutex_cpus);
             close(cpu->socket);
-            free(cpu);
+            free(cpu);   
             return NULL;
         }
+        
         int codigo_operacion = *(int*)paquete->campos[0].dato;
-        switch (codigo_operacion)
-        {
-            case CPU_CREAR_PROCESO:
-                log_info(logger, "Código de operación CPU_CREAR_PROCESO recibido de la CPU en socket %d", cpu->socket);
-                char* path_programa = (char*)paquete->campos[1].dato;
+        switch (codigo_operacion) {
+            case CPU_CREAR_PROCESO:   // Syscall INIT_PROC
+                log_info(logger, "CPU_CREAR_PROCESO recibido de CPU %d", cpu->identificador);
+                char* path_programa = strdup((char*)paquete->campos[1].dato);
                 int prioridad = *(int*)paquete->campos[2].dato;
                 crear_proceso(path_programa, prioridad);
+                free(path_programa);   // evitar leak
                 break;
+            // despues hay que agregar otros casos: SYSCALL_EXIT, SYSCALL_SLEEP, etc.
             default:
-                log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
+                log_warning(logger, "Código de operación desconocido de CPU: %d", codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
+    return NULL;
 }
 
+//crear un proceso desde una syscall de la CPU
 void crear_proceso(char* path_programa, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = proximo_pid++;
