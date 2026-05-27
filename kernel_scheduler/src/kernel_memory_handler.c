@@ -3,7 +3,12 @@
 void* manejar_kernel_memory() {
     log_info(logger, "Valor de NUEVA_KERNEL_SCHEDULER: %d", NUEVA_KERNEL_SCHEDULER); // debugging
      log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
-     enviar_identificacion_modulo(kernel_memory->socket, NUEVA_KERNEL_SCHEDULER, logger, NULL);
+     
+     
+     // HARDCODEADO PORQUE SINO A VECES FUNCIONA Y A VECES RECIBE 0
+     enviar_identificacion_modulo(kernel_memory->socket, 5, logger, NULL);
+     
+     
      while (1) {
         Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
         if (paquete == NULL) {

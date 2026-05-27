@@ -1,50 +1,37 @@
 #include "headers/cpu_handler.h"
-#include <utils/utils.h> 
 
 /**
- * Maneja la conexión con una CPU.
- * - Registra la CPU en la lista global y la marca como disponible.
- * - Queda a la espera de mensajes (syscalls, interrupciones, etc.).
- * - Si la conexión se cae, limpia los recursos.
+ * Hilo que atiende los mensajes de una CPU ya conectada.
+ * La CPU ya fue agregada a la lista global en conexion.c.
  */
-
-
 void* manejar_cpu(t_cpu* cpu) {
-    // 1. Agrego la CPU a la lista global y libero semáforo de CPUs disponibles
-    pthread_mutex_lock(&mutex_cpus);
-    list_add(lista_cpus, cpu);
-    pthread_mutex_unlock(&mutex_cpus);
+    log_info(logger, "Manejando conexión con CPU %d en socket %d", cpu->identificador, cpu->socket);
     
-    sem_post(&sem_cpus_libres);   // Avisa al planificador que hay una CPU libre
-    log_info(logger, "## CPU %d Conectada", cpu->identificador);
-    
-    //Bucle principal de atención a mensajes de la CPU
     while (1) {
         Paquete* paquete = recibir_datos(cpu->socket, logger);
         if (paquete == NULL) {
-            // La CPU se desconectó o hubo error
-            log_error(logger, "Error al recibir datos de la CPU en socket %d", cpu->socket);
-            // Limpio todo
+            log_error(logger, "Error al recibir datos de la CPU %d en socket %d", cpu->identificador, cpu->socket);
+            // Eliminar la CPU de la lista
             pthread_mutex_lock(&mutex_cpus);
             list_remove_element(lista_cpus, cpu);
             pthread_mutex_unlock(&mutex_cpus);
             close(cpu->socket);
-            free(cpu);   
+            free(cpu);
             return NULL;
         }
         
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion) {
-            case CPU_CREAR_PROCESO:   // Syscall INIT_PROC
+            case CPU_CREAR_PROCESO:   // Ejemplo: INIT_PROC desde CPU
                 log_info(logger, "CPU_CREAR_PROCESO recibido de CPU %d", cpu->identificador);
                 char* path_programa = strdup((char*)paquete->campos[1].dato);
                 int prioridad = *(int*)paquete->campos[2].dato;
                 crear_proceso(path_programa, prioridad);
-                free(path_programa);   // evitar leak
+                free(path_programa);
                 break;
-            // despues hay que agregar otros casos: SYSCALL_EXIT, SYSCALL_SLEEP, etc.
+            // Aquí se agregarán más casos: SYSCALL_EXIT, SYSCALL_SLEEP, etc.
             default:
-                log_warning(logger, "Código de operación desconocido de CPU: %d", codigo_operacion);
+                log_warning(logger, "Código de operación desconocido de CPU %d: %d", cpu->identificador, codigo_operacion);
                 break;
         }
         eliminar_paquete(paquete);
@@ -52,7 +39,11 @@ void* manejar_cpu(t_cpu* cpu) {
     return NULL;
 }
 
-//crear un proceso desde una syscall de la CPU
+/**
+ * Crea un nuevo proceso (PCB) y lo agrega a la cola de NEW.
+ * @param path_programa Ruta al archivo de instrucciones.
+ * @param prioridad Prioridad del proceso (0 = máxima).
+ */
 void crear_proceso(char* path_programa, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = proximo_pid++;
