@@ -90,9 +90,9 @@ typedef enum {
 } TipoIO;
 
 typedef enum {
-    ENVIO_PCB,
-    INTERRUPCION,
-    CPU_CREAR_PROCESO,
+    ENVIO_PCB = 100,
+    INTERRUPCION = 101,
+    CPU_CREAR_PROCESO = 102,
 } ComKernelCpu;
 
 typedef enum {
