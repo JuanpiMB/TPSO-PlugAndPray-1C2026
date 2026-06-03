@@ -79,6 +79,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
         
     }
 }

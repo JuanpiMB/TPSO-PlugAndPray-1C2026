@@ -72,33 +72,46 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int codigo_operacion = PEDIR_CONTEXTO;
-    int tipo_codigo_operacion = INT;
+    int tipo_int = INT;
     list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
-    int tipo_pid = INT;
+    list_add(tipos, &tipo_int);
+
+    // PID
     list_add(datos, &contexto->pid);
-    list_add(tipos, &tipo_pid);
-    list_add(datos, &contexto->registros.ax);
-    TipoDato tipo_registros = INT;
-    list_add(tipos, &tipo_registros);
-    list_add(datos, &contexto->registros.bx);
-    list_add(tipos, &tipo_registros);
-    list_add(datos, &contexto->registros.cx);
-    list_add(tipos, &tipo_registros);
-    list_add(datos, &contexto->registros.dx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
+
+    // Program Counter (PC)
+    uint32_t pc = contexto->registros.pc;
+    list_add(datos, &pc);
+    list_add(tipos, &tipo_int);
+
+    // Registros de 1 byte, se convierten a int para enviar 4 bytes seguros
+    int ax = contexto->registros.ax;
+    list_add(datos, &ax);
+    list_add(tipos, &tipo_int);
+    int bx = contexto->registros.bx;
+    list_add(datos, &bx);
+    list_add(tipos, &tipo_int);
+    int cx = contexto->registros.cx;
+    list_add(datos, &cx);
+    list_add(tipos, &tipo_int);
+    int dx = contexto->registros.dx;
+    list_add(datos, &dx);
+    list_add(tipos, &tipo_int);
+
+    // Registros de 4 bytes
     list_add(datos, &contexto->registros.eax);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
     list_add(datos, &contexto->registros.ebx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
     list_add(datos, &contexto->registros.ecx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
     list_add(datos, &contexto->registros.edx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
     list_add(datos, &contexto->registros.si);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
     list_add(datos, &contexto->registros.di);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_int);
 
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);

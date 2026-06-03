@@ -57,7 +57,7 @@ void manejar_cliente(int* pclient_socket) {
     Paquete* paquete = recibir_datos(client_socket, logger);
     if (paquete == NULL) {
         log_error(logger, "Error al recibir datos del cliente en socket %d", client_socket);
-        close(client_socket);
+        close(client_socket); 
         return;
     }
     void* estructura_conexion = generar_estructura_para_conexion(paquete, client_socket);
@@ -71,7 +71,7 @@ void manejar_cliente(int* pclient_socket) {
     }
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
+    // close(client_socket); creo que se cierra antes de poder usarlo
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {

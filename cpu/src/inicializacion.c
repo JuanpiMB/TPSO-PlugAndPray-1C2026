@@ -8,6 +8,7 @@ t_kernel_memory* kernel_memory;
 t_kernel_scheduler* kernel_scheduler;
 sem_t sem_instruccion_recibida;
 sem_t sem_pcb_disponible;
+sem_t sem_contexto_listo; 
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -35,10 +36,18 @@ void inicializar_cpu(int argc, char* argv[]) {
         fprintf(stderr, "Error: el identificador '%s' no es un numero valido\n", argv[2]);
         exit(EXIT_FAILURE);
     }
-    inicializar_semaforos();
-    log_info(logger, "CPU iniciada correctamente. ID: %d", identificador_modulo);
     
     identificador_modulo = (int) valor_convertido;
+    pcb_en_ejecucion = malloc(sizeof(t_pcb));
+    if (pcb_en_ejecucion == NULL) {
+        log_error(logger, "No se pudo asignar memoria para pcb_en_ejecucion");
+        exit(EXIT_FAILURE);
+    }
+    memset(pcb_en_ejecucion, 0, sizeof(t_pcb));
+
+    log_info(logger, "CPU iniciada correctamente. ID: %d", identificador_modulo);
+    inicializar_semaforos();
+
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     t_kernel_scheduler* kernel_scheduler = conectarse_a_kernel_scheduler();
@@ -50,5 +59,6 @@ void inicializar_cpu(int argc, char* argv[]) {
 
 void inicializar_semaforos() {
     sem_init(&sem_instruccion_recibida, 0, 0);
-    sem_init(&sem_pcb_disponible, 0, 0);
+    sem_init(&sem_pcb_disponible, 0, 0); // creo que ya no lo uso
+    sem_init(&sem_contexto_listo, 0, 0);
 }

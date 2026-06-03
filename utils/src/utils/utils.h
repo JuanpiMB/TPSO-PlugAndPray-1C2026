@@ -75,12 +75,12 @@ typedef struct {
 } Paquete;
 
 typedef enum {
-    NUEVA_IO,
-    NUEVA_CPU,
-    NUEVA_MEMORY_STICK,
-    NUEVA_SWAP,
-    NUEVA_KERNEL_SCHEDULER,
-    NUEVA_KERNEL_MEMORY,
+    NUEVA_IO = 0,
+    NUEVA_CPU = 1,
+    NUEVA_MEMORY_STICK = 2,
+    NUEVA_SWAP = 3,
+    NUEVA_KERNEL_SCHEDULER = 4,
+    NUEVA_KERNEL_MEMORY = 5,
 } TipoConexion;
 
 typedef enum {
