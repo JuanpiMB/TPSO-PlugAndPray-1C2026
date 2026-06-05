@@ -81,7 +81,6 @@ static void cancelar_timer_quantum(t_cpu* cpu) {
 
 
 
-
 void* hilo_planificador_corto_plazo(void* args){
     int algoritmo = identificar_algoritmo_planificacion(configuracion->planification_algorithm);
 
@@ -139,7 +138,7 @@ void* hilo_planificador_corto_plazo(void* args){
             }
             break;
 
-         case ROUND_ROBIN:
+        case ROUND_ROBIN:
             while (1) {
                 // 1. Esperar que haya proceso en READY
                 sem_wait(&sem_ready);
@@ -188,6 +187,72 @@ void* hilo_planificador_corto_plazo(void* args){
                 iniciar_timer_quantum(cpu_libre, configuracion->rr_quantum);
             }
             break;
+
+        case MULTINIVEL:
+            while (1){
+                // 1. Esperar que haya proceso en READY
+                sem_wait(&sem_ready);
+
+                // 2. Esperar que haya CPU disponible
+                sem_wait(&sem_cpus_libres);
+
+                // 3. Recorre hasta la CANTIDAD_COLAS leída del config
+                pthread_mutex_lock(&mutex_ready);
+                t_pcb* proceso = NULL;
+                int nivel_cola = -1;
+                for (int i = 0; i < configuracion->cantidad_colas; i++) {
+                    if (!list_is_empty(estados->colas_ready[i])) {
+                        proceso = list_remove(estados->colas_ready[i], 0);
+                        nivel_cola = i;
+                        break;
+                    }
+                }
+                pthread_mutex_unlock(&mutex_ready);
+                
+                if (proceso == NULL) {
+                    log_error(logger, "ERROR: Se esperaba un proceso en READY, pero estaba vacío");
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
+                // 4. Buscar CPU libre
+                pthread_mutex_lock(&mutex_cpus);
+                t_cpu* cpu_libre = obtener_cpu_libre();
+                pthread_mutex_unlock(&mutex_cpus);
+
+                if (cpu_libre == NULL) {
+                    log_error(logger, "ERROR: No hay CPU libre. Devolviendo proceso a Ready.");
+
+                    // IMPORTANTE: Devolver el proceso a su cola original, no a cualquier lado
+                    pthread_mutex_lock(&mutex_ready);
+                    list_add_in_index(estados->colas_ready[nivel_cola], 0, proceso);
+                    pthread_mutex_unlock(&mutex_ready);
+
+                    sem_post(&sem_ready);
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
+                // 5. Mover proceso a EXEC
+                pthread_mutex_lock(&mutex_exec);
+                list_add(estados->lista_exec, proceso);
+                pthread_mutex_unlock(&mutex_exec);
+
+                log_info(logger, "## %d - Pasa de READY (Cola %d) a EXEC", proceso->pid, nivel_cola);
+                log_info(logger, "MULTINIVEL: Enviando PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
+
+                // 6. Enviar a CPU
+                enviar_pcb(proceso, cpu_libre->socket, logger);
+
+                // 7. Evaluar si la cola específica requiere Quantum
+                char* algoritmo_de_esta_cola = configuracion->algoritmos_colas[nivel_cola];
+                
+                if (strcmp(algoritmo_de_esta_cola, "RR") == 0) {
+                    // Solo iniciamos timer si esta cola específica es RR
+                    iniciar_timer_quantum(cpu_libre, configuracion->rr_quantum);
+                } 
+                // Si es FIFO, no hacemos nada extra, el proceso corre hasta que decida salir
+            }
 
         default:
             log_error(logger, "Algoritmo de planificación desconocido.");
@@ -255,4 +320,12 @@ t_cpu* obtener_cpu_libre(){
         }
     }
     return cpu_libre;
+}
+
+int cantidad_colas (char** algoritmos_colas){
+    int contador = 0;
+    while (algoritmos_colas[contador] != NULL){
+        contador++;
+    }
+    return contador;
 }
