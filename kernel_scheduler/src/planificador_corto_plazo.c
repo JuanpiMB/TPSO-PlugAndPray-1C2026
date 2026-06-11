@@ -200,9 +200,9 @@ void* hilo_planificador_corto_plazo(void* args){
                 pthread_mutex_lock(&mutex_ready);
                 t_pcb* proceso = NULL;
                 int nivel_cola = -1;
-                for (int i = 0; i < configuracion->cantidad_colas; i++) {
-                    if (!list_is_empty(estados->colas_ready[i])) {
-                        proceso = list_remove(estados->colas_ready[i], 0);
+                for (int i = 0; i < cantidad_colas(configuracion->queues_algorithms); i++) {
+                    if (!list_is_empty(estados->lista_ready[i])) {
+                        proceso = list_remove(estados->lista_ready[i], 0);
                         nivel_cola = i;
                         break;
                     }
@@ -225,7 +225,7 @@ void* hilo_planificador_corto_plazo(void* args){
 
                     // IMPORTANTE: Devolver el proceso a su cola original, no a cualquier lado
                     pthread_mutex_lock(&mutex_ready);
-                    list_add_in_index(estados->colas_ready[nivel_cola], 0, proceso);
+                    list_add_in_index(estados->lista_ready[nivel_cola], 0, proceso);
                     pthread_mutex_unlock(&mutex_ready);
 
                     sem_post(&sem_ready);
@@ -245,7 +245,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 enviar_pcb(proceso, cpu_libre->socket, logger);
 
                 // 7. Evaluar si la cola específica requiere Quantum
-                char* algoritmo_de_esta_cola = configuracion->algoritmos_colas[nivel_cola];
+                char* algoritmo_de_esta_cola = configuracion->queues_algorithms[nivel_cola];
                 
                 if (strcmp(algoritmo_de_esta_cola, "RR") == 0) {
                     // Solo iniciamos timer si esta cola específica es RR
