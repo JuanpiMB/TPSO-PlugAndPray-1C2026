@@ -68,6 +68,21 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             desalojar_cpu = true;
             enviar_syscall_EXIT();
             break;
+        case SET:
+            log_info(logger, "Ejecutando SET");
+        case MOV_IN:
+            log_info(logger, "Ejecutando MOV_IN");
+        case MOV_OUT:
+            log_info(logger, "Ejecutando MOV_OU");
+        case SUM:
+            log_info(logger, "Ejecutando SUM");
+        case SUB:
+            log_info(logger, "Ejecutando SUB");
+        case JNZ:
+            log_info(logger, "Ejecutando JNZ");
+        case COPY_MEM:
+            log_info(logger, "Ejecutando COPY_MEM");
+
         default:
             log_error(logger, "Instrucción no válida");
     }
