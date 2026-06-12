@@ -14,6 +14,8 @@ void inicializar_kernel_scheduler(int argc, char* argv[]);
 
 void inicializar_listas();
 
+void inicializar_cola_multinivel();
+
 void inicializar_semaforos();
 
 #endif // HEADERS_INICIALIZACION_H

@@ -67,6 +67,14 @@ typedef struct {
     char* path_programa;
 } t_pcb;
 
+typedef struct{
+    t_queue* cola;
+    char algoritmos[4];
+    uint32_t quantum; //colas (algoritmos())
+} t_cola_prioridades;
+
+t_cola_prioridades** colas_multinivel;
+int cantidad_prioridades;
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.

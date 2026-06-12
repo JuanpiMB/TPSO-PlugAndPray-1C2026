@@ -3,6 +3,7 @@
 t_log*logger = NULL;
 t_estados* estados = NULL;
 t_list* lista_cpus = NULL;
+t_cola_prioridades* cola_multinivel = NULL;
 t_kernel_memory* kernel_memory = NULL; // Estructura para la conexión con Kernel Memory.
 int proximo_pid = 0; // Variable para asignar el próximo PID disponible.
 sem_t sem_cpus_libres;
@@ -75,4 +76,9 @@ void inicializar_semaforos(){
     pthread_mutex_init(&mutex_block, NULL);
     pthread_mutex_init(&mutex_suspended_ready, NULL);
     pthread_mutex_init(&mutex_suspended_block, NULL);
+}
+
+void inicializar_cola_multinivel(){
+    cola_multinivel = malloc(sizeof(t_cola_prioridades));
+    cola_multinivel->cola = queue_create();
 }
