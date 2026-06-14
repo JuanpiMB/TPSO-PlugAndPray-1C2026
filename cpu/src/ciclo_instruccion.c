@@ -46,6 +46,9 @@ t_list* decode(char* instruccion) {
         *codigo_instruccion = EXIT;
         list_replace(instruccion_decodificada, 0, codigo_instruccion);
     }
+    string_array_destroy(instruccion_separada);  // libera el array y cada string
+    free(instruccion_string);
+
     return instruccion_decodificada;
 }
 
@@ -70,19 +73,25 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             break;
         case SET:
             log_info(logger, "Ejecutando SET");
+            break;
         case MOV_IN:
             log_info(logger, "Ejecutando MOV_IN");
+            break;
         case MOV_OUT:
             log_info(logger, "Ejecutando MOV_OU");
+            break;
         case SUM:
             log_info(logger, "Ejecutando SUM");
+            break;
         case SUB:
             log_info(logger, "Ejecutando SUB");
+            break;
         case JNZ:
             log_info(logger, "Ejecutando JNZ");
+            break;
         case COPY_MEM:
             log_info(logger, "Ejecutando COPY_MEM");
-
+            break;
         default:
             log_error(logger, "Instrucción no válida");
     }
