@@ -32,3 +32,12 @@ void escribir_registro (t_registros* reg, char* nombre, uint32_t valor){
 
     else log_error(logger, "Registro no válido en escritura: %s", nombre);
 }
+
+//para pruebas unitarias
+
+void log_registros(t_registros* reg) {
+    log_info(logger, "Registros -> PC:%u | AX:%u BX:%u CX:%u DX:%u | EAX:%u EBX:%u ECX:%u EDX:%u | SI:%u DI:%u",
+        reg->pc, reg->ax, reg->bx, reg->cx, reg->dx,
+        reg->eax, reg->ebx, reg->ecx, reg->edx,
+        reg->si, reg->di);
+}

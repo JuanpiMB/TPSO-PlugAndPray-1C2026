@@ -43,7 +43,6 @@ typedef struct KernelScheduler {
 
 typedef struct {
     int pid;
-    int pc;
     t_registros registros;
 } t_pcb;
 

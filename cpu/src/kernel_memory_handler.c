@@ -33,7 +33,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
 void guardar_contexto(Paquete* paquete) {
     int pid = *(int*)paquete->campos[1].dato;
     pcb_en_ejecucion->pid = pid;
-    pcb_en_ejecucion->pc = *(int*)paquete->campos[2].dato;
+    pcb_en_ejecucion->registros.pc = *(int*)paquete->campos[2].dato;
     pcb_en_ejecucion->registros.ax = *(uint8_t*)paquete->campos[3].dato;
     pcb_en_ejecucion->registros.bx = *(uint8_t*)paquete->campos[4].dato;
     pcb_en_ejecucion->registros.cx = *(uint8_t*)paquete->campos[5].dato;
