@@ -60,6 +60,7 @@ static void iniciar_timer_quantum(t_cpu* cpu, int quantum_ms) {
 
 //cuando el proceso termina antes del quantum
 static void cancelar_timer_quantum(t_cpu* cpu) {
+    (void) cpu;
     pthread_mutex_lock(&mutex_timers);
     if (timers_activos) {
         for (int i = 0; i < list_size(timers_activos); i++) {
@@ -76,7 +77,7 @@ static void cancelar_timer_quantum(t_cpu* cpu) {
 }
 
 
-
+int cantidad_colas(t_list*);
 
 
 
@@ -225,7 +226,7 @@ void* hilo_planificador_corto_plazo(void* args){
 
                     // IMPORTANTE: Devolver el proceso a su cola original, no a cualquier lado
                     pthread_mutex_lock(&mutex_ready);
-                    list_add_in_index(estados->lista_ready[nivel_cola], 0, proceso);
+                    list_add_in_index(&estados->lista_ready[nivel_cola], 0, proceso);
                     pthread_mutex_unlock(&mutex_ready);
 
                     sem_post(&sem_ready);
@@ -245,7 +246,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 enviar_pcb(proceso, cpu_libre->socket, logger);
 
                 // 7. Evaluar si la cola específica requiere Quantum
-                char* algoritmo_de_esta_cola = configuracion->array_queues_algorithms[nivel_cola];
+                char* algoritmo_de_esta_cola = (char*) list_get(configuracion->queues_algorithms, nivel_cola);
                 
                 if (strcmp(algoritmo_de_esta_cola, "RR") == 0) {
                     // Solo iniciamos timer si esta cola específica es RR
@@ -322,10 +323,7 @@ t_cpu* obtener_cpu_libre(){
     return cpu_libre;
 }
 
-int cantidad_colas (char** algoritmos_colas){
-    int contador = 0;
-    while (algoritmos_colas[contador] != NULL){
-        contador++;
-    }
-    return contador;
+int cantidad_colas (t_list* algoritmos_colas){
+    
+    return list_size(algoritmos_colas);
 }

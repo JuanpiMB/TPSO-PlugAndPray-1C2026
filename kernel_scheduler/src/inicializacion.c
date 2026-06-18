@@ -16,6 +16,8 @@ pthread_mutex_t mutex_new;
 pthread_mutex_t mutex_block;
 pthread_mutex_t mutex_suspended_ready;
 pthread_mutex_t mutex_suspended_block;
+t_cola_prioridades** colas_multinivel = NULL;
+int cantidad_prioridades = 0;
 
 
 void validar_argumentos(int argc, char* argv[]) {

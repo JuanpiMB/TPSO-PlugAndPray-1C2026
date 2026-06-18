@@ -73,8 +73,8 @@ typedef struct{
     uint32_t quantum; //colas (algoritmos())
 } t_cola_prioridades;
 
-t_cola_prioridades** colas_multinivel;
-int cantidad_prioridades;
+extern t_cola_prioridades** colas_multinivel;
+extern int cantidad_prioridades;
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
