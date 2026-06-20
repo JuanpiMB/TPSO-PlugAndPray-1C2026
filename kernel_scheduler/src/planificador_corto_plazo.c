@@ -135,6 +135,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 log_info(logger, "FIFO: Enviando proceso PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
 
                 // 6. Enviar a CPU
+                cpu_libre->pid_actual = proceso->pid;
                 enviar_pcb(proceso, cpu_libre->socket, logger);
             }
             break;
@@ -317,6 +318,7 @@ t_cpu* obtener_cpu_libre(){
         if (!cpu->ocupado) {
             cpu_libre = cpu;
             cpu->ocupado = true;
+            cpu->pid_actual = -1;   // Inicializar
             break;
         }
     }
