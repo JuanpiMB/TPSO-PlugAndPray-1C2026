@@ -25,7 +25,7 @@ void leer_configuracion(char* path_config) {
     configuracion->puerto_escucha = strdup(config_get_string_value(config, "PUERTO_ESCUCHA"));
     configuracion->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     configuracion->segment_max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
-    configuracion->allocation_strategy = strdup(config_get_string_value(config, "ALLOCATION_STRATEGY"));
+    enumerate_allocation_strategies(config);
     configuracion->instruction_delay = config_get_int_value(config, "INSTRUCTION_DELAY");
     configuracion->compaction_delay = config_get_int_value(config, "COMPACTION_DELAY");
     configuracion->scripts_basepath = strdup(config_get_string_value(config, "SCRIPTS_BASEPATH"));
@@ -33,7 +33,6 @@ void leer_configuracion(char* path_config) {
 
     if (chequear_validez_configuracion(logger_debug) == false) {
         free(configuracion->puerto_escucha);
-        free(configuracion->allocation_strategy);
         free(configuracion->scripts_basepath);
         free(configuracion);
         configuracion = NULL;
@@ -86,7 +85,7 @@ bool chequear_validez_configuracion(t_log* logger_debug) {
     if (configuracion->segment_max_size <= 0) {
         return false;
     }
-    if (strcmp(configuracion->allocation_strategy, "BEST") != 0 && strcmp(configuracion->allocation_strategy, "WORST") != 0) {
+    if (configuracion->allocation_strategy != BEST_FIT && configuracion->allocation_strategy != WORST_FIT) {
         return false;
     }
     if (configuracion->instruction_delay < 0) {
@@ -100,4 +99,16 @@ bool chequear_validez_configuracion(t_log* logger_debug) {
 
 t_log* crear_logger_debug() {
     return log_create("storage_debug.log", "storage", true, log_level_from_string("INFO"));
+}
+
+void enumerate_allocation_strategies(t_config* config) {
+    char*strategy_str = config_get_string_value(config, "ALLOCATION_STRATEGY");
+    if (strcmp(strategy_str, "BEST") == 0) {
+        configuracion->allocation_strategy = BEST_FIT;
+    } else if (strcmp(strategy_str, "WORST") == 0) {
+        configuracion->allocation_strategy = WORST_FIT;
+    } else {
+        log_error(logger_debug, "Estrategia de asignación desconocida: %s", strategy_str);
+        configuracion->allocation_strategy = -1;
+    }
 }

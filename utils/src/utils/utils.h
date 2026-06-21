@@ -100,12 +100,17 @@ typedef enum {
 typedef enum {
     CREAR_PROCESO,
     SACAR_SWAP,
+    AMPLIACION_TAM,
 } ComKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
 } ComCpuMemory;
+
+typedef enum {
+    ENVIO_TAM,
+} ComStickMemory;
 
 typedef struct {
     uint32_t pc;
