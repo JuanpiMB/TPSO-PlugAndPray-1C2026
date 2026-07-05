@@ -59,21 +59,16 @@ typedef struct Swap {
     int socket;
 } t_swap;
 
+typedef struct SEGMENTO {
+    int id;
+    int inicio;
+    int tam;
+} t_segmento;
+
 typedef struct TABLA_SEGMENTOS {
     int pid;
     t_list* segmentos;
 } t_tabla_segmentos;
-
-typedef struct SEGMENTO {
-    int id;
-    int inicio;
-    int limite;
-} t_segmento;
-
-typedef struct SEGMENTO_MEMORIA{
-    int tam;
-    bool libre;
-} t_segmentos_memoria;
 
 typedef enum {
     BEST_FIT,
@@ -89,8 +84,8 @@ extern void* memoria_principal;
 extern t_list* lista_contextos; // Lista de contextos de procesos.
 extern t_list* lista_sticks; // Lista de memory sticks.
 extern t_kernel_scheduler* kernel_scheduler;
-extern t_list* lista_tablas_segmentos; // Lista de tablas de segmentos.
-extern t_list* lista_segmentos_memoria;
+extern t_list* lista_segmentos_libres;
+extern t_list* lista_tablas_segmentos;
 
 
 

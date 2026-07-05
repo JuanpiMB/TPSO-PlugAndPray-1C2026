@@ -12,6 +12,6 @@ void inicializar_kernel_memory(int argc, char* argv[]);
 
 void inicializar_listas();
 
-void pruebas();
+//void pruebas();
 
 #endif // HEADERS_INICIALIZACION_H

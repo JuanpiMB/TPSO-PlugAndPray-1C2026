@@ -5,8 +5,8 @@ void* memoria_principal;
 t_list* lista_contextos;
 t_list* lista_sticks;
 t_kernel_scheduler* kernel_scheduler;
+t_list* lista_segmentos_libres;
 t_list* lista_tablas_segmentos;
-t_list* lista_segmentos_memoria;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -31,17 +31,18 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
     log_info(logger, "Kernel memory iniciado correctamente");
     iniciar_servidor_kernel_memory();
     crear_hilo_escucha();
-    pruebas();
+    //pruebas();
     return;
 }
 
 void inicializar_listas() {
     lista_contextos = list_create();
     lista_sticks = list_create();
+    lista_segmentos_libres = list_create();
     lista_tablas_segmentos = list_create();
-    lista_segmentos_memoria = list_create();
 }
 
+/*
 void pruebas(){
     t_memory_stick* stick1 = malloc(sizeof(t_memory_stick));
     stick1->tam = 500;
@@ -70,3 +71,4 @@ void pruebas(){
     }
     
 }
+*/
