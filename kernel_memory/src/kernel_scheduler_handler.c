@@ -11,18 +11,12 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         }
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion) {
-<<<<<<< HEAD
             case CREAR_PROCESO:
                 log_info(logger, "CREAR_PROCESO: pid=%d, path=%s", 
                          *(int*)paquete->campos[1].dato, (char*)paquete->campos[2].dato);
-=======
-            case CREAR_PROCESO: {
-                log_info(logger, "Código de operación CREAR_PROCESO recibido del kernel scheduler en socket %d", kernel_scheduler->socket);
->>>>>>> implemento_BLOCK/IO
                 int pid = *(int*)paquete->campos[1].dato;
                 char* path_programa = strdup((char*)paquete->campos[2].dato);
                 t_contexto_proceso* contexto = crear_contexto_proceso(pid, path_programa);
-<<<<<<< HEAD
                 if (contexto == NULL) {
                     log_error(logger, "Error al crear contexto para PID %d", pid);
                     free(path_programa);
@@ -31,31 +25,16 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 list_add(lista_contextos, contexto);
                 log_info(logger, "Contexto creado para PID %d", pid);
                 free(path_programa);
-=======
-                if (contexto != NULL) {
-                    list_add(lista_contextos, contexto);
-                    log_info(logger, "## PID: %d - Proceso Creado", pid);
-                } else {
-                    log_error(logger, "Error al crear contexto para PID %d", pid);
-                }
->>>>>>> implemento_BLOCK/IO
+                break;
+            default:
+                log_warning(logger, "Código desconocido: %d", codigo_operacion);
                 break;
             }
-            default:
-<<<<<<< HEAD
-                log_warning(logger, "Código desconocido: %d", codigo_operacion);
-=======
-                log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d",
-                            kernel_scheduler->socket, codigo_operacion);
->>>>>>> implemento_BLOCK/IO
-                break;
-        }
         eliminar_paquete(paquete);
     }
     return NULL;
 }
 
-<<<<<<< HEAD
 // Obtiene el programa (lista de instrucciones) desde el archivo
 t_list* obtener_programa(char* path) {
     // Construir ruta completa
@@ -88,43 +67,6 @@ t_list* obtener_programa(char* path) {
     fclose(archivo);
     
     log_info(logger, "Archivo leído: %d instrucciones", list_size(programa));
-=======
-t_list* obtener_programa(char* path) {
-    t_list* programa = list_create();
-    if (programa == NULL) return NULL;
-
-    // Construir ruta completa con separador
-    char* path_completo = string_from_format("%s/%s", configuracion->scripts_basepath, path);
-    if (path_completo == NULL) {
-        log_error(logger, "Error al construir la ruta para %s", path);
-        list_destroy(programa);
-        return NULL;
-    }
-
-    FILE* archivo = fopen(path_completo, "r");
-    if (archivo == NULL) {
-        log_error(logger, "No se pudo abrir el archivo de pseudocódigo: %s", path_completo);
-        free(path_completo);
-        list_destroy(programa);
-        return NULL;
-    }
-
-    char* linea = NULL;
-    size_t len = 0;
-    ssize_t read;
-    while ((read = getline(&linea, &len, archivo)) != -1) {
-        // Eliminar el salto de línea final
-        if (read > 0 && linea[read - 1] == '\n')
-            linea[read - 1] = '\0';
-        char* linea_duplicada = strdup(linea);
-        list_add(programa, linea_duplicada);
-        linea = NULL;  // Libero para que getline asigne nueva memoria
-        len = 0;
-    }
-    free(linea);
-    fclose(archivo);
-    free(path_completo);
->>>>>>> implemento_BLOCK/IO
     return programa;
 }
 
@@ -145,7 +87,6 @@ void inicializar_registros(t_contexto_proceso* contexto) {
 t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
     t_contexto_proceso* contexto = malloc(sizeof(t_contexto_proceso));
     if (contexto == NULL) return NULL;
->>>>>>> implemento_BLOCK/IO
     contexto->pid = pid;
     inicializar_registros(contexto);
     contexto->programa = obtener_programa(path_programa);
@@ -156,6 +97,5 @@ t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
     }
 
     contexto->segmentos = list_create();
->>>>>>> implemento_BLOCK/IO
     return contexto;
 }

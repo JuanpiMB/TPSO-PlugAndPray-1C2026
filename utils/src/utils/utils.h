@@ -82,7 +82,7 @@ typedef enum {
     NUEVA_SWAP = 4,
     NUEVA_KERNEL_SCHEDULER = 5,
     NUEVA_KERNEL_MEMORY = 6,
-LOCK/IO
+LOCK_IO
 } TipoConexion;
 
 typedef enum {
