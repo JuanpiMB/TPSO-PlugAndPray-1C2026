@@ -18,6 +18,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 char* path_programa = (char*)paquete->campos[2].dato;
                 t_contexto_proceso* contexto = crear_contexto_proceso(pid, path_programa);
                 list_add(lista_contextos, contexto);
+                crear_tabla_segmentos(pid);
                 break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);

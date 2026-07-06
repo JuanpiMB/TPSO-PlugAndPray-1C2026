@@ -4,9 +4,7 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
     while (1) {
         Paquete* paquete = recibir_datos(memory_stick->socket, logger);
         if (paquete == NULL) {
-            log_error(logger, "Error al recibir datos de la memory stick en socket %d", memory_stick->socket);
-            close(memory_stick->socket);
-            free(memory_stick);
+            protocolo_desconexion_memory_stick(memory_stick);
             return NULL;
         }
         int codigo_operacion = *(int*)paquete->campos[0].dato;
@@ -15,6 +13,7 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
             case ENVIO_TAM:
                 int tam = *(int*)paquete->campos[1].dato;
                 memory_stick->tam = tam;
+                agregar_segmento_libre(tam);
                 enviar_tam_a_scheduler(tam);
                 log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
                 break;
@@ -33,6 +32,21 @@ void enviar_tam_a_scheduler(int tam) {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
     list_add(datos, &tam);
+    list_add(tipos, &tipo_codigo_operacion);
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
+    log_info(logger, "Desconexión de la memory stick en socket %d", memory_stick->socket);
+    close(memory_stick->socket);
+    free(memory_stick);
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = DESCONEXION_MEMORY_STICK;
+    TipoDato tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
     list_destroy(datos);

@@ -277,9 +277,9 @@ Paquete* recibir_datos(int sockfd, t_log * logger) {
     size_t bytes_recibidos = recv(sockfd, buffer, buffer_size, 0);
     if (bytes_recibidos <= 0) {
         if (bytes_recibidos == 0) {
-            log_warning(logger, "No llegaron datos");
+            log_warning(logger, "No llegaron datos o se desconecto el socket");
         } else {
-            log_error(logger, "Error al recibir datos");
+            log_error(logger, "Error al recibir datos o desconexion abrupta");
         }
         return NULL;
     }

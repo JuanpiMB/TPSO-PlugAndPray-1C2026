@@ -50,7 +50,6 @@ void pruebas(){
     t_memory_stick* stick2 = malloc(sizeof(t_memory_stick));
     stick2->tam = 500;
     list_add(lista_sticks, stick2);
-    inicializar_segmento_memoria();
     crear_tabla_segmentos(1);
     crear_tabla_segmentos(2);
     crear_tabla_segmentos(3);

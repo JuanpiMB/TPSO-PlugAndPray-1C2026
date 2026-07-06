@@ -29,14 +29,6 @@ void* _sum_tam_segmento(void* tam_act, void* ptr){
     return tam_act;
 }
 
-void inicializar_segmento_memoria(){
-    t_segmento* segmento = malloc(sizeof(t_segmento));
-    segmento->id = -1;
-    segmento->inicio = 0;
-    segmento->tam = tam_maximo_memoria();
-    list_add(lista_segmentos_libres, segmento);
-}
-
 t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id){
     t_segmento* nuevo_segmento_ocupado = malloc(sizeof(t_segmento));
     nuevo_segmento_ocupado->inicio = segmento_libre->inicio;
@@ -52,6 +44,10 @@ t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id){
 }
 
 int asignar_segmento(int tam, int pid, int id){
+    if (tam > configuracion->segment_max_size){
+        log_error(logger, "El tamaño solicitado (%d) supera el tamaño máximo de segmento (%d)", tam, configuracion->segment_max_size);
+        return -1;
+    }
     t_segmento* segmento_asignable;
     switch(configuracion->allocation_strategy){
         case BEST_FIT:
@@ -213,4 +209,100 @@ t_segmento* obtener_segmento_por_inicio(void* inicio_act, t_tabla_segmentos* tab
 
 bool no_es_null(void* ptr){
     return ptr != NULL;
+}
+
+void agregar_segmento_libre(int tam){
+    t_segmento segmento;
+    segmento.id = -1;
+    segmento.inicio = tam_maximo_memoria() - tam;
+    segmento.tam = tam;
+    list_add(lista_segmentos_libres, &segmento);
+    juntar_segmentos_vecinos(&segmento);
+}
+
+int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pid){
+    t_segmento* segmento = obtener_segmento_de_tabla_proceso(pid, direccion_logica->numero_segmento);
+    if (segmento == NULL){
+        log_error(logger, "Error al encontrar el segmento con ID %d para el PID %d", direccion_logica->numero_segmento, pid);
+        return -1;
+    }
+    return segmento->inicio + direccion_logica->desplazamiento;
+
+}
+
+t_memory_stick* obtener_stick_por_direccion_fisica(int direccion_fisica){
+    bool _es_stick_por_direccion_fisica(void* ptr){
+        t_memory_stick* stick = (t_memory_stick*) ptr;
+        int stick_inicio = obtener_inicio_stick(stick);
+        return direccion_fisica >= stick_inicio && direccion_fisica < (stick_inicio + stick->tam);
+    }
+    return list_find(lista_sticks, _es_stick_por_direccion_fisica);
+}
+
+int cuanto_puedo_escribir_en_stick(t_memory_stick* stick, int direccion_fisica){
+    return (obtener_inicio_stick(stick) + stick->tam) - direccion_fisica;
+}
+
+void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int tam, int pid){
+    int direccion_fisica = obtener_inicio_direccion_logica(&direccion_logica, pid);
+    if (direccion_fisica == -1) {
+        return; // El error ya se logueó adentro de la función
+    }
+    while(tam > 0){
+        t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
+        if (stick == NULL){
+            log_error(logger, "Error al encontrar el stick de memoria para la dirección física %d", direccion_fisica);
+            return;
+        }
+        int tam_a_escribir = cuanto_puedo_escribir_en_stick(stick, direccion_fisica);
+        if (tam_a_escribir > tam){
+            tam_a_escribir = tam;
+        }
+        char* datos_a_enviar = malloc(tam_a_escribir);
+        memcpy(datos_a_enviar, datos, tam_a_escribir);
+        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica);
+        free(datos_a_enviar);
+        direccion_fisica += tam_a_escribir;
+        datos += tam_a_escribir;
+        tam -= tam_a_escribir;
+
+    }
+}
+
+int obtener_index_lista(t_list* lista, void* elemento){
+    for (int i = 0; i < list_size(lista); i++){
+        if (list_get(lista, i) == elemento){
+            return i;
+        }
+    }
+    return -1;
+}
+
+int obtener_inicio_stick(t_memory_stick* stick){
+    int index = obtener_index_lista(lista_sticks, stick);
+    if(index == 0){
+        return 0;
+    }
+    t_list* sublista = list_take(lista_sticks, index - 1);
+    int inicio = *(int*)list_fold(sublista, &inicio, _sum_tam_stick);
+    list_destroy(sublista);
+    return inicio;
+}
+
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ESCRIBIR_EN_MEMORIA;
+    int tipo_codigo = INT;
+    int tipo_dato = CHAR_PTR;
+    int tipo_direccion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    list_add(datos, &direccion_fisica);
+    list_add(tipos, &tipo_direccion);
+    list_add(datos, datos_enviar);
+    list_add(tipos, &tipo_dato);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

@@ -99,6 +99,7 @@ typedef enum {
     CREAR_PROCESO,
     SACAR_SWAP,
     AMPLIACION_TAM,
+    DESCONEXION_MEMORY_STICK,
 } ComKernelMemory;
 
 typedef enum {
@@ -108,6 +109,8 @@ typedef enum {
 
 typedef enum {
     ENVIO_TAM,
+    ESCRIBIR_EN_MEMORIA,
+    LEER_DE_MEMORIA,
 } ComStickMemory;
 
 typedef struct {
@@ -120,6 +123,11 @@ typedef struct {
     uint32_t si, di;
 
 } t_registros;
+
+typedef struct {
+    int numero_segmento;
+    int desplazamiento;
+} t_direccion_logica;
 
 typedef enum {
     SYSCALL_MUTEX_CREATE,

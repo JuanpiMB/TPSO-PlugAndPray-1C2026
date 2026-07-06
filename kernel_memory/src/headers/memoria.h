@@ -8,7 +8,6 @@ int tam_libre_memoria ();
 t_list* obtener_segmentos_de_pid(int pid);
 void* _sum_tam_stick(void* tam_act, void* ptr);
 void* _sum_tam_segmento(void* tam_act, void* ptr);
-void inicializar_segmento_memoria();
 t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id);
 int asignar_segmento(int tam, int pid, int id);
 bool _menor_tam(void* ptr1, void* ptr2);
@@ -26,4 +25,14 @@ void compactacion();
 t_segmento* obtener_segmento_de_tabla_proceso_por_inicio(int inicio);
 t_segmento* obtener_segmento_por_inicio(void* inicio_act, t_tabla_segmentos* tabla);
 bool no_es_null(void* ptr);
+void agregar_segmento_libre(int tam);
+int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pid);
+t_memory_stick* obtener_stick_por_inicio(int inicio);
+bool esta_segmento_en_multiples_sticks(t_segmento* segmento);
+int cuanto_puedo_escribir_en_stick(t_memory_stick* stick, int direccion_fisica);
+void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int tam, int pid);
+int obtener_index_lista(t_list* lista, void* elemento);
+int obtener_inicio_stick(t_memory_stick* stick);
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica);
+
 #endif /* _HEADERS_MEMORIA_H_ */
