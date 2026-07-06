@@ -12,4 +12,5 @@ t_cpu* obtener_cpu_por_id(int id);
 void enviar_interrupcion(int identificador_cpu);
 t_cpu* obtener_cpu_libre();
 
+
 #endif /* HEADERS_PLANIFICADOR_CORTO_PLAZO_H_ */

@@ -79,7 +79,7 @@ extern t_kernel_memory* kernel_memory;
 extern t_kernel_scheduler* kernel_scheduler;
 extern sem_t sem_instruccion_recibida; // Semáforo para indicar que se ha recibido una instrucción.
 extern sem_t sem_pcb_disponible; // Semáforo para indicar que el PCB está disponible.
-
+extern sem_t sem_contexto_listo; // Semaforo para indicar que el contexto esta disponible.
 
 
 

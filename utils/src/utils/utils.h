@@ -74,13 +74,15 @@ typedef struct {
     size_t num_campos;
 } Paquete;
 
+// si no le doy valores por alguna razon los modulos los ven en otro orden
 typedef enum {
-    NUEVA_IO,
-    NUEVA_CPU,
-    NUEVA_MEMORY_STICK,
-    NUEVA_SWAP,
-    NUEVA_KERNEL_SCHEDULER,
-    NUEVA_KERNEL_MEMORY,
+    NUEVA_IO = 1,
+    NUEVA_CPU = 2,
+    NUEVA_MEMORY_STICK = 3,
+    NUEVA_SWAP = 4,
+    NUEVA_KERNEL_SCHEDULER = 5,
+    NUEVA_KERNEL_MEMORY = 6,
+LOCK/IO
 } TipoConexion;
 
 typedef enum {
@@ -90,20 +92,25 @@ typedef enum {
 } TipoIO;
 
 typedef enum {
-    ENVIO_PCB,
-    INTERRUPCION,
-    CPU_CREAR_PROCESO,
+    ENVIO_PCB = 100,
+    INTERRUPCION = 101,
+    CPU_CREAR_PROCESO = 102,
 } ComKernelCpu;
 
 typedef enum {
     CREAR_PROCESO,
     SACAR_SWAP,
+    AMPLIACION_TAM,
 } ComKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
 } ComCpuMemory;
+
+typedef enum {
+    ENVIO_TAM,
+} ComStickMemory;
 
 typedef struct {
     uint32_t pc;

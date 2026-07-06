@@ -1,5 +1,5 @@
 #include <headers/conexion.h>
-
+#include <utils/utils.h> // se puede borrar
 int server_socket = -1;
 
 void iniciar_servidor_kernel_scheduler() {
@@ -57,7 +57,7 @@ void manejar_cliente(int* pclient_socket) {
     Paquete* paquete = recibir_datos(client_socket, logger);
     if (paquete == NULL) {
         log_error(logger, "Error al recibir datos del cliente en socket %d", client_socket);
-        close(client_socket);
+        close(client_socket); 
         return;
     }
     void* estructura_conexion = generar_estructura_para_conexion(paquete, client_socket);
@@ -66,12 +66,12 @@ void manejar_cliente(int* pclient_socket) {
         eliminar_paquete(paquete);
         close(client_socket);
         return;
-    } else {
-        log_info(logger, "Estructura para conexion del cliente en socket %d generada correctamente", client_socket);
     }
+    log_info(logger, "Estructura para conexion del cliente en socket %d generada correctamente", client_socket);
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
+    // NO cierro el socket, el hilo se encarga de cerrarlo cuando termine.
+
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
@@ -80,11 +80,20 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         t_IO* nueva_io = malloc(sizeof(t_IO));
         nueva_io->socket = socket;
         nueva_io->tipo = strdup((char*)paquete->campos[1].dato);
+        // Guardar en diccionario
+        int* socket_ptr = malloc(sizeof(int));
+        *socket_ptr = socket;
+        dictionary_put(io_sockets, nueva_io->tipo, socket_ptr);
+        log_info(logger, "IO de tipo %s conectado", nueva_io->tipo);
         return nueva_io;
     } else if (tipo == NUEVA_CPU) {
         t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
+
+        nueva_cpu->ocupado = false;
+        nueva_cpu->pid_actual = -1;
+>>>>>>> implemento_BLOCK/IO
         return nueva_cpu;
     }
     return NULL;
@@ -102,6 +111,10 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
         pthread_detach(hilo_io);
     } else if (tipo == NUEVA_CPU) {
         t_cpu* cpu = (t_cpu*) estructura_conexion;
+        pthread_mutex_lock(&mutex_cpus);
+        list_add(lista_cpus, cpu);
+        sem_post(&sem_cpus_libres);
+        pthread_mutex_unlock(&mutex_cpus);
         pthread_t hilo_cpu;
         if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
@@ -134,4 +147,6 @@ void enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger) {
     TipoDato tipo_pid = INT;
     list_add(tipos, &tipo_pid); 
     enviar_paquete(socket_fd, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

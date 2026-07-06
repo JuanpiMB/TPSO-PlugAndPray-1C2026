@@ -12,9 +12,29 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
+            case ENVIO_TAM:
+                int tam = *(int*)paquete->campos[1].dato;
+                memory_stick->tam = tam;
+                enviar_tam_a_scheduler(tam);
+                log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
                 break;
         }
     }
+}
+
+void enviar_tam_a_scheduler(int tam) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = AMPLIACION_TAM;
+    TipoDato tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_codigo_operacion);
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

@@ -71,7 +71,7 @@ void manejar_cliente(int* pclient_socket) {
     }
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
+    // close(client_socket); cierre prematuro????
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {

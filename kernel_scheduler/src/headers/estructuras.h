@@ -39,6 +39,7 @@ typedef struct Cpu {
     int socket;
     int identificador;
     bool ocupado;
+    int pid_actual;   // PID del proceso que está ejecutando, -1 si ninguno
 } t_cpu;
 
 typedef struct KernelMemory{
@@ -65,8 +66,17 @@ typedef struct {
     int pid;
     int prioridad;
     char* path_programa;
+    char* bloqueado_en;
 } t_pcb;
 
+typedef struct{
+    t_queue* cola;
+    char algoritmos[4];
+    uint32_t quantum; //colas (algoritmos())
+} t_cola_prioridades;
+
+extern t_cola_prioridades** colas_multinivel;
+extern int cantidad_prioridades;
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
@@ -77,6 +87,10 @@ extern t_estados* estados;
 extern t_list* lista_cpus; // Lista de CPUs conectadas al kernel.
 extern t_kernel_memory* kernel_memory; // Estructura para la conexión con Kernel Memory.
 extern int proximo_pid; // Variable para asignar el próximo PID disponible.
+
+extern t_dictionary* io_sockets;      // tipo de IO ("STDIN","STDOUT","SLEEP"), valor: int* socket
+extern t_dictionary* procesos_por_pid; // clave: string del pid, valor: t_pcb*
+
 
 //semaforos
 extern sem_t sem_cpus_libres; // Semáforo para indicar la cantidad de CPUs libres
