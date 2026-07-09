@@ -93,7 +93,6 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
 
         nueva_cpu->ocupado = false;
         nueva_cpu->pid_actual = -1;
->>>>>>> implemento_BLOCK/IO
         return nueva_cpu;
     }
     return NULL;
