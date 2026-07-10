@@ -8,6 +8,7 @@ t_kernel_memory* kernel_memory;
 t_kernel_scheduler* kernel_scheduler;
 sem_t sem_instruccion_recibida;
 sem_t sem_pcb_disponible;
+sem_t sem_contexto_listo;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -51,4 +52,5 @@ void inicializar_cpu(int argc, char* argv[]) {
 void inicializar_semaforos() {
     sem_init(&sem_instruccion_recibida, 0, 0);
     sem_init(&sem_pcb_disponible, 0, 0);
+    sem_init(&sem_contexto_listo, 0, 0);
 }
