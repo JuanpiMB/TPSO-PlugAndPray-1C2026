@@ -62,9 +62,15 @@ int asignar_segmento(int tam, int pid, int id){
     segmento_asignable = encontrar_segmento_asignable(tam, lista_segmentos_libres);
     if (segmento_asignable == NULL){
         log_error(logger, "No se encontró un segmento asignable para el tamaño solicitado: %d", tam);
+        if (chequear_si_hay_suficiente_espacio(tam)){
+            avisar_a_scheduler_de_compactacion();
+            return 2;
+            }
+        else{
+            log_error(logger, "No hay suficiente espacio libre en memoria para el tamaño solicitado: %d", tam);
+        }
         return -1;
     }
-    list_destroy(lista_segmentos_libres);
     list_add(obtener_segmentos_de_pid(pid), ocupar_segmento_libre(segmento_asignable, tam, id));
     return 1;
 }
@@ -239,14 +245,14 @@ t_memory_stick* obtener_stick_por_direccion_fisica(int direccion_fisica){
     return list_find(lista_sticks, _es_stick_por_direccion_fisica);
 }
 
-int cuanto_puedo_escribir_en_stick(t_memory_stick* stick, int direccion_fisica){
+int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica){
     return (obtener_inicio_stick(stick) + stick->tam) - direccion_fisica;
 }
 
-void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int tam, int pid){
-    int direccion_fisica = obtener_inicio_direccion_logica(&direccion_logica, pid);
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid){
+    int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
     if (direccion_fisica == -1) {
-        return; // El error ya se logueó adentro de la función
+        return; 
     }
     while(tam > 0){
         t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
@@ -254,7 +260,7 @@ void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int t
             log_error(logger, "Error al encontrar el stick de memoria para la dirección física %d", direccion_fisica);
             return;
         }
-        int tam_a_escribir = cuanto_puedo_escribir_en_stick(stick, direccion_fisica);
+        int tam_a_escribir = bytes_hasta_el_final_de_stick(stick, direccion_fisica);
         if (tam_a_escribir > tam){
             tam_a_escribir = tam;
         }
@@ -266,6 +272,28 @@ void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int t
         datos += tam_a_escribir;
         tam -= tam_a_escribir;
 
+    }
+}
+
+void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam){
+    int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
+    if (direccion_fisica == -1) {
+        return;
+    }
+    t_pedido_lectura* pedido = crear_pedido_lectura(tam);
+    while(tam > 0){
+        t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
+        if (stick == NULL){
+            log_error(logger, "Error al encontrar el stick de memoria para la dirección física %d", direccion_fisica);
+            return;
+        }
+        int tam_a_leer = bytes_hasta_el_final_de_stick(stick, direccion_fisica);
+        if (tam_a_leer > tam){
+            tam_a_leer = tam;
+        }
+        pedir_dato_a_stick(stick->socket, direccion_fisica, tam_a_leer, pedido->id);
+        direccion_fisica += tam_a_leer;
+        tam -= tam_a_leer;
     }
 }
 
@@ -305,4 +333,102 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = LEER_DE_MEMORIA;
+    int tipo_codigo = INT;
+    int tipo_direccion = INT;
+    int tipo_tam = INT;
+    int tipo_id = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    list_add(datos, &direccion_fisica);
+    list_add(tipos, &tipo_direccion);
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_tam);
+    list_add(datos, &id_pedido);
+    list_add(tipos, &tipo_id);
+    list_add(tipos, &tipo_tam);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+t_pedido_lectura* crear_pedido_lectura(int tam){
+    t_pedido_lectura* pedido = malloc(sizeof(t_pedido_lectura));
+    pedido->id = id_lectura_global++;
+    pedido->datos = string_new();
+    pedido->tam = tam;
+    list_add(lista_pedidos_lectura, pedido);
+    return pedido;
+}
+
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos){
+    bool _es_pedido(void* ptr){
+        t_pedido_lectura* pedido = (t_pedido_lectura*) ptr;
+        return pedido->id == id_pedido;
+    }
+    t_pedido_lectura* pedido = list_find(lista_pedidos_lectura, _es_pedido);
+    if (pedido == NULL){
+        log_error(logger, "Error al encontrar el pedido de lectura con ID %d", id_pedido);
+        return;
+    }
+    string_append(&pedido->datos, datos);
+    if (string_length(pedido->datos) == pedido->tam){
+        log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
+        enviar_datos_a_scheduler(id_pedido, pedido->datos);
+        list_remove_element(lista_pedidos_lectura, pedido);
+        free(pedido->datos);
+        free(pedido);
+    }
+}
+
+void enviar_datos_a_scheduler(int pid, char* datos){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_LECTURA_IO;
+    int tipo_codigo = INT;
+    int tipo_pid = INT;
+    int tipo_datos = CHAR_PTR;
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    list_add(datos_a_enviar, &pid);
+    list_add(tipos, &tipo_pid);
+    list_add(datos_a_enviar, datos);
+    list_add(tipos, &tipo_datos);
+    enviar_paquete(kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}
+
+bool chequear_si_hay_suficiente_espacio(int tam){
+    int tam_libre = tam_libre_memoria();
+    if (tam_libre >= tam){
+        return true;
+    }
+    else{
+        return false;
+    }
+}
+
+void avisar_a_scheduler_de_compactacion(){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = COMPACTACION;
+    int tipo_codigo = INT;
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    enviar_paquete(kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}
+
+t_direccion_logica* crear_direccion_logica(int dir_logica){
+    t_direccion_logica* direccion_logica = malloc(sizeof(t_direccion_logica));
+    direccion_logica->numero_segmento = dir_logica / configuracion->segment_max_size;
+    direccion_logica->desplazamiento = dir_logica % configuracion->segment_max_size;
+    return direccion_logica;
 }

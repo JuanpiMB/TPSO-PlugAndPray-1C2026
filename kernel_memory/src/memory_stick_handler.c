@@ -17,6 +17,12 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
                 enviar_tam_a_scheduler(tam);
                 log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
                 break;
+            case LEER_DE_MEMORIA:
+                char* datos = (char*)paquete->campos[1].dato;
+                int id_pedido = *(int*)paquete->campos[2].dato;
+                agregar_datos_a_pedido_lectura(id_pedido, datos);
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
                 break;

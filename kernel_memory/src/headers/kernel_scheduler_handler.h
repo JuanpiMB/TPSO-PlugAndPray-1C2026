@@ -12,4 +12,8 @@ void inicializar_registros(t_contexto_proceso* contexto);
 
 t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa);
 
+t_contexto_proceso* obtener_contexto_proceso(int pid);
+
+void eliminar_proceso(int pid);
+
 #endif /* HEADERS_KERNEL_SCHEDULER_HANDLER_H */

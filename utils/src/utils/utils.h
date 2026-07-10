@@ -100,11 +100,18 @@ typedef enum {
     SACAR_SWAP,
     AMPLIACION_TAM,
     DESCONEXION_MEMORY_STICK,
+    PEDIDO_LECTURA_IO,
+    PEDIDO_ESCRITURA_IO,
+    COMPACTACION,
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    ELIMINAR_PROCESO,
 } ComKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
+    ENVIO_CONTEXTO,
 } ComCpuMemory;
 
 typedef enum {

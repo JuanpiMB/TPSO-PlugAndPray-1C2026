@@ -29,10 +29,17 @@ void agregar_segmento_libre(int tam);
 int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pid);
 t_memory_stick* obtener_stick_por_inicio(int inicio);
 bool esta_segmento_en_multiples_sticks(t_segmento* segmento);
-int cuanto_puedo_escribir_en_stick(t_memory_stick* stick, int direccion_fisica);
-void escribir_en_memoria(t_direccion_logica direccion_logica, char* datos, int tam, int pid);
+int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica);
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid);
+void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam);
 int obtener_index_lista(t_list* lista, void* elemento);
 int obtener_inicio_stick(t_memory_stick* stick);
 void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica);
-
+void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido);
+t_pedido_lectura* crear_pedido_lectura(int tam);
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos);
+void enviar_datos_a_scheduler(int pid, char* datos);
+bool chequear_si_hay_suficiente_espacio(int tam);
+void avisar_a_scheduler_de_compactacion();
+t_direccion_logica* crear_direccion_logica(int dir_logica);
 #endif /* _HEADERS_MEMORIA_H_ */

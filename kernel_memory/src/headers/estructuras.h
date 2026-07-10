@@ -70,6 +70,12 @@ typedef struct TABLA_SEGMENTOS {
     t_list* segmentos;
 } t_tabla_segmentos;
 
+typedef struct PEDIDO_LECTURA {
+    int id;
+    char* datos;
+    int tam;
+} t_pedido_lectura;
+
 typedef enum {
     BEST_FIT,
     WORST_FIT
@@ -86,6 +92,8 @@ extern t_list* lista_sticks; // Lista de memory sticks.
 extern t_kernel_scheduler* kernel_scheduler;
 extern t_list* lista_segmentos_libres;
 extern t_list* lista_tablas_segmentos;
+extern t_list* lista_pedidos_lectura;
+extern int id_lectura_global;
 
 
 

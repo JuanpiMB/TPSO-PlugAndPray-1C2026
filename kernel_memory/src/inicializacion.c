@@ -7,6 +7,8 @@ t_list* lista_sticks;
 t_kernel_scheduler* kernel_scheduler;
 t_list* lista_segmentos_libres;
 t_list* lista_tablas_segmentos;
+t_list* lista_pedidos_lectura;
+int id_lectura_global = 0;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -40,8 +42,8 @@ void inicializar_listas() {
     lista_sticks = list_create();
     lista_segmentos_libres = list_create();
     lista_tablas_segmentos = list_create();
+    lista_pedidos_lectura = list_create();
 }
-
 /*
 void pruebas(){
     t_memory_stick* stick1 = malloc(sizeof(t_memory_stick));
