@@ -48,6 +48,7 @@ typedef enum {
     INT,
     UINT32,
     CHAR_PTR,
+    UINT8,
 } TipoDato;
 
 /**
@@ -177,7 +178,7 @@ int esperar_cliente(int socket_servidor, t_log* logger);
  * @param tamano_buffer Puntero donde se almacenará el tamaño del buffer resultante.
  * @return Buffer de bytes con el paquete serializado.
  */
-uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer);
+uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer, t_log* logger);
 
 /**
  * @brief Deserializa un buffer de bytes en un paquete.

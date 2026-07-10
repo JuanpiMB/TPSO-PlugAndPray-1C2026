@@ -13,10 +13,17 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
-            case ENVIO_PCB:
+            case ENVIO_PCB: {
                 int pid = *(int*)paquete->campos[1].dato;
-                pedir_contexto_pcb(pid, kernel_scheduler->socket, logger);
+
+                pcb_en_ejecucion = malloc(sizeof(t_pcb));
+                pcb_en_ejecucion->pid = pid;
+                memset(&pcb_en_ejecucion->registros, 0, sizeof(t_registros));
+
+                pedir_contexto_pcb(pid, kernel_memory->socket, logger);
                 sem_post(&sem_pcb_disponible);
+                break;
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;
