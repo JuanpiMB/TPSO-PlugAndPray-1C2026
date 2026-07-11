@@ -4,6 +4,7 @@
 bool desalojar_cpu;
 bool flag_interrupt;
 bool pc_modificado;
+int motivo_desalojo; 
 
 //Puede cambiar a retornar otra cosa
 t_pcb* ciclo_de_instrucciones() {
@@ -40,12 +41,12 @@ t_list* decode(char* instruccion) {
     list_add(instruccion_decodificada, codigo_instruccion);//guardo el puntero a la instruccion
 
     if (string_equals_ignore_case(nombre_instruccion, "NOOP")){
-        *codigo_instruccion = NOOP;//cambio el valor al que apunta el puntero codigo_instruccion, asi la lista lo puede leer correctamente
+        *codigo_instruccion = NOOP; //cambio el valor al que apunta el puntero codigo_instruccion, asi la lista lo puede leer correctamente
     } 
     else if (string_equals_ignore_case(nombre_instruccion, "INIT_PROC")){
         *codigo_instruccion = INIT_PROC;
         list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el arcivo de instrucciones
-        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria el tamaño del proceso
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria la prioridad del proceso
     } 
       else if (string_equals_ignore_case(nombre_instruccion, "EXIT")){
         *codigo_instruccion = EXIT;
@@ -70,6 +71,41 @@ t_list* decode(char* instruccion) {
         list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el registro a comparar
         list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria la nueva instruccion
     }
+    else if (string_equals_ignore_case(nombre_instruccion, "MUTEX_CREATE")){
+        *codigo_instruccion = MUTEX_CREATE;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el nombre del mutex
+    } 
+      else if (string_equals_ignore_case(nombre_instruccion, "MUTEX_LOCK")){
+        *codigo_instruccion = MUTEX_LOCK;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el nombre del mutex
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "MUTEX_UNLOCK")){
+        *codigo_instruccion = MUTEX_UNLOCK;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el nombre del mutex
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "MEM_ALLOC")){
+        *codigo_instruccion = MEM_ALLOC;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el id del segmento
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria el tamaño del segmento
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "MEM_FREE")){
+        *codigo_instruccion = MEM_FREE;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el id del segmento
+    } 
+    else if (string_equals_ignore_case(nombre_instruccion, "SLEEP")){
+        *codigo_instruccion = SLEEP;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el tiempo
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "STDOUT")){
+        *codigo_instruccion = STDOUT;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el registro con la dirección lógica
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria el registro con el tamaño
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "STDIN")){
+        *codigo_instruccion = STDIN;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el registro con la dirección lógica
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria el registro con el tamaño
+    } 
     else {
         log_error(logger,"Instrucción no válida: %s", nombre_instruccion);
         *codigo_instruccion = EXIT;
@@ -90,17 +126,22 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", pcb->pid);
             break;
-        case INIT_PROC:
-            log_info(logger, "## PID: %d - Ejecutando: INIT_PROC", pcb->pid);
+        case INIT_PROC:{
+            char* archivo_instrucciones = list_get(instruccion_decodificada, 1);
+            char* prioridad = list_get(instruccion_decodificada, 2);
+            log_info(logger, "## PID: %d - Ejecutando: INIT_PROC %s %s", pcb->pid, archivo_instrucciones, prioridad);
             escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);//incremento el pc
-            enviar_syscall_INIT_PROC(instruccion_decodificada);
-            desalojar_cpu = true;
             pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_INIT_PROC, instruccion_decodificada);
+            desalojar_cpu = true;
             break;
+        }
         case EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", pcb->pid);
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_EXIT, instruccion_decodificada);
             desalojar_cpu = true;
-            enviar_syscall_EXIT();
             break;
         case SET: {
             char* registro = list_get(instruccion_decodificada, 1);
@@ -136,6 +177,89 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             }
             break;
         }
+        case MUTEX_CREATE:{
+            char* nombre_mutex = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MUTEX_CREATE - %s", pcb->pid, nombre_mutex);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_MUTEX_CREATE, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case MUTEX_LOCK:{
+            char* nombre_mutex = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MUTEX_LOCK - %s", pcb->pid, nombre_mutex);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_MUTEX_LOCK, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case MUTEX_UNLOCK:{
+            char* nombre_mutex = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MUTEX_UNLOCK - %s", pcb->pid, nombre_mutex);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_MUTEX_UNLOCK, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case MEM_ALLOC:{
+            char* id_segmento = list_get(instruccion_decodificada, 1);
+            char* tamano_segmento = list_get(instruccion_decodificada, 2);
+            log_info(logger, "## PID: %d - Ejecutando: MEM_ALLOC - %s %s", pcb->pid, id_segmento, tamano_segmento);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_MEM_ALLOC, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case MEM_FREE:{
+            char* id_segmento = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MEM_FREE - %s", pcb->pid, id_segmento);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_MEM_FREE, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case SLEEP: {
+            char* tiempo = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: SLEEP - %s", pcb->pid, tiempo);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_SLEEP, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case STDOUT:{
+            char* direccion_logica = list_get(instruccion_decodificada, 1);
+            char* tamano_direccion = list_get(instruccion_decodificada, 2);
+            log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", pcb->pid, direccion_logica, tamano_direccion);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_STDOUT, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
+        case STDIN:{
+            char* direccion_logica = list_get(instruccion_decodificada, 1);
+            char* tamano_direccion = list_get(instruccion_decodificada, 2);
+            log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", pcb->pid, direccion_logica, tamano_direccion);
+            escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
+            pc_modificado = true;
+            actualizar_contexto();
+            enviar_syscall(SYSCALL_STDIN, instruccion_decodificada);
+            desalojar_cpu = true;
+            break;
+        }
         default:
             log_error(logger, "## PID: %d - Instrucción no válida", pcb->pid);
     }
@@ -163,48 +287,70 @@ void pedir_instruccion() {
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
 }
 
-void enviar_syscall_INIT_PROC(t_list* instruccion_decodificada) {
-    char* nombreProcesoAEjecutar = (char*) list_get(instruccion_decodificada, 1);
-    int tam_proceso = atoi((char*) list_get(instruccion_decodificada, 2));
-
-    int codigo_de_operacion = SYSCALL_INIT_PROC;
-
+void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada){
     t_list* datos = list_create();
     t_list* tipos = list_create();
 
-    list_add(datos, &codigo_de_operacion); //0
-    list_add(datos, nombreProcesoAEjecutar); //1
-    list_add(datos, &tam_proceso); //2
+    TipoDato tipo_int = INT;
+    TipoDato tipo_str = CHAR_PTR;
 
-    TipoDato tipo_codigo = INT;
-    TipoDato tipo_nombreProcesoAEjecutar = CHAR_PTR;
-    TipoDato tipo_tam_proceso = INT;
+    list_add(datos, &codigo_syscall);
+    list_add(tipos, &tipo_int);
 
-    list_add(tipos, &tipo_codigo);
-    list_add(tipos, &tipo_nombreProcesoAEjecutar);
-    list_add(tipos, &tipo_tam_proceso);
+    list_add(datos, &pcb_en_ejecucion->pid);
+    list_add(tipos, &tipo_int);
+
+    for(int i = 1; i < list_size(instruccion_decodificada); i++){
+        list_add(tipos, list_get(instruccion_decodificada, i));
+        list_add(tipos, &tipo_str);
+    }
 
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);    
 }
 
-void enviar_syscall_EXIT() {
-    int codigo_de_operacion = SYSCALL_EXIT;
+void actualizar_contexto(){
+    if (pcb_en_ejecucion == NULL) {
+        log_error(logger, "actualizar_contexto: pcb_en_ejecucion es NULL");
+        return;
+    }
 
     t_list* datos = list_create();
     t_list* tipos = list_create();
-
-    list_add(datos, &codigo_de_operacion);
+    int codigo_operacion = ACTUALIZAR_CONTEXTO;
+    int tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int tipo_pid = INT;
     list_add(datos, &pcb_en_ejecucion->pid);
-
-    TipoDato tipo_codigo = INT;
-    TipoDato tipo_pid = INT;
-
-    list_add(tipos, &tipo_codigo);
     list_add(tipos, &tipo_pid);
+    TipoDato tipo_registros_i32 = UINT32;
+    TipoDato tipo_registros_i8 = UINT8;
+    list_add(datos, &pcb_en_ejecucion->registros.pc);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.ax);
+    list_add(tipos, &tipo_registros_i8);
+    list_add(datos, &pcb_en_ejecucion->registros.bx);
+    list_add(tipos, &tipo_registros_i8);
+    list_add(datos, &pcb_en_ejecucion->registros.cx);
+    list_add(tipos, &tipo_registros_i8);
+    list_add(datos, &pcb_en_ejecucion->registros.dx);
+    list_add(tipos, &tipo_registros_i8);
+    list_add(datos, &pcb_en_ejecucion->registros.eax);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.ebx);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.ecx);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.edx);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.si);
+    list_add(tipos, &tipo_registros_i32);
+    list_add(datos, &pcb_en_ejecucion->registros.di);
+    list_add(tipos, &tipo_registros_i32);
 
-    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
-    list_destroy(tipos);    
+    list_destroy(tipos);
 }

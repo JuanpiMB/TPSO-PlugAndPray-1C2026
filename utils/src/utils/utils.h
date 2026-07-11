@@ -105,6 +105,7 @@ typedef enum {
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
 } ComCpuMemory;
 
 typedef struct {
@@ -130,6 +131,13 @@ typedef enum {
     SYSCALL_INIT_PROC,
     SYSCALL_EXIT,
 } CodigoSyscall;
+
+typedef enum {
+    MOTIVO_EXIT,
+    MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
+    MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
+    MOTIVO_SEG_FAULT,      // para cuando exista la MMU
+} MotivoDesalojo;
 
 // Funciones de conexión
 

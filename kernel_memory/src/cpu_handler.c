@@ -38,6 +38,9 @@ void* manejar_cpu(t_cpu* cpu) {
                 enviar_contexto(contexto, cpu->socket, logger);
                 break;
             }
+            case ACTUALIZAR_CONTEXTO:
+                guardar_contexto_actualizado(paquete);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;
@@ -108,4 +111,32 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void guardar_contexto_actualizado(Paquete* paquete) {
+    if (paquete->num_campos < 13) {
+        log_error(logger, "guardar_contexto_actualizado: paquete incompleto (%zu campos)", paquete->num_campos);
+        return;
+    }
+    
+    int pid = *(int*)paquete->campos[1].dato;
+    t_contexto_proceso* contexto = buscar_contexto_proceso(pid);
+    if (contexto == NULL) {
+            log_error(logger, "No existe contexto para PID %d", pid);
+            return;
+    }
+    
+    contexto->registros.pc = *(uint32_t*)paquete->campos[2].dato;
+    contexto->registros.ax = *(uint8_t*)paquete->campos[3].dato;
+    contexto->registros.bx = *(uint8_t*)paquete->campos[4].dato;
+    contexto->registros.cx = *(uint8_t*)paquete->campos[5].dato;
+    contexto->registros.dx = *(uint8_t*)paquete->campos[6].dato;
+    contexto->registros.eax = *(uint32_t*)paquete->campos[7].dato;
+    contexto->registros.ebx = *(uint32_t*)paquete->campos[8].dato;
+    contexto->registros.ecx = *(uint32_t*)paquete->campos[9].dato;
+    contexto->registros.edx = *(uint32_t*)paquete->campos[10].dato;
+    contexto->registros.si = *(uint32_t*)paquete->campos[11].dato;
+    contexto->registros.di = *(uint32_t*)paquete->campos[12].dato;
+
+    log_info(logger, "Contexto del proceso con PID %d recibido y guardado", pid);
 }

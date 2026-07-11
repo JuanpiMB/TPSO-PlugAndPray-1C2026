@@ -11,4 +11,6 @@ void enviar_instruccion(int socket, char* instruccion);
 
 void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger);
 
+void guardar_contexto_actualizado(Paquete* paquete);
+
 #endif /* HEADERS_CPU_HANDLER_H */

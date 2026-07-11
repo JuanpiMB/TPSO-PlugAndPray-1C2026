@@ -11,9 +11,12 @@ int main(int argc, char* argv[]) {
             continue;
         }
 
-        enviar_pcb(pcb_actualizado, kernel_scheduler->socket, logger);
+        enviar_pcb(motivo_desalojo);
         
         free(pcb_actualizado);
+
+        pcb_en_ejecucion = NULL;
+        
         log_info(logger, "Recursos del PCB liberados");
     }
     sleep(1000000);
