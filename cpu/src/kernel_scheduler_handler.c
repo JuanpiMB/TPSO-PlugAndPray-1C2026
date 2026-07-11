@@ -24,6 +24,10 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 sem_post(&sem_pcb_disponible);
                 break;
             }
+            case INTERRUPCION:
+                log_info(logger, "## Interrupcion recibida");
+                flag_interrupt = true;
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;

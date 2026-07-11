@@ -81,7 +81,9 @@ extern sem_t sem_instruccion_recibida; // Semáforo para indicar que se ha recib
 extern sem_t sem_pcb_disponible; // Semáforo para indicar que el PCB está disponible.
 extern sem_t sem_contexto_listo; //Semaforo para indicar que el contexto de la instruccion ya esta listo.
 extern int motivo_desalojo; //indica el motivo del desalojo de la cpu
-
+extern bool desalojar_cpu;    // el ciclo debe cortar y devolver el proceso
+extern bool flag_interrupt;   // interrupción recibida del scheduler
+extern bool pc_modificado;    // la instrucción actual modificó el PC
 
 
 

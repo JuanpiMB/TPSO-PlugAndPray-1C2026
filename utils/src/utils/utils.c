@@ -289,21 +289,37 @@ void enviar_datos(int socket_fd, uint8_t* buffer, size_t tamano_buffer) {
     }
 }
 
+ssize_t recibir_paquete(int socket, uint8_t* buf, size_t len){
+    size_t total_leido = 0;
+    while (len > total_leido){
+        ssize_t lectura = recv(socket, buf + total_leido, len - total_leido, 0);
+        if (lectura <= 0) return lectura; //error en la lectura
+        total_leido += lectura;
+    }
+    return total_leido;
+}
+
 Paquete* recibir_datos(int sockfd, t_log * logger) {
-    const size_t buffer_size = 3072;
-    uint8_t buffer[buffer_size];
-    memset(buffer, 0, buffer_size);
-    size_t bytes_recibidos = recv(sockfd, buffer, buffer_size, 0);
-    if (bytes_recibidos <= 0) {
-        if (bytes_recibidos == 0) {
-            log_warning(logger, "No llegaron datos");
-        } else {
-            log_error(logger, "Error al recibir datos");
-        }
+    uint32_t tam_buffer;
+    ssize_t lectura = recibir_paquete(sockfd, (uint8_t*)&tam_buffer, sizeof(tam_buffer));//lectura del tamaño del paquete
+    if (lectura <= 0) {
+        if (lectura == 0) log_warning(logger, "No llegaron datos sobre el tamaño del paquete");
+        if (lectura < 0) log_error(logger, "Error al recibir datos sobre el tamaño del paquete");
         return NULL;
     }
+
+    uint8_t* buffer = malloc(tam_buffer);
+    lectura = recibir_paquete(sockfd, buffer, tam_buffer);
+    if (lectura <= 0) {
+        if (lectura == 0) log_warning(logger, "No llegaron datos del paquete");
+        if (lectura < 0) log_error(logger, "Error al recibir datos del paquete");
+        free(buffer);
+        return NULL;
+    }
+
     Paquete* paquete = malloc(sizeof(Paquete));
-    deserializar_paquete(buffer, bytes_recibidos, paquete);
+    deserializar_paquete(buffer, tam_buffer, paquete);
+    free(buffer);
     return paquete;
 }
 
@@ -361,6 +377,8 @@ bool enviar_paquete(int socket, t_log* logger, t_list* datos, t_list* tipos) {
         eliminar_paquete(paquete);
         return false;
     }
+    uint32_t tam = (uint32_t)tamano_buffer;//guarda el valor del tamaño del buffer en un int de 4 bytes siempre
+    enviar_datos(socket, (uint8_t*)&tam, sizeof(tam));//envia el tamaño del buffer
     enviar_datos(socket, buffer, tamano_buffer);
     free(buffer);
     eliminar_paquete(paquete);

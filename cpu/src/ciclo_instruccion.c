@@ -141,6 +141,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             log_info(logger, "## PID: %d - Ejecutando: EXIT", pcb->pid);
             actualizar_contexto();
             enviar_syscall(SYSCALL_EXIT, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_EXIT;
             desalojar_cpu = true;
             break;
         case SET: {
@@ -184,6 +185,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_MUTEX_CREATE, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -194,6 +196,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_MUTEX_LOCK, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -204,6 +207,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_MUTEX_UNLOCK, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -215,6 +219,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_MEM_ALLOC, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -225,6 +230,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_MEM_FREE, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -235,6 +241,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_SLEEP, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -246,6 +253,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_STDOUT, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
@@ -257,6 +265,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             pc_modificado = true;
             actualizar_contexto();
             enviar_syscall(SYSCALL_STDIN, instruccion_decodificada);
+            motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
