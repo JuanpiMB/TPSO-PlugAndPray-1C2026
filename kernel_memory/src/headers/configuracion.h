@@ -34,4 +34,6 @@ bool chequear_validez_configuracion(t_log* logger_debug);
  */
 t_log* crear_logger_debug();
 
+void enumerate_allocation_strategies();
+
 #endif /* HEADERS_CONFIGURACION_H_ */

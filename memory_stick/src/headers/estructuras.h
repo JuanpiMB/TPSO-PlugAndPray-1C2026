@@ -39,7 +39,8 @@ typedef struct KernelMemory{
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
-extern t_log* logger_debug; // Logger para debug.}
+extern t_log* logger_debug; // Logger para debug.
+extern int tam_segmento;
 
 extern void* memoria;
 

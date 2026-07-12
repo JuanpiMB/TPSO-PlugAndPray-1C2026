@@ -1,0 +1,45 @@
+#ifndef _HEADERS_MEMORIA_H_
+#define _HEADERS_MEMORIA_H_
+
+#include <headers/estructuras.h>
+
+int tam_maximo_memoria ();
+int tam_libre_memoria ();
+t_list* obtener_segmentos_de_pid(int pid);
+void* _sum_tam_stick(void* tam_act, void* ptr);
+void* _sum_tam_segmento(void* tam_act, void* ptr);
+t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id);
+int asignar_segmento(int tam, int pid, int id);
+bool _menor_tam(void* ptr1, void* ptr2);
+bool _mayor_tam(void* ptr1, void* ptr2);
+bool _es_segmento_libre(void* ptr);
+t_segmento* encontrar_segmento_asignable(int tam, t_list* lista_segmentos_libres);
+void crear_tabla_segmentos(int pid);
+t_tabla_segmentos* obtener_tabla_segmentos(int pid);
+void eliminar_segmento(int pid, int id_segmento);
+void juntar_segmentos_vecinos(t_segmento* segmento);
+void remover_y_eliminar_elementos_de_sublista(t_list* sublista, t_list* lista);
+bool _menor_inicio(void* ptr1, void* ptr2);
+t_segmento* obtener_segmento_de_tabla_proceso(int pid, int id_segmento);
+void compactacion();
+t_segmento* obtener_segmento_de_tabla_proceso_por_inicio(int inicio);
+t_segmento* obtener_segmento_por_inicio(void* inicio_act, t_tabla_segmentos* tabla);
+bool no_es_null(void* ptr);
+void agregar_segmento_libre(int tam);
+int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pid);
+t_memory_stick* obtener_stick_por_inicio(int inicio);
+bool esta_segmento_en_multiples_sticks(t_segmento* segmento);
+int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica);
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid);
+void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam);
+int obtener_index_lista(t_list* lista, void* elemento);
+int obtener_inicio_stick(t_memory_stick* stick);
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica);
+void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido);
+t_pedido_lectura* crear_pedido_lectura(int tam);
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos);
+void enviar_datos_a_scheduler(int pid, char* datos);
+bool chequear_si_hay_suficiente_espacio(int tam);
+void avisar_a_scheduler_de_compactacion();
+t_direccion_logica* crear_direccion_logica(int dir_logica);
+#endif /* _HEADERS_MEMORIA_H_ */

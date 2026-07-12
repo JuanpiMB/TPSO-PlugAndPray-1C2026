@@ -23,7 +23,7 @@ typedef struct CONFIGURACION{
     char* puerto_escucha;
     t_log_level log_level;
     int segment_max_size;
-    char* allocation_strategy;
+    int allocation_strategy;
     int instruction_delay;
     int compaction_delay;
     char* scripts_basepath;
@@ -52,11 +52,35 @@ typedef struct CPU {
 
 typedef struct MEMORY_STICK {
     int socket;
+    int tam;
 } t_memory_stick;
 
 typedef struct Swap {
     int socket;
 } t_swap;
+
+typedef struct SEGMENTO {
+    int id;
+    int inicio;
+    int tam;
+} t_segmento;
+
+typedef struct TABLA_SEGMENTOS {
+    int pid;
+    t_list* segmentos;
+} t_tabla_segmentos;
+
+typedef struct PEDIDO_LECTURA {
+    int id;
+    char* datos;
+    int tam;
+} t_pedido_lectura;
+
+typedef enum {
+    BEST_FIT,
+    WORST_FIT
+} t_allocation_strategy;
+
 
 // Variables globales
 extern t_log* logger;
@@ -64,7 +88,12 @@ extern t_configuracion* configuracion;
 extern t_log* logger_debug; // Logger para debug.
 extern void* memoria_principal;
 extern t_list* lista_contextos; // Lista de contextos de procesos.
-extern t_list* lista_particiones; // Lista de particiones de memoria.
+extern t_list* lista_sticks; // Lista de memory sticks.
+extern t_kernel_scheduler* kernel_scheduler;
+extern t_list* lista_segmentos_libres;
+extern t_list* lista_tablas_segmentos;
+extern t_list* lista_pedidos_lectura;
+extern int id_lectura_global;
 
 
 

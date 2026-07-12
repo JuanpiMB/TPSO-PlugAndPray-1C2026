@@ -37,6 +37,16 @@ void* manejar_cpu(t_cpu* cpu) {
                 }
                 enviar_contexto(contexto, cpu->socket, logger);
                 break;
+            case ENVIO_CONTEXTO:
+                int pid_envio = *(int*)paquete->campos[1].dato;
+                t_contexto_proceso* contexto_envio = buscar_contexto_proceso(pid_envio);
+                if (contexto_envio == NULL) {
+                    log_error(logger, "Contexto de proceso con PID %d no encontrado para envío de contexto desde CPU socket %d", pid_envio, cpu->socket);
+                    break;
+                }
+                recibir_contexto(paquete, contexto_envio);
+                log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid_envio, cpu->socket);
+                break;
             }
             case ACTUALIZAR_CONTEXTO:
                 guardar_contexto_actualizado(paquete);
@@ -111,6 +121,20 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
+    contexto->pid = *(int*)paquete->campos[1].dato;
+    contexto->registros.ax = *(uint8_t*)paquete->campos[2].dato;
+    contexto->registros.bx = *(uint8_t*)paquete->campos[3].dato;
+    contexto->registros.cx = *(uint8_t*)paquete->campos[4].dato;
+    contexto->registros.dx = *(uint8_t*)paquete->campos[5].dato;
+    contexto->registros.eax = *(uint32_t*)paquete->campos[6].dato;
+    contexto->registros.ebx = *(uint32_t*)paquete->campos[7].dato;
+    contexto->registros.ecx = *(uint32_t*)paquete->campos[8].dato;
+    contexto->registros.edx = *(uint32_t*)paquete->campos[9].dato;
+    contexto->registros.si = *(uint32_t*)paquete->campos[10].dato;
+    contexto->registros.di = *(uint32_t*)paquete->campos[11].dato;
 }
 
 void guardar_contexto_actualizado(Paquete* paquete) {
