@@ -8,6 +8,7 @@ int motivo_desalojo;
 
 //Puede cambiar a retornar otra cosa
 t_pcb* ciclo_de_instrucciones() {
+    flag_interrupt = false;
     while (!flag_interrupt && !desalojar_cpu) {
         pc_modificado = false;
 
@@ -20,6 +21,13 @@ t_pcb* ciclo_de_instrucciones() {
             pcb_en_ejecucion->registros.pc++;   // punto, no flecha (registros por valor)
         }
     }
+
+    if (flag_interrupt && !desalojar_cpu){//flag == true, cuando hay interrupcion
+        actualizar_contexto();
+        flag_interrupt = false;
+        motivo_desalojo = MOTIVO_INTERRUPCION;
+    }
+
     desalojar_cpu = false;
     return pcb_en_ejecucion;
 }

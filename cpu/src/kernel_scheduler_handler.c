@@ -25,6 +25,11 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
             }
             case INTERRUPCION:
+                int motivo = *(int*)paquete->campos[1].dato;
+                if (pcb_en_ejecucion == NULL){
+                    log_info(logger, "## Error: no hay pcb ejecutandose. Interrupcion %d descartada", motivo);
+                    break;
+                }
                 log_info(logger, "## Interrupcion recibida");
                 flag_interrupt = true;
                 break;

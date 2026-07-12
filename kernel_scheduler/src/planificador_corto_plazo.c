@@ -17,15 +17,14 @@ static t_list* timers_activos = NULL;      // lista de timers activos
 static pthread_mutex_t mutex_timers = PTHREAD_MUTEX_INITIALIZER;
 
 
-// Ejecuta cuando el quantum expira (por ahora solo log)
+// Ejecuta cuando el quantum expira
 static void quantum_expirado(t_cpu* cpu) {
-    log_info(logger, "## [RR] Quantum expirado para CPU %d (aún no se implementa desalojo)", 
-             cpu->identificador);
-    // enviar_interrupcion_quantum(cpu);
+    log_info(logger, "## [RR] Quantum expirado para CPU %d", cpu->identificador);
+    enviar_interrupcion(cpu->identificador, INTRP_QUANTUM);
 }
 
 
-// Hilo del temporizador: duerme el quantum y luego ejecuta la expiración si sigue activo
+// Hilo del temporizador: duerme el quantum y luego ejecuta la expiración si sigue activo - desaloja de cpu
 static void* timer_quantum_thread(void* arg) {
     t_quantum_timer* timer = (t_quantum_timer*)arg;
     usleep(timer->quantum_ms * 1000);
@@ -35,6 +34,7 @@ static void* timer_quantum_thread(void* arg) {
         timer->activo = false;
         quantum_expirado(timer->cpu);
     }
+    list_remove_element(timers_activos, timer);
     pthread_mutex_unlock(&mutex_timers);
     
     free(timer);
@@ -58,17 +58,14 @@ static void iniciar_timer_quantum(t_cpu* cpu, int quantum_ms) {
     pthread_detach(timer->timer_thread);
 }
 
-//cuando el proceso termina antes del quantum
-static void cancelar_timer_quantum(t_cpu* cpu) {
-    (void) cpu;
+//cuando el proceso termina antes del quantum - no se elimina el quantum sino que desactiva la alert al cumplirse el quantum
+void cancelar_timer_quantum(t_cpu* cpu) {
     pthread_mutex_lock(&mutex_timers);
     if (timers_activos) {
         for (int i = 0; i < list_size(timers_activos); i++) {
             t_quantum_timer* timer = list_get(timers_activos, i);
-            if (timer->cpu == cpu) {
+            if ((timer->cpu == cpu) && (timer->activo == true)) {
                 timer->activo = false;      // desactiva la expiración
-                list_remove(timers_activos, i);
-                free(timer);
                 break;
             }
         }
@@ -294,10 +291,10 @@ t_cpu* obtener_cpu_por_id(int id) {
     return NULL;
 }
 
-void enviar_interrupcion(int identificador_cpu) {
+void enviar_interrupcion(int identificador_cpu, int motivo) {
     t_cpu* cpu = obtener_cpu_por_id(identificador_cpu);
     if (cpu == NULL) {
-        log_error(logger, "Enviar interrupción: CPU %d no encontrada", cpu->identificador);
+        log_error(logger, "Enviar interrupción: CPU %d no encontrada", identificador_cpu);
         return;
     }
     t_list* datos = list_create();
@@ -307,7 +304,13 @@ void enviar_interrupcion(int identificador_cpu) {
     list_add(datos, &codigo_operacion);
     TipoDato tipo_codigo = INT;
     list_add(tipos, &tipo_codigo);
+
+    list_add(datos, &motivo);//envia el motivo de la interrupcion
+    list_add(tipos, &tipo_codigo);
+
     enviar_paquete(cpu->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }
 
 t_cpu* obtener_cpu_libre(){

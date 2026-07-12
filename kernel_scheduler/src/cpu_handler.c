@@ -93,7 +93,7 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         free(pcb);
         break;
     case MOTIVO_SYSCALL:
-        log_info(logger, "## %d - Desalojada por syscall", pcb->pid);
+        log_info(logger, "## %d - Proceso desalojado por syscall", pcb->pid);
         break;
     case MOTIVO_INTERRUPCION:
         pthread_mutex_lock(&mutex_ready);
@@ -102,8 +102,12 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         log_info(logger, "## %d - Pasa del estado EXEC al estado READY", pcb->pid);
         sem_post(&sem_ready);
         break;
+    default:
+        log_error(logger, "recibir_pcb: motivo desconocido (%d) para PID %d", motivo, pcb->pid);
+        break;
     }
 
+    cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
     cpu->ocupado = false;
     sem_post(&sem_cpus_libres);
 }

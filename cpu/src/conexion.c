@@ -69,7 +69,7 @@ void generar_hilo_memory_stick(void* estructura_conexion) {
     pthread_detach(hilo_memory_stick);
 }
 
-void enviar_pcb(int motivo){
+void enviar_pcb(int pid, int motivo){
     int codigo_operacion = ENVIO_PCB;
     t_list* datos = list_create();
     t_list* tipos = list_create();
@@ -78,7 +78,6 @@ void enviar_pcb(int motivo){
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
 
-    int pid = pcb_en_ejecucion->pid;
     list_add(datos, &pid);
     list_add(tipos, &tipo_int);
 

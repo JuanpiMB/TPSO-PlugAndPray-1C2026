@@ -11,13 +11,15 @@ int main(int argc, char* argv[]) {
             continue;
         }
 
-        enviar_pcb(motivo_desalojo);
-        
-        free(pcb_actualizado);
+        int pid_devuelto = pcb_actualizado->pid;
 
         pcb_en_ejecucion = NULL;
         
+        free(pcb_actualizado);
+        
         log_info(logger, "Recursos del PCB liberados");
+
+        enviar_pcb(pid_devuelto, motivo_desalojo);
     }
     sleep(1000000);
     return 0;

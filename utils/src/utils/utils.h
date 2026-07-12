@@ -120,7 +120,7 @@ typedef struct {
 } t_registros;
 
 typedef enum {
-    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_CREATE = 100,
     SYSCALL_MUTEX_LOCK,
     SYSCALL_MUTEX_UNLOCK,
     SYSCALL_MEM_ALLOC,
@@ -130,14 +130,20 @@ typedef enum {
     SYSCALL_STDIN,
     SYSCALL_INIT_PROC,
     SYSCALL_EXIT,
-} CodigoSyscall;
+} CodigoSyscall;                    //offset para no confundir con otros enums
 
 typedef enum {
-    MOTIVO_EXIT,
+    MOTIVO_EXIT = 200,
     MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
     MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
     MOTIVO_SEG_FAULT,      // para cuando exista la MMU
-} MotivoDesalojo;
+} MotivoDesalojo;          //offset para no confundir con otros enums
+
+typedef enum {
+    INTRP_QUANTUM = 300,
+    INTRP_PRIORIDAD,
+    INTRP_FINALIZACION,
+} MotivoInterrupcion;          //offset para no confundir con otros enums
 
 // Funciones de conexión
 
