@@ -63,7 +63,6 @@ typedef enum{
 
 typedef struct {
     int pid;
-    int prioridad_original;
     int prioridad_actual;
     char* path_programa;
 } t_pcb;
@@ -77,7 +76,8 @@ typedef struct{
 typedef struct{
     char* nombre; // Cual es el recurso que se esta protegiendo.
     int owner_pid; // Indica quien esta usando el recurso, si es mayor a 0 es porque esta ocupado, si es =-1 entonces esta libre.
-    pthread_mutex_t mutex; // Mutex para proteger el acceso al recurso.
+    p_thread_mutex_t mutex; // Mutex para proteger el acceso al recurso.
+    t_queue* espera_recurso; // Cola en la que van entrado los procesos a medida que necesitan el recurso
 } t_recurso_mutex;
 
 extern t_cola_prioridades** colas_multinivel;
