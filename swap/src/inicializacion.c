@@ -1,6 +1,7 @@
 #include <headers/inicializacion.h>
 
 t_log*logger = NULL;
+void* mapeo_swap = NULL;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {

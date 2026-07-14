@@ -97,6 +97,7 @@ typedef enum {
 
 typedef enum {
     CREAR_PROCESO,
+    PONER_SWAP,
     SACAR_SWAP,
     AMPLIACION_TAM,
     DESCONEXION_MEMORY_STICK,
@@ -116,9 +117,17 @@ typedef enum {
 
 typedef enum {
     ENVIO_TAM,
-    ESCRIBIR_EN_MEMORIA,
-    LEER_DE_MEMORIA,
+    ESCRIBIR_EN_MEMORIA_IO,
+    LEER_DE_MEMORIA_IO,
+    ESCRIBIR_EN_MEMORIA_SWAP,
+    LEER_DE_MEMORIA_SWAP,
 } ComStickMemory;
+
+typedef enum {
+    PEDIDO_LECTURA_SWAP,
+    PEDIDO_ESCRITURA_SWAP,
+    ENVIO_TAM_SWAP,
+} ComMemorySwap;
 
 typedef struct {
     uint32_t pc;

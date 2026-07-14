@@ -14,9 +14,55 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
+            case PEDIDO_ESCRITURA_SWAP:
+                int num_bloque = *(int*)paquete->campos[1].dato;
+                void* datos = paquete->campos[2].dato;
+                bool exito = escribir_archivo_swap(num_bloque, (char*)datos);
+                if (exito) {
+                    log_info(logger, "Escritura en swap completada para el bloque %d", num_bloque);
+                    enviar_escritura_exitosa(kernel_memory->socket);
+                } else {
+                    log_error(logger, "Error al escribir en swap para el bloque %d", num_bloque);
+                }
+                break;
+            case PEDIDO_LECTURA_SWAP:
+                int bloque_a_leer = *(int*)paquete->campos[1].dato;
+                char* buffer = malloc(configuracion->block_size);
+                leer_archivo_swap(bloque_a_leer, buffer);
+                log_info(logger, "Lectura de swap completada para el bloque %d", bloque_a_leer);
+                enviar_bloque_a_memory(buffer, kernel_memory->socket);
+                free(buffer);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de Kernel Memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
         }
     }
+}
+
+void enviar_bloque_a_memory(char* buffer_datos, int socket_memory) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_LECTURA_SWAP;
+    int tipo_cod_operacion = INT;
+    int tipo_bloque = CHAR_PTR;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_cod_operacion);
+    list_add(datos, buffer_datos);
+    list_add(tipos, &tipo_bloque);
+    enviar_paquete(socket_memory, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_escritura_exitosa(int socket_memory) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_ESCRITURA_SWAP;
+    int tipo_cod_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_cod_operacion);
+    enviar_paquete(socket_memory, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

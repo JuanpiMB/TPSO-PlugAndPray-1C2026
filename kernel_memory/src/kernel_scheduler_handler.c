@@ -51,17 +51,26 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 direccion_logica = *(int*)paquete->campos[2].dato;
                 int tam = *(int*)paquete->campos[3].dato;
                 dir_logica = crear_direccion_logica(direccion_logica);
-                leer_en_memoria(dir_logica, pid, tam);
+                leer_en_memoria(dir_logica, pid, tam, LEER_DE_MEMORIA_IO);
                 free(dir_logica);
                 break;
-            case ESCRIBIR_EN_MEMORIA:
+            case PEDIDO_ESCRITURA_IO:
                 pid = *(int*)paquete->campos[1].dato;
                 direccion_logica = *(int*)paquete->campos[2].dato;
                 tam = *(int*)paquete->campos[3].dato;
                 char* datos = (char*)paquete->campos[4].dato;
                 dir_logica = crear_direccion_logica(direccion_logica);
-                escribir_en_memoria(dir_logica, datos, tam, pid);
+                escribir_en_memoria(dir_logica, datos, tam, pid, ESCRIBIR_EN_MEMORIA_IO);
                 free(dir_logica);
+                break;
+            case PONER_SWAP:
+                pid = *(int*)paquete->campos[1].dato;
+                log_info(logger, "Código de operación PONER_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
+                pedir_segmentos_para_mover_a_swap(pid);
+                break;
+            case SACAR_SWAP:
+                pid = *(int*)paquete->campos[1].dato;
+                log_info(logger, "Código de operación SACAR_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
                 break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);

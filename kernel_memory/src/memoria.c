@@ -99,6 +99,7 @@ void crear_tabla_segmentos(int pid){
     t_tabla_segmentos* tabla = malloc(sizeof(t_tabla_segmentos));
     tabla->pid = pid;
     tabla->segmentos = list_create();
+    tabla->bloques_segmentos = list_create();
     list_add(lista_tablas_segmentos, tabla);
 }
 
@@ -249,7 +250,7 @@ int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica){
     return (obtener_inicio_stick(stick) + stick->tam) - direccion_fisica;
 }
 
-void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid){
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid, int codigo_operacion){
     int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
     if (direccion_fisica == -1) {
         return; 
@@ -266,7 +267,7 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
         }
         char* datos_a_enviar = malloc(tam_a_escribir);
         memcpy(datos_a_enviar, datos, tam_a_escribir);
-        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica);
+        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, codigo_operacion);
         free(datos_a_enviar);
         direccion_fisica += tam_a_escribir;
         datos += tam_a_escribir;
@@ -275,12 +276,12 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
     }
 }
 
-void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam){
+void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int codigo_operacion){
     int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
     if (direccion_fisica == -1) {
         return;
     }
-    t_pedido_lectura* pedido = crear_pedido_lectura(tam);
+    t_pedido_lectura* pedido = crear_pedido_lectura(tam, pid, direccion_logica->numero_segmento);
     while(tam > 0){
         t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
         if (stick == NULL){
@@ -291,7 +292,7 @@ void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam){
         if (tam_a_leer > tam){
             tam_a_leer = tam;
         }
-        pedir_dato_a_stick(stick->socket, direccion_fisica, tam_a_leer, pedido->id);
+        pedir_dato_a_stick(stick->socket, direccion_fisica, tam_a_leer, pedido->id, codigo_operacion);
         direccion_fisica += tam_a_leer;
         tam -= tam_a_leer;
     }
@@ -317,10 +318,9 @@ int obtener_inicio_stick(t_memory_stick* stick){
     return inicio;
 }
 
-void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int codigo_operacion){
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = ESCRIBIR_EN_MEMORIA;
     int tipo_codigo = INT;
     int tipo_dato = CHAR_PTR;
     int tipo_direccion = INT;
@@ -335,10 +335,9 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
     list_destroy(tipos);
 }
 
-void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido){
+void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion){
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = LEER_DE_MEMORIA;
     int tipo_codigo = INT;
     int tipo_direccion = INT;
     int tipo_tam = INT;
@@ -357,21 +356,34 @@ void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido
     list_destroy(tipos);
 }
 
-t_pedido_lectura* crear_pedido_lectura(int tam){
+t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento){
     t_pedido_lectura* pedido = malloc(sizeof(t_pedido_lectura));
     pedido->id = id_lectura_global++;
     pedido->datos = string_new();
     pedido->tam = tam;
-    list_add(lista_pedidos_lectura, pedido);
+    pedido->pid = pid;
+    pedido->id_segmento = id_segmento;
+    list_add(lista_pedidos_lectura_io, pedido);
     return pedido;
 }
 
-void agregar_datos_a_pedido_lectura(int id_pedido, char* datos){
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_operacion){
     bool _es_pedido(void* ptr){
         t_pedido_lectura* pedido = (t_pedido_lectura*) ptr;
         return pedido->id == id_pedido;
     }
-    t_pedido_lectura* pedido = list_find(lista_pedidos_lectura, _es_pedido);
+    t_list* lista_pedidos;
+    switch(codigo_operacion){
+        case LEER_DE_MEMORIA_IO:
+            lista_pedidos = lista_pedidos_lectura_io;
+            break;
+        case LEER_DE_MEMORIA_SWAP:
+            lista_pedidos = lista_pedidos_lectura_swap;
+            break;
+        default:
+            return;
+    }
+    t_pedido_lectura* pedido = list_find(lista_pedidos, _es_pedido);
     if (pedido == NULL){
         log_error(logger, "Error al encontrar el pedido de lectura con ID %d", id_pedido);
         return;
@@ -379,8 +391,19 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos){
     string_append(&pedido->datos, datos);
     if (string_length(pedido->datos) == pedido->tam){
         log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
-        enviar_datos_a_scheduler(id_pedido, pedido->datos);
-        list_remove_element(lista_pedidos_lectura, pedido);
+        switch (codigo_operacion)
+        {
+        case LEER_DE_MEMORIA_IO:
+            enviar_datos_a_scheduler(id_pedido, pedido->datos);
+            break;
+        case LEER_DE_MEMORIA_SWAP:
+            asignar_bloques_de_swap(id_pedido);
+            break;
+        default:
+            break;
+        }
+        
+        list_remove_element(lista_pedidos, pedido);
         free(pedido->datos);
         free(pedido);
     }
@@ -431,4 +454,146 @@ t_direccion_logica* crear_direccion_logica(int dir_logica){
     direccion_logica->numero_segmento = dir_logica / configuracion->segment_max_size;
     direccion_logica->desplazamiento = dir_logica % configuracion->segment_max_size;
     return direccion_logica;
+}
+
+void pedir_segmentos_para_mover_a_swap(int pid){
+    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID %d", pid);
+        return;
+    }
+    t_list* segmentos = tabla->segmentos;
+    for (int i = 0; i < list_size(segmentos); i++){
+        t_segmento* segmento = (t_segmento*) list_get(segmentos, i);
+        pedido_de_segmento_para_swap(segmento, pid);
+    }
+}
+
+void pedido_de_segmento_para_swap(t_segmento* segmento, int pid){
+    int tam = segmento->tam;
+    t_direccion_logica* direccion_logica = malloc(sizeof(t_direccion_logica));
+    direccion_logica->numero_segmento = segmento->id;
+    direccion_logica->desplazamiento = 0;
+    leer_en_memoria(direccion_logica, pid, tam, LEER_DE_MEMORIA_SWAP);
+}
+
+
+void asignar_bloques_de_swap(int id_pedido){
+    bool _es_pedido(void* ptr){
+        t_pedido_lectura* pedido = (t_pedido_lectura*) ptr;
+        return pedido->id == id_pedido;
+    }
+    t_pedido_lectura* pedido = list_find(lista_pedidos_lectura_swap, _es_pedido);
+    if (pedido == NULL){
+        log_error(logger, "Error al encontrar el pedido de lectura con ID %d", id_pedido);
+        return;
+    }
+    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pedido->pid);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID %d", pedido->pid);
+        return;
+    }
+    int cant_bloques = cant_bloques_necesarios_para_segmento(pedido->tam);
+    for (int i = 0; i < cant_bloques; i++){
+        int bloque = obtener_bloque_libre();
+        if (bloque == -1){
+            log_error(logger, "No hay bloques libres en swap para el pedido de lectura con ID %d", id_pedido);
+            return;
+        }
+        marcar_bloque_ocupado(bloque);
+        t_bloque_segmento* bloque_segmento = crear_bloque(bloque, pedido->pid, pedido->id_segmento);
+        list_add(tabla->bloques_segmentos, bloque_segmento);
+
+        int bytes_restantes = pedido->tam - (i * swap->tam_bloque);
+        int tam_a_enviar = (bytes_restantes > swap->tam_bloque) ? swap->tam_bloque : bytes_restantes;
+
+        char* string_temporal = malloc(tam_a_enviar + 1);
+            
+        memcpy(string_temporal, pedido->datos + (i * swap->tam_bloque), tam_a_enviar);
+            
+        string_temporal[tam_a_enviar] = '\0';
+
+        enviar_parte_segmento_a_swap(string_temporal, bloque);
+
+        free(string_temporal);
+    }
+return;
+}
+
+t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento){
+    t_bloque_segmento* bloque = malloc(sizeof(t_bloque_segmento));
+    bloque->num_bloque = num_bloque;
+    bloque->pid = pid;
+    bloque->id_segmento = id_segmento;
+    return bloque;
+}
+
+void enviar_parte_segmento_a_swap(char* datos, int num_bloque){
+    int codigo_operacion = PEDIDO_ESCRITURA_SWAP;
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+    int tipo_codigo = INT;
+    int tipo_bloque = INT;
+    int tipo_datos = CHAR_PTR;
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    list_add(datos_a_enviar, &num_bloque);
+    list_add(tipos, &tipo_bloque);
+    list_add(datos_a_enviar, datos);
+    list_add(tipos, &tipo_datos);
+    enviar_paquete(swap->socket, logger, datos_a_enviar, tipos);
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}
+
+
+int cant_bloques_necesarios_para_segmento(int tam_segmento){
+    int cant_bloques = tam_segmento / swap->tam_bloque;
+    if (tam_segmento % swap->tam_bloque != 0){
+        cant_bloques++;
+    }
+    return cant_bloques;
+}
+
+void initialize_bitmap_structs(){
+    int cant_bloques = swap->tam_swap / swap->tam_bloque;
+    int cant_bytes = cant_bloques / 8;
+    if (cant_bloques % 8 != 0){
+        cant_bytes++;
+    }
+    swap->bitmap_data = calloc(cant_bytes, 1);
+    if (swap->bitmap_data == NULL) {
+        return;
+    }
+    swap->bitmap_bloques = bitarray_create_with_mode(swap->bitmap_data, cant_bytes, LSB_FIRST);
+    if (swap->bitmap_bloques == NULL) {
+        free(swap->bitmap_data);
+        return;
+    }
+    return;
+}
+
+int obtener_bloque_libre(){
+    for (int i = 0; i < swap->tam_swap / swap->tam_bloque; i++){
+        if (!bitarray_test_bit(swap->bitmap_bloques, i)){
+            return i;
+        }
+    }
+    return -1;
+}
+
+int marcar_bloque_ocupado(int bloque){
+    if (bloque < 0 || bloque >= swap->tam_swap / swap->tam_bloque){
+        return -1;
+    }
+    bitarray_set_bit(swap->bitmap_bloques, bloque);
+    return 0;
+}
+
+int marcar_bloque_libre(int bloque){
+    if (bloque < 0 || bloque >= swap->tam_swap / swap->tam_bloque){
+        return -1;
+    }
+    bitarray_clean_bit(swap->bitmap_bloques, bloque);
+    return 0;
 }

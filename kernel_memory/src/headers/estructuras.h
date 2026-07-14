@@ -35,11 +35,6 @@ typedef struct CONTEXTO_PROCESO {
     t_registros registros;
     t_list* segmentos;
 }t_contexto_proceso;
-typedef struct {
-    uint32_t inicio;
-    uint32_t tamanio;
-    bool libre;
-} t_bloque_memoria;
 
 typedef struct KERNEL_SCHEDULER {
     int socket;
@@ -57,6 +52,10 @@ typedef struct MEMORY_STICK {
 
 typedef struct Swap {
     int socket;
+    int tam_swap;
+    int tam_bloque;
+    void* bitmap_data;
+    t_bitarray* bitmap_bloques;
 } t_swap;
 
 typedef struct SEGMENTO {
@@ -68,18 +67,27 @@ typedef struct SEGMENTO {
 typedef struct TABLA_SEGMENTOS {
     int pid;
     t_list* segmentos;
+    t_list* bloques_segmentos;
 } t_tabla_segmentos;
 
 typedef struct PEDIDO_LECTURA {
     int id;
     char* datos;
     int tam;
+    int pid;
+    int id_segmento;
 } t_pedido_lectura;
 
 typedef enum {
     BEST_FIT,
     WORST_FIT
 } t_allocation_strategy;
+
+typedef struct {
+    int num_bloque;
+    int pid;
+    int id_segmento;
+} t_bloque_segmento;
 
 
 // Variables globales
@@ -92,15 +100,10 @@ extern t_list* lista_sticks; // Lista de memory sticks.
 extern t_kernel_scheduler* kernel_scheduler;
 extern t_list* lista_segmentos_libres;
 extern t_list* lista_tablas_segmentos;
-extern t_list* lista_pedidos_lectura;
+extern t_list* lista_pedidos_lectura_io;
+extern t_list* lista_pedidos_lectura_swap;
+extern t_swap* swap;
 extern int id_lectura_global;
-
-
-
-
-
-
-
 
 
 

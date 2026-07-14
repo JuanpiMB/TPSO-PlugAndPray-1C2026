@@ -83,6 +83,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
     if (tipo == NUEVA_SWAP) {
         t_swap* nuevo_swap = malloc(sizeof(t_swap));
         nuevo_swap->socket = socket;
+        swap = nuevo_swap;
         return nuevo_swap;
     }
     return NULL;

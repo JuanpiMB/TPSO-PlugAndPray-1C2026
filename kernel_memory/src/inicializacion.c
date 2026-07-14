@@ -5,10 +5,14 @@ void* memoria_principal;
 t_list* lista_contextos;
 t_list* lista_sticks;
 t_kernel_scheduler* kernel_scheduler;
+t_swap* swap;
 t_list* lista_segmentos_libres;
 t_list* lista_tablas_segmentos;
-t_list* lista_pedidos_lectura;
+t_list* lista_pedidos_lectura_io;
+t_list* lista_pedidos_lectura_swap;
 int id_lectura_global = 0;
+int tam_bloque;
+void* bitmap_bloques;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -42,7 +46,8 @@ void inicializar_listas() {
     lista_sticks = list_create();
     lista_segmentos_libres = list_create();
     lista_tablas_segmentos = list_create();
-    lista_pedidos_lectura = list_create();
+    lista_pedidos_lectura_io = list_create();
+    lista_pedidos_lectura_swap = list_create();
 }
 /*
 void pruebas(){
