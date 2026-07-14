@@ -67,6 +67,11 @@ typedef enum {
     EXIT,
 } t_codigo_instruccion;
 
+typedef struct SEGMENTO {
+    uint32_t id;
+    int inicio;
+    int tam;
+} t_segmento;
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.

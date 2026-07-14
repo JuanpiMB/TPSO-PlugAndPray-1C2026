@@ -96,7 +96,6 @@ t_list* obtener_programa(char* path){
         return NULL;
     }
     
-    t_list* programa = list_create();
     char* linea = NULL;
     size_t len = 0;
     ssize_t read;
