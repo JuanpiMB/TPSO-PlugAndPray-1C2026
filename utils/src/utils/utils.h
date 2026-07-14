@@ -156,7 +156,7 @@ typedef enum {
     MOTIVO_EXIT = 200,
     MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
     MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
-    MOTIVO_SEG_FAULT,      // para cuando exista la MMU
+    MOTIVO_SEG_FAULT,      // para la MMU
 } MotivoDesalojo;          //offset para no confundir con otros enums
 
 typedef enum {

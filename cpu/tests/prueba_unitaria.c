@@ -54,7 +54,7 @@ int main(void) {
 
     tabla_segmentos_local = list_create();
     t_segmento* s0 = malloc(sizeof(t_segmento));
-    s0->id = 0; s0->inicio = 0;  s0->tam = 20;
+    s0->id = 0; s0->inicio = 10;  s0->tam = 16;
     t_segmento* s2 = malloc(sizeof(t_segmento));
     s2->id = 2; s2->inicio = 40; s2->tam = 10;    // id salteado a propósito (post MEM_FREE)
     list_add(tabla_segmentos_local, s0);
@@ -85,14 +85,53 @@ int main(void) {
     log_info(logger, "dir 64 -> ok=%d (espero 0 = fuera de memoria)", ok);
 
     // validar_acceso (limite 100)
-    log_info(logger, "validar(0,100,100)=%d (espero 1)", validar_acceso(0, 100, 100));
-    log_info(logger, "validar(90,10,100)=%d (espero 1)", validar_acceso(90, 10, 100));
-    log_info(logger, "validar(90,11,100)=%d (espero 0 SEG_FAULT)", validar_acceso(90, 11, 100));
-    log_info(logger, "validar(100,1,100)=%d (espero 0 SEG_FAULT)", validar_acceso(100, 1, 100));
+    log_info(logger, "validar(0,100,100)=%d (espero 1)", validar_acceso_segmento(0, 100, 100));
+    log_info(logger, "validar(90,10,100)=%d (espero 1)", validar_acceso_segmento(90, 10, 100));
+    log_info(logger, "validar(90,11,100)=%d (espero 0 SEG_FAULT)", validar_acceso_segmento(90, 11, 100));
+    log_info(logger, "validar(100,1,100)=%d (espero 0 SEG_FAULT)", validar_acceso_segmento(100, 1, 100));
 
-    // acceso_cruzado_sticks
-    log_info(logger, "cruza(15,2)=%d (espero 1: bytes 15-16 cruzan)", acceso_cruzado_sticks(15, 2));
-    log_info(logger, "cruza(17,30)=%d (espero 0: cabe en stick 1)", acceso_cruzado_sticks(17, 30));
+    //escritura y lectura
+    log_info(logger, "========== TESTS ESCRIBIR/LEER MEMORIA ==========");
+    // Con tam_max=16: dir_logica 0..15 → segmento 0, desp = dir_logica
+    // Segmento 0: inicio 10, tam 50 → dir_fisica = 10 + desp
+    // Sticks {16,32,16}: costura fisica en 16 y en 48
+
+    bool r;
+    uint8_t buffer[64];   // destino para las lecturas
+
+    log_info(logger, "--- caso 1: escribir 3 bytes, desp 2 (fis 12..14, solo stick 0) ---");
+    r = escribir_memoria(2, "abc", 3);
+    log_info(logger, "resultado=%d (espero 1, y UN 'escribiria' de 3 bytes en stick 0 off 12)", r);
+
+    log_info(logger, "--- caso 2: escribir 10 bytes, desp 2 (fis 12..21, CRUZA costura 16) ---");
+    r = escribir_memoria(2, "0123456789", 10);
+    log_info(logger, "resultado=%d (espero 1, DOS 'escribiria': 4 en stick 0 off 12 + 6 en stick 1 off 0)", r);
+
+    log_info(logger, "--- caso 3: escribir 10 bytes en desp 37 (37+10 > tam 26, SEG_FAULT) ---");
+    desalojar_cpu = false;    // limpiar antes para verificar que el caso lo prende
+    r = escribir_memoria(37, "xxxxxxxxxxxxxxxxxxxx", 10);
+    log_info(logger, "resultado=%d desalojar=%d motivo=%d (espero 0, 1, %d=SEG_FAULT, y NINGUN 'escribiria')",
+             r, desalojar_cpu, motivo_desalojo, MOTIVO_SEG_FAULT);
+    desalojar_cpu = false;    // limpiar para que no contamine lo que sigue
+
+    log_info(logger, "--- caso 4: leer 3 bytes, desp 2 (espejo del caso 1) ---");
+    r = leer_memoria(2, 3, buffer);
+    log_info(logger, "resultado=%d (espero 1, UN 'leeria' de 3 bytes stick 0 off 12)", r);
+
+    log_info(logger, "--- caso 5: leer 10 bytes, desp 2 (espejo del caso 2, cruza) ---");
+    r = leer_memoria(2, 10, buffer);
+    log_info(logger, "resultado=%d (espero 1, DOS 'leeria': 4 + 6)", r);
+
+    log_info(logger, "--- caso 6: leer 10 bytes en desp 37 (SEG_FAULT espejo) ---");
+    r = leer_memoria(37, 10, buffer);
+    log_info(logger, "resultado=%d desalojar=%d (espero 0, 1, ningun 'leeria')", r, desalojar_cpu);
+    desalojar_cpu = false;
+
+    log_info(logger, "--- caso 7 (bonus): segmento inexistente ---");
+    // dir_logica 20 → segmento 1 (20/16=1) — no existe en la tabla → SEG_FAULT por otra causa
+    r = escribir_memoria(20, "x", 1);
+    log_info(logger, "resultado=%d (espero 0 — SEG_FAULT por segmento 1 inexistente)", r);
+    desalojar_cpu = false;
 
     log_destroy(logger);
     return 0;
