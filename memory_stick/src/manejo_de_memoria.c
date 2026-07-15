@@ -32,6 +32,7 @@ void manejo_comunicacion(int socket){
                     int inicio = *(int*)paquete->campos[1].dato;
                     char* datos = (char*)paquete->campos[2].dato;
                     int tam = *(int*)paquete->campos[3].dato;
+                    usleep(configuracion->memory_delay * 1000);
                     if (!escribir_memoria(inicio, datos, tam)) {
                         log_error(logger, "Error al escribir en memoria en socket %d", socket);
                         break;
@@ -43,8 +44,9 @@ void manejo_comunicacion(int socket){
                 case LEER_DE_MEMORIA_CPU:
                     int inicio_lectura = *(int*)paquete->campos[1].dato;
                     int bytes = *(int*)paquete->campos[2].dato;
+                    usleep(configuracion->memory_delay * 1000);
                     char* datos_leidos = leer_memoria(inicio_lectura, bytes);
-                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos);
+                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos, bytes);
                     free(datos_leidos);
                     break;
                 default:
@@ -55,14 +57,17 @@ void manejo_comunicacion(int socket){
         }
 }
 
-void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos){
+void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_codigo_operacion = INT;
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
-    int tipo_datos_leidos = CHAR_PTR;
-    list_add(datos, datos_leidos);
+    int tipo_datos_leidos = RAW_BUFFER;
+    t_raw_buffer* buffer_datos = malloc(sizeof(t_raw_buffer));
+    buffer_datos->buffer = datos_leidos;
+    buffer_datos->tam = tam;
+    list_add(datos, buffer_datos);
     list_add(tipos, &tipo_datos_leidos);
     if (!enviar_paquete(socket, logger, datos, tipos)) {
         log_error(logger, "Error al enviar datos leídos a Kernel Memory en socket %d", socket);

@@ -49,7 +49,13 @@ typedef enum {
     UINT32,
     CHAR_PTR,
     UINT8,
+    RAW_BUFFER,
 } TipoDato;
+
+typedef struct {
+    size_t tam;
+    void* buffer;
+} t_raw_buffer;
 
 /**
  * @struct CampoDato

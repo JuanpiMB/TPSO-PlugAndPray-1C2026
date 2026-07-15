@@ -3,6 +3,7 @@
 void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
     enviar_identificacion_modulo(kernel_memory->socket, NUEVA_SWAP, logger, NULL);
     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
+    enviar_datos_swap(kernel_memory->socket);
     while (1) {
         Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
         if (paquete == NULL) {
@@ -37,19 +38,28 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 log_warning(logger, "Código de operación desconocido recibido de Kernel Memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 
 void enviar_bloque_a_memory(char* buffer_datos, int socket_memory) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
+
     int codigo_operacion = PEDIDO_LECTURA_SWAP;
     int tipo_cod_operacion = INT;
-    int tipo_bloque = CHAR_PTR;
+    int tipo_bloque = RAW_BUFFER;
+
+    t_raw_buffer* datos_bloque = malloc(sizeof(t_raw_buffer));
+    datos_bloque->tam = configuracion->block_size;
+    datos_bloque->buffer = buffer_datos;
+
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_cod_operacion);
-    list_add(datos, buffer_datos);
+
+    list_add(datos, datos_bloque);
     list_add(tipos, &tipo_bloque);
+
     enviar_paquete(socket_memory, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);

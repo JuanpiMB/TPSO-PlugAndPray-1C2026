@@ -22,6 +22,7 @@ void inicializar_swap(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Swap inicio correctamente");
+    crear_archivo_swap();
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     return;

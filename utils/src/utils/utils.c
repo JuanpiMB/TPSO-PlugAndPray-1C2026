@@ -147,6 +147,13 @@ uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer, t_log
                 memcpy(buffer + offset, campo.dato, sizeof(int));
                 offset += sizeof(int);
                 break;
+            case RAW_BUFFER:
+                size_t len = campo.tamano;
+                memcpy(buffer + offset, &len, sizeof(len));
+                offset += sizeof(len);
+                memcpy(buffer + offset, campo.dato, len);
+                offset += len;
+                break;
             default:
                 log_error(logger, "serializar_paquete: tipo de dato desconocido (%d), campo omitido", campo.tipo);
                 break;
@@ -194,6 +201,14 @@ void deserializar_paquete(const uint8_t* buffer, size_t tamano_buffer, Paquete* 
             case INT:
                 if (offset + sizeof(int) > tamano_buffer) break;
                 offset += sizeof(int);
+                break;
+            case RAW_BUFFER:
+                if (offset + sizeof(size_t) > tamano_buffer) break;
+                size_t raw_len;
+                memcpy(&raw_len, buffer + offset, sizeof(raw_len));
+                offset += sizeof(raw_len);
+                if (offset + raw_len > tamano_buffer) break;
+                offset += raw_len;
                 break;
             default:
                 // Si el tipo es desconocido, no sabemos cuánto avanzar. 
@@ -266,7 +281,20 @@ void deserializar_paquete(const uint8_t* buffer, size_t tamano_buffer, Paquete* 
                 offset += sizeof(int);
                 campo.tamano = sizeof(int);
                 break;
-
+            
+            case RAW_BUFFER:
+                if (offset + sizeof(size_t) > tamano_buffer) break;
+                size_t raw_len;
+                memcpy(&raw_len, buffer + offset, sizeof(raw_len));
+                offset += sizeof(raw_len);
+                if (offset + raw_len > tamano_buffer) break;
+                campo.dato = malloc(raw_len);
+                if (campo.dato) {
+                    memcpy(campo.dato, buffer + offset, raw_len);
+                }
+                offset += raw_len;
+                campo.tamano = raw_len;
+                break;
             default:
                 campo.dato = NULL;
                 campo.tamano = 0;
@@ -330,7 +358,7 @@ Paquete* crear_paquete(t_list* datos, t_list* tipos) {
     for (size_t i = 0; i < paquete->num_campos; ++i) {
         TipoDato tipo = *(TipoDato*)list_get(tipos, i);
         paquete->campos[i].tipo = tipo;
-
+        
         switch (tipo) {
         case CHAR_PTR: {
             char* src = list_get(datos, i);
@@ -342,20 +370,27 @@ Paquete* crear_paquete(t_list* datos, t_list* tipos) {
         }
         case INT: {
             paquete->campos[i].tamano = sizeof(int);
-            paquete->campos[i].dato   = malloc(sizeof(int));
+            paquete->campos[i].dato = malloc(sizeof(int));
             memcpy(paquete->campos[i].dato, list_get(datos, i), sizeof(int));
             break;
         }
         case UINT32: {
             paquete->campos[i].tamano = sizeof(uint32_t);
-            paquete->campos[i].dato   = malloc(sizeof(uint32_t));
+            paquete->campos[i].dato = malloc(sizeof(uint32_t));
             memcpy(paquete->campos[i].dato, list_get(datos, i), sizeof(uint32_t));
             break;
         }
         case UINT8: {
             paquete->campos[i].tamano = sizeof(uint8_t);
-            paquete->campos[i].dato   = malloc(sizeof(uint8_t));
+            paquete->campos[i].dato = malloc(sizeof(uint8_t));
             memcpy(paquete->campos[i].dato, list_get(datos, i), sizeof(uint8_t));
+            break;
+        }
+        case RAW_BUFFER: {
+            t_raw_buffer* raw = (t_raw_buffer*) list_get(datos, i);
+            paquete->campos[i].tamano = raw->tam;
+            paquete->campos[i].dato = malloc(raw->tam);
+            memcpy(paquete->campos[i].dato, raw->buffer, raw->tam);
             break;
         }
         }

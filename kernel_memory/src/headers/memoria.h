@@ -34,7 +34,7 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
 void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int codigo_operacion);
 int obtener_index_lista(t_list* lista, void* elemento);
 int obtener_inicio_stick(t_memory_stick* stick);
-void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica);
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int tam);
 void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion);
 t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento);
 void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_operacion);
@@ -49,7 +49,7 @@ int obtener_bloque_libre();
 int marcar_bloque_ocupado(int bloque);
 int marcar_bloque_libre(int bloque);
 int cant_bloques_necesarios_para_segmento(int tam_segmento);
-void enviar_parte_segmento_a_swap(char* datos, int num_bloque);
+void enviar_parte_segmento_a_swap(char* datos, int num_bloque, int tam);
 t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento);
 void asignar_bloques_de_swap(int id_pedido);
 #endif /* _HEADERS_MEMORIA_H_ */

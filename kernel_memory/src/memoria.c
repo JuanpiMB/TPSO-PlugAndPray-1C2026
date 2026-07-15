@@ -9,7 +9,6 @@ int tam_maximo_memoria (){
 int tam_libre_memoria (){
     int tam_libre = 0;
     list_fold(lista_segmentos_libres, &tam_libre, _sum_tam_segmento);
-    list_destroy(lista_segmentos_libres);
     return tam_libre;
 }
 
@@ -267,7 +266,7 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
         }
         char* datos_a_enviar = malloc(tam_a_escribir);
         memcpy(datos_a_enviar, datos, tam_a_escribir);
-        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica);
+        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, tam_a_escribir);
         free(datos_a_enviar);
         direccion_fisica += tam_a_escribir;
         datos += tam_a_escribir;
@@ -311,24 +310,29 @@ int obtener_inicio_stick(t_memory_stick* stick){
     if(index == 0){
         return 0;
     }
-    t_list* sublista = list_take(lista_sticks, index - 1);
+    t_list* sublista = list_take(lista_sticks, index);
     int inicio = *(int*)list_fold(sublista, &inicio, _sum_tam_stick);
     list_destroy(sublista);
     return inicio;
 }
 
-void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int tam){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int codigo_operacion = ESCRIBIR_EN_MEMORIA;
     int tipo_codigo = INT;
-    int tipo_dato = CHAR_PTR;
+    int tipo_dato = RAW_BUFFER;
     int tipo_direccion = INT;
+
+    t_raw_buffer* datos_a_enviar = malloc(sizeof(t_raw_buffer));
+    datos_a_enviar->tam = tam;
+    datos_a_enviar->buffer = datos_enviar;
+
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
     list_add(datos, &direccion_fisica);
     list_add(tipos, &tipo_direccion);
-    list_add(datos, datos_enviar);
+    list_add(datos, datos_a_enviar);
     list_add(tipos, &tipo_dato);
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
@@ -507,13 +511,9 @@ void asignar_bloques_de_swap(int id_pedido){
         int bytes_restantes = pedido->tam - (i * swap->tam_bloque);
         int tam_a_enviar = (bytes_restantes > swap->tam_bloque) ? swap->tam_bloque : bytes_restantes;
 
-        char* string_temporal = malloc(tam_a_enviar + 1);
-            
-        memcpy(string_temporal, pedido->datos + (i * swap->tam_bloque), tam_a_enviar);
-            
-        string_temporal[tam_a_enviar] = '\0';
+        char* direccion_inicio_lectura = pedido->datos + (i * swap->tam_bloque);
 
-        enviar_parte_segmento_a_swap(string_temporal, bloque);
+        enviar_parte_segmento_a_swap(direccion_inicio_lectura, bloque, tam_a_enviar);
 
         free(string_temporal);
     }
@@ -528,18 +528,23 @@ t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento){
     return bloque;
 }
 
-void enviar_parte_segmento_a_swap(char* datos, int num_bloque){
+void enviar_parte_segmento_a_swap(char* datos, int num_bloque, int tam){
     int codigo_operacion = PEDIDO_ESCRITURA_SWAP;
     t_list* datos_a_enviar = list_create();
     t_list* tipos = list_create();
     int tipo_codigo = INT;
     int tipo_bloque = INT;
-    int tipo_datos = CHAR_PTR;
+    int tipo_datos = RAW_BUFFER;
+
+    t_raw_buffer* datos_segmento = malloc(sizeof(t_raw_buffer));
+    datos_segmento->tam = tam;
+    datos_segmento->buffer = datos;
+
     list_add(datos_a_enviar, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
     list_add(datos_a_enviar, &num_bloque);
     list_add(tipos, &tipo_bloque);
-    list_add(datos_a_enviar, datos);
+    list_add(datos_a_enviar, datos_segmento);
     list_add(tipos, &tipo_datos);
     enviar_paquete(swap->socket, logger, datos_a_enviar, tipos);
     list_destroy(datos_a_enviar);
