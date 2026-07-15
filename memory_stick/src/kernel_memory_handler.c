@@ -5,22 +5,8 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
     sleep(1);
     enviar_tam(tam_segmento, kernel_memory);
-    while (1) {
-        Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
-        if (paquete == NULL) {
-            log_error(logger, "Error al recibir datos de Kernel Memory en socket %d", kernel_memory->socket);
-            close(kernel_memory->socket);
-            free(kernel_memory);
-            return NULL;
-        }
-        int codigo_operacion = *(int*)paquete->campos[0].dato;
-        switch (codigo_operacion)
-        {
-            default:
-                log_warning(logger, "Código de operación desconocido recibido de Kernel Memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
-                break;
-        }
-    }
+    manejo_comunicacion(kernel_memory->socket);
+    return NULL;
 }
 
 void enviar_tam(int tam, t_kernel_memory* kernel_memory) {

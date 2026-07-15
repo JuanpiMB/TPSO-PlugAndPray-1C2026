@@ -117,11 +117,11 @@ typedef enum {
 
 typedef enum {
     ENVIO_TAM,
-    ESCRIBIR_EN_MEMORIA_IO,
+    ESCRIBIR_EN_MEMORIA,
     LEER_DE_MEMORIA_IO,
-    ESCRIBIR_EN_MEMORIA_SWAP,
     LEER_DE_MEMORIA_SWAP,
-} ComStickMemory;
+    LEER_DE_MEMORIA_CPU,
+} ComStickMemoryCPU;
 
 typedef enum {
     PEDIDO_LECTURA_SWAP,

@@ -60,7 +60,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 tam = *(int*)paquete->campos[3].dato;
                 char* datos = (char*)paquete->campos[4].dato;
                 dir_logica = crear_direccion_logica(direccion_logica);
-                escribir_en_memoria(dir_logica, datos, tam, pid, ESCRIBIR_EN_MEMORIA_IO);
+                escribir_en_memoria(dir_logica, datos, tam, pid);
                 free(dir_logica);
                 break;
             case PONER_SWAP:

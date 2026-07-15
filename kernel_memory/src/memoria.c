@@ -250,7 +250,7 @@ int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica){
     return (obtener_inicio_stick(stick) + stick->tam) - direccion_fisica;
 }
 
-void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid, int codigo_operacion){
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid){
     int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
     if (direccion_fisica == -1) {
         return; 
@@ -267,12 +267,11 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
         }
         char* datos_a_enviar = malloc(tam_a_escribir);
         memcpy(datos_a_enviar, datos, tam_a_escribir);
-        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, codigo_operacion);
+        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica);
         free(datos_a_enviar);
         direccion_fisica += tam_a_escribir;
         datos += tam_a_escribir;
         tam -= tam_a_escribir;
-
     }
 }
 
@@ -318,9 +317,10 @@ int obtener_inicio_stick(t_memory_stick* stick){
     return inicio;
 }
 
-void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int codigo_operacion){
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica){
     t_list* datos = list_create();
     t_list* tipos = list_create();
+    int codigo_operacion = ESCRIBIR_EN_MEMORIA;
     int tipo_codigo = INT;
     int tipo_dato = CHAR_PTR;
     int tipo_direccion = INT;

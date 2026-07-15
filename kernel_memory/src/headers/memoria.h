@@ -30,11 +30,11 @@ int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pi
 t_memory_stick* obtener_stick_por_inicio(int inicio);
 bool esta_segmento_en_multiples_sticks(t_segmento* segmento);
 int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica);
-void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid, int codigo_operacion);
+void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid);
 void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int codigo_operacion);
 int obtener_index_lista(t_list* lista, void* elemento);
 int obtener_inicio_stick(t_memory_stick* stick);
-void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int codigo_operacion);
+void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica);
 void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion);
 t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento);
 void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_operacion);
@@ -51,4 +51,5 @@ int marcar_bloque_libre(int bloque);
 int cant_bloques_necesarios_para_segmento(int tam_segmento);
 void enviar_parte_segmento_a_swap(char* datos, int num_bloque);
 t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento);
+void asignar_bloques_de_swap(int id_pedido);
 #endif /* _HEADERS_MEMORIA_H_ */

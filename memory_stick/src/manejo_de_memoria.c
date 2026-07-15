@@ -10,7 +10,57 @@ char* leer_memoria(int inicio, int bytes) {
     return buffer;
 }
 
-void* escribir_memoria(int inicio, void* datos, int bytes) {
-    memcpy(memoria + inicio, datos, bytes);
+void* escribir_memoria(int inicio, void* datos) {
+    memcpy(memoria + inicio, datos, strlen((char*)datos) + 1);
     return memoria + inicio;
+}
+
+void manejo_comunicacion(int socket){
+        while (1) {
+            Paquete* paquete = recibir_datos(socket, logger);
+            if (paquete == NULL) {
+                log_error(logger, "Error al recibir datos de Kernel Memory en socket %d", socket);
+                close(socket);
+                return;
+            }
+            int codigo_operacion = *(int*)paquete->campos[0].dato;
+            switch (codigo_operacion)
+            {
+                case ESCRIBIR_EN_MEMORIA:
+                    int inicio = *(int*)paquete->campos[1].dato;
+                    char* datos = (char*)paquete->campos[2].dato;
+                    escribir_memoria(inicio, datos);
+                    responder_escritura_correcta(socket);
+                    break;
+                case LEER_DE_MEMORIA_IO:
+                case LEER_DE_MEMORIA_SWAP:
+                case LEER_DE_MEMORIA_CPU:
+                    int inicio_lectura = *(int*)paquete->campos[1].dato;
+                    int bytes = *(int*)paquete->campos[2].dato;
+                    char* datos_leidos = leer_memoria(inicio_lectura, bytes);
+                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos);
+                    free(datos_leidos);
+                    break;
+                default:
+                    log_warning(logger, "Código de operación desconocido recibido de Kernel Memory en socket %d: %d", socket, codigo_operacion);
+                    break;
+            }
+            eliminar_paquete(paquete);
+        }
+}
+
+void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int tipo_datos_leidos = CHAR_PTR;
+    list_add(datos, datos_leidos);
+    list_add(tipos, &tipo_datos_leidos);
+    if (!enviar_paquete(socket, logger, datos, tipos)) {
+        log_error(logger, "Error al enviar datos leídos a Kernel Memory en socket %d", socket);
+    }
+    list_destroy(datos);
+    list_destroy(tipos);
 }
