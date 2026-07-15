@@ -1,5 +1,13 @@
 #include <headers/recursos.h>
-#include <estructuras.h>
+#include <headers/estructuras.h>
+#include <headers/recursos.h>
+
+t_pcb* buscar_pcb_por_pid(int pid){
+    char* clave = string_itoa(pid);
+    t_pcb* pcb = dictionary_get(diccionario_pcb, clave);
+    free(clave);
+    return pcb;
+}
 
 void adquirir_recurso(t_recurso_mutex *recurso, t_pcb *requester){
 
@@ -12,9 +20,8 @@ void adquirir_recurso(t_recurso_mutex *recurso, t_pcb *requester){
         t_pcb* owner = buscar_pcb_por_pid(recurso->owner_pid);
 
         if(owner && requester->prioridad_actual > owner->prioridad_actual){
-            int prioridad_anterior = owner->prioridad_actual;
             owner->prioridad_actual = requester->prioridad_actual;
-            log_info(logger, "%d Cambio de prioridad %d -> %d", owner->pid, prioridad_anterior, owner->prioridad_actual);
+            log_info(logger, "%d Cambio de prioridad %d -> %d", owner->pid, owner->prioridad_original, owner->prioridad_actual);
         }
 
         queue_push(recurso->cola_espera, requester);
@@ -36,6 +43,11 @@ void liberar_recurso(t_recurso_mutex *recurso, t_pcb *proceso){
             t_pcb* siguiente = queue_pop(recurso->cola_espera);
             recurso->owner_pid = siguiente->pid;
             log_info(logger, "%d Toma el mutex %s", siguiente->pid, recurso->nombre);
+        }
+
+        if(proceso->prioridad_actual!=proceso->prioridad_original){
+            proceso->prioridad_actual = proceso->prioridad_original;
+            log_info(logger, "%d Restaura su prioridad original: %d", proceso->pid, proceso->prioridad_original);
         }
     }
 

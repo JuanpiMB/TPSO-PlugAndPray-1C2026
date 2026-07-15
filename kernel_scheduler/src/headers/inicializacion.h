@@ -18,4 +18,6 @@ void inicializar_cola_multinivel();
 
 void inicializar_semaforos();
 
+void inicializar_diccionario();
+
 #endif // HEADERS_INICIALIZACION_H

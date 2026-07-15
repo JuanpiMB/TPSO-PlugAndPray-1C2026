@@ -84,3 +84,7 @@ void inicializar_cola_multinivel(){
     cola_multinivel = malloc(sizeof(t_cola_prioridades));
     cola_multinivel->cola = queue_create();
 }
+
+void inicializar_diccionario(){
+    diccionario_pcb = dictionary_create();
+}

@@ -47,8 +47,12 @@ void* manejar_cpu(t_cpu* cpu) {
 void crear_proceso(char* path_programa, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
     pcb->pid = proximo_pid++;
-    pcb->prioridad = prioridad;
+    pcb->prioridad_actual = prioridad;
     pcb->path_programa = strdup(path_programa);
+
+    char* pid = string_itoa(pcb->pid);
+    dictionary_put(diccionario_pcb, pid, pcb);
+    free(pid);
 
     pthread_mutex_lock(&mutex_new);
     list_add(estados->lista_new, pcb);
@@ -57,3 +61,4 @@ void crear_proceso(char* path_programa, int prioridad) {
     log_info(logger, "## %d - Proceso creado y agregado a NEW", pcb->pid);
     sem_post(&sem_new);
 }
+

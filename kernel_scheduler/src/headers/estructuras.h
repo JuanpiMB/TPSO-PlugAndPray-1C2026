@@ -2,6 +2,7 @@
 #define HEADERS_ESTRUCTURAS_H_
 
 #include <utils/utils.h>
+#include <commons/collections/dictionary.h>
 
 
 
@@ -64,6 +65,7 @@ typedef enum{
 typedef struct {
     int pid;
     int prioridad_actual;
+    int prioridad_original;
     char* path_programa;
 } t_pcb;
 
@@ -76,9 +78,11 @@ typedef struct{
 typedef struct{
     char* nombre; // Cual es el recurso que se esta protegiendo.
     int owner_pid; // Indica quien esta usando el recurso, si es mayor a 0 es porque esta ocupado, si es =-1 entonces esta libre.
-    p_thread_mutex_t mutex; // Mutex para proteger el acceso al recurso.
-    t_queue* espera_recurso; // Cola en la que van entrado los procesos a medida que necesitan el recurso
+    pthread_mutex_t mutex; // Mutex para proteger el acceso al recurso.
+    t_queue* cola_espera; // Cola en la que van entrado los procesos a medida que necesitan el recurso
 } t_recurso_mutex;
+
+extern t_dictionary* diccionario_pcb;
 
 extern t_cola_prioridades** colas_multinivel;
 extern int cantidad_prioridades;
