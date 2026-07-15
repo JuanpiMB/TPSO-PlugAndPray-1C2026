@@ -6,7 +6,7 @@
 
 char* leer_memoria(int inicio, int bytes);
 
-void* escribir_memoria(int inicio, void* datos);
+bool escribir_memoria(int inicio, void* datos, int tamano);
 
 void manejo_comunicacion(int socket);
 

@@ -10,9 +10,11 @@ char* leer_memoria(int inicio, int bytes) {
     return buffer;
 }
 
-void* escribir_memoria(int inicio, void* datos) {
-    memcpy(memoria + inicio, datos, strlen((char*)datos) + 1);
-    return memoria + inicio;
+bool escribir_memoria(int inicio, void* datos, int tamano) {
+    if (inicio + tamano > tam_segmento) return false;
+
+    memcpy(memoria + inicio, datos, tamano);
+    return true;
 }
 
 void manejo_comunicacion(int socket){
@@ -29,7 +31,11 @@ void manejo_comunicacion(int socket){
                 case ESCRIBIR_EN_MEMORIA:
                     int inicio = *(int*)paquete->campos[1].dato;
                     char* datos = (char*)paquete->campos[2].dato;
-                    escribir_memoria(inicio, datos);
+                    int tam = *(int*)paquete->campos[3].dato;
+                    if (!escribir_memoria(inicio, datos, tam)) {
+                        log_error(logger, "Error al escribir en memoria en socket %d", socket);
+                        break;
+                    }
                     responder_escritura_correcta(socket);
                     break;
                 case LEER_DE_MEMORIA_IO:
