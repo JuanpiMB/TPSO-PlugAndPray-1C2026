@@ -86,40 +86,22 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     return NULL;
 }
 
-// Obtiene el programa (lista de instrucciones) desde el archivo
 t_list* obtener_programa(char* path){
-    // Construir ruta completa
     t_list* programa = list_create();
     char* linea_codigo = malloc(sizeof(char)*100);
     char* path_carpeta = configuracion->scripts_basepath;
     char* path_completo = string_new();
     string_append(&path_completo, path_carpeta);
     string_append(&path_completo, path);
-    
-    log_info(logger, "Intentando abrir: %s", path_completo);
     FILE* archivo = fopen(path_completo, "r");
-    free(path_completo);  // ya no lo necesitamos
-    
-    if (archivo == NULL) {
-        log_error(logger, "No se pudo abrir el archivo %s", path);
-        return NULL;
-    }
-    
-    char* linea = NULL;
     size_t len = 0;
     ssize_t read;
-    
-    while ((read = getline(&linea, &len, archivo)) != -1) {
-        // Eliminar el '\n' final
-        if (read > 0 && linea[read-1] == '\n') linea[read-1] = '\0';
-        // Agregar una copia de la línea
-        list_add(programa, strdup(linea));
-        linea = malloc(sizeof(char)*100);
+    while((read = getline(&linea_codigo, &len, archivo)) != -1){
+        list_add(programa,linea_codigo);
+        linea_codigo = malloc(sizeof(char)*100);
     }
-    free(linea);
+    free(linea_codigo);
     fclose(archivo);
-    
-    log_info(logger, "Archivo leído: %d instrucciones", list_size(programa));
     return programa;
 }
 
