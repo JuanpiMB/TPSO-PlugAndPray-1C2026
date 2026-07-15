@@ -114,7 +114,6 @@ typedef enum {
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
-    ENVIO_CONTEXTO,
     ACTUALIZAR_CONTEXTO,
 } ComCpuMemory;
 

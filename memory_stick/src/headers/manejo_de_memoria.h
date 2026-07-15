@@ -2,6 +2,7 @@
 #define HEADERS_MANEJO_DE_MEMORIA_H
 
 #include <headers/estructuras.h>
+#include <headers/conexion.h>
 
 char* leer_memoria(int inicio, int bytes);
 
