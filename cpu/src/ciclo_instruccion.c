@@ -113,7 +113,19 @@ t_list* decode(char* instruccion) {
         *codigo_instruccion = STDIN;
         list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); // Esto seria el registro con la dirección lógica
         list_add(instruccion_decodificada, string_duplicate(instruccion_separada[2])); // Esto seria el registro con el tamaño
-    } 
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "MOV_IN")){
+        *codigo_instruccion = MOV_IN;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); //Registro DESTINO: acá se guarda el valor LEIDO de la memoria apuntada por SI
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "MOV_OUT")){
+        *codigo_instruccion = MOV_OUT;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); //Registro ORIGEN: su valor se ESCRIBE en la memoria apuntada por DI
+    }
+    else if (string_equals_ignore_case(nombre_instruccion, "COPY_MEM")){
+        *codigo_instruccion = COPY_MEM;
+        list_add(instruccion_decodificada, string_duplicate(instruccion_separada[1])); //Registro con el TAMAÑO: cantidad de bytes a copiar de memoria[SI] hacia memoria[DI]
+    }  
     else {
         log_error(logger,"Instrucción no válida: %s", nombre_instruccion);
         *codigo_instruccion = EXIT;
@@ -275,6 +287,44 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             enviar_syscall(SYSCALL_STDIN, instruccion_decodificada);
             motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
+            break;
+        }
+        case MOV_IN:{
+            char* registro_destino = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MOV_IN - %s", pcb->pid, registro_destino);
+
+            uint32_t direccion_logica = leer_registro(reg, "SI");
+            uint32_t tamano = tamano_registro(registro_destino);
+            uint32_t valor_a_escribir;
+
+            if (!leer_memoria(direccion_logica, tamano, &valor_a_escribir)) break;
+            escribir_registro(reg, registro_destino, valor_a_escribir);
+            break;
+        }
+        case MOV_OUT:{
+            char* registro_origen = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: MOV_OUT - %s", pcb->pid, registro_origen);
+
+            uint32_t valor = leer_registro(reg, registro_origen);
+            uint32_t tamano = tamano_registro(registro_origen);
+            uint32_t direccion_a_escribir = leer_registro(reg, "DI");
+
+            escribir_memoria(direccion_a_escribir, &valor, tamano);
+            break;
+        }
+        case COPY_MEM:{
+            char* cant_escribir = list_get(instruccion_decodificada, 1);
+            log_info(logger, "## PID: %d - Ejecutando: COPY_MEM - %s", pcb->pid, cant_escribir);
+
+            uint32_t dir_origen = leer_registro(reg, "SI");
+            uint32_t dir_destino = leer_registro(reg, "DI");
+            uint32_t tamano = leer_registro(reg, cant_escribir);
+            void* buffer = malloc(tamano);
+
+            if(leer_memoria(dir_origen, tamano, buffer)){
+                escribir_memoria(dir_destino, buffer, tamano);
+            }
+            free(buffer);
             break;
         }
         default:

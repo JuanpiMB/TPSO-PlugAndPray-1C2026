@@ -3,6 +3,9 @@
 
 #include "estructuras.h"
 #include "conexion.h"
+#include <headers/mmu.h>
+#include <headers/registros.h>
+
 
 /**
  * @brief Ejecuta el ciclo de instrucciones del CPU

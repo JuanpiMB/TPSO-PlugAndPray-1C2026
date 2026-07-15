@@ -88,7 +88,7 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
     switch (motivo)
     {
     case MOTIVO_EXIT:
-        log_info(logger, "## %d - Finaliza el proceso", pcb->pid);
+        log_info(logger, "## %d - Finaliza el proceso por EXIT", pcb->pid);
         free(pcb->path_programa);
         free(pcb);
         break;
@@ -101,6 +101,11 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         pthread_mutex_unlock(&mutex_ready);
         log_info(logger, "## %d - Pasa del estado EXEC al estado READY", pcb->pid);
         sem_post(&sem_ready);
+        break;
+    case MOTIVO_SEG_FAULT:
+        log_info(logger, "## %d - Finaliza el proceso por SEG_FAULT", pcb->pid);
+        free(pcb->path_programa);
+        free(pcb);
         break;
     default:
         log_error(logger, "recibir_pcb: motivo desconocido (%d) para PID %d", motivo, pcb->pid);
