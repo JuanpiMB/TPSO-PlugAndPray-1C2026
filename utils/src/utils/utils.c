@@ -111,7 +111,7 @@ int esperar_cliente(int socket_servidor, t_log* logger) {
 
 // Funciones de envío y recepción
 
-uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer) {
+uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer, t_log* logger) {
     *tamano_buffer = 0;
     for (size_t i = 0; i < paquete->num_campos; i++) {
         *tamano_buffer += sizeof(paquete->campos[i].tipo) + sizeof(paquete->campos[i].tamano) + paquete->campos[i].tamano;
@@ -139,10 +139,16 @@ uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer) {
                 memcpy(buffer + offset, campo.dato, sizeof(uint32_t));
                 offset += sizeof(uint32_t);
                 break;
+            case UINT8:
+                memcpy(buffer + offset, campo.dato, sizeof(uint8_t));
+                offset += sizeof(uint8_t);
+                break;
             case INT:
-            default:
                 memcpy(buffer + offset, campo.dato, sizeof(int));
                 offset += sizeof(int);
+                break;
+            default:
+                log_error(logger, "serializar_paquete: tipo de dato desconocido (%d), campo omitido", campo.tipo);
                 break;
         }
     }
@@ -180,6 +186,10 @@ void deserializar_paquete(const uint8_t* buffer, size_t tamano_buffer, Paquete* 
             case UINT32:
                 if (offset + sizeof(uint32_t) > tamano_buffer) break;
                 offset += sizeof(uint32_t);
+                break;
+            case UINT8:
+                if (offset + sizeof(uint8_t) > tamano_buffer) break;
+                offset += sizeof(uint8_t);
                 break;
             case INT:
                 if (offset + sizeof(int) > tamano_buffer) break;
@@ -238,6 +248,15 @@ void deserializar_paquete(const uint8_t* buffer, size_t tamano_buffer, Paquete* 
                 offset += sizeof(uint32_t);
                 campo.tamano = sizeof(uint32_t);
                 break;
+            
+            case UINT8:
+                if (offset + sizeof(uint8_t) > tamano_buffer) break;
+                
+                campo.dato = malloc(sizeof(uint8_t));
+                memcpy(campo.dato, buffer + offset, sizeof(uint8_t));
+                offset += sizeof(uint8_t);
+                campo.tamano = sizeof(uint8_t);
+                break;
 
             case INT:
                 if (offset + sizeof(int) > tamano_buffer) break;
@@ -270,21 +289,37 @@ void enviar_datos(int socket_fd, uint8_t* buffer, size_t tamano_buffer) {
     }
 }
 
+ssize_t recibir_paquete(int socket, uint8_t* buf, size_t len){
+    size_t total_leido = 0;
+    while (len > total_leido){
+        ssize_t lectura = recv(socket, buf + total_leido, len - total_leido, 0);
+        if (lectura <= 0) return lectura; //error en la lectura
+        total_leido += lectura;
+    }
+    return total_leido;
+}
+
 Paquete* recibir_datos(int sockfd, t_log * logger) {
-    const size_t buffer_size = 3072;
-    uint8_t buffer[buffer_size];
-    memset(buffer, 0, buffer_size);
-    size_t bytes_recibidos = recv(sockfd, buffer, buffer_size, 0);
-    if (bytes_recibidos <= 0) {
-        if (bytes_recibidos == 0) {
-            log_warning(logger, "No llegaron datos o se desconecto el socket");
-        } else {
-            log_error(logger, "Error al recibir datos o desconexion abrupta");
-        }
+    uint32_t tam_buffer;
+    ssize_t lectura = recibir_paquete(sockfd, (uint8_t*)&tam_buffer, sizeof(tam_buffer));//lectura del tamaño del paquete
+    if (lectura <= 0) {
+        if (lectura == 0) log_warning(logger, "No llegaron datos sobre el tamaño del paquete");
+        if (lectura < 0) log_error(logger, "Error al recibir datos sobre el tamaño del paquete");
         return NULL;
     }
+
+    uint8_t* buffer = malloc(tam_buffer);
+    lectura = recibir_paquete(sockfd, buffer, tam_buffer);
+    if (lectura <= 0) {
+        if (lectura == 0) log_warning(logger, "No llegaron datos del paquete");
+        if (lectura < 0) log_error(logger, "Error al recibir datos del paquete");
+        free(buffer);
+        return NULL;
+    }
+
     Paquete* paquete = malloc(sizeof(Paquete));
-    deserializar_paquete(buffer, bytes_recibidos, paquete);
+    deserializar_paquete(buffer, tam_buffer, paquete);
+    free(buffer);
     return paquete;
 }
 
@@ -317,6 +352,12 @@ Paquete* crear_paquete(t_list* datos, t_list* tipos) {
             memcpy(paquete->campos[i].dato, list_get(datos, i), sizeof(uint32_t));
             break;
         }
+        case UINT8: {
+            paquete->campos[i].tamano = sizeof(uint8_t);
+            paquete->campos[i].dato   = malloc(sizeof(uint8_t));
+            memcpy(paquete->campos[i].dato, list_get(datos, i), sizeof(uint8_t));
+            break;
+        }
         }
     }
     return paquete;
@@ -330,12 +371,14 @@ bool enviar_paquete(int socket, t_log* logger, t_list* datos, t_list* tipos) {
     }
 
     size_t tamano_buffer = 0;
-    uint8_t* buffer = serializar_paquete(paquete, &tamano_buffer);
+    uint8_t* buffer = serializar_paquete(paquete, &tamano_buffer, logger);
     if (buffer == NULL) {
         log_error(logger, "Error al serializar el paquete");
         eliminar_paquete(paquete);
         return false;
     }
+    uint32_t tam = (uint32_t)tamano_buffer;//guarda el valor del tamaño del buffer en un int de 4 bytes siempre
+    enviar_datos(socket, (uint8_t*)&tam, sizeof(tam));//envia el tamaño del buffer
     enviar_datos(socket, buffer, tamano_buffer);
     free(buffer);
     eliminar_paquete(paquete);

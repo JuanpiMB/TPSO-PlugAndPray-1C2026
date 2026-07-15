@@ -1,5 +1,4 @@
 #include <headers/conexion.h>
-
 int server_socket = -1;
 
 void iniciar_servidor_kernel_scheduler() {
@@ -66,12 +65,11 @@ void manejar_cliente(int* pclient_socket) {
         eliminar_paquete(paquete);
         close(client_socket);
         return;
-    } else {
-        log_info(logger, "Estructura para conexion del cliente en socket %d generada correctamente", client_socket);
     }
+    log_info(logger, "Estructura para conexion del cliente en socket %d generada correctamente", client_socket);
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
+    // NO cierro el socket, el hilo se encarga de cerrarlo cuando termine.
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
@@ -85,6 +83,16 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
+        nueva_cpu->ocupado = false;   // inicialmente libre
+        
+        //REGISTRAR LA CPU INMEDIATAMENTE
+        pthread_mutex_lock(&mutex_cpus);
+        list_add(lista_cpus, nueva_cpu);
+        pthread_mutex_unlock(&mutex_cpus);
+        sem_post(&sem_cpus_libres);    // avisar que hay una CPU disponible
+        log_info(logger, "## CPU %d Conectada", nueva_cpu->identificador);
+        // ---------------------------------------
+        
         return nueva_cpu;
     }
     return NULL;

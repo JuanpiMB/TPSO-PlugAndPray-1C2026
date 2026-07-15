@@ -64,6 +64,7 @@ void manejar_cliente(int* pclient_socket) {
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
     TipoConexion tipo = *(TipoConexion*)paquete->campos[0].dato;
+     log_info(logger, "Tipo de conexion recibido: %d", tipo);  //debugingg quitaaarrr
     if (tipo == NUEVA_CPU) {
         t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;

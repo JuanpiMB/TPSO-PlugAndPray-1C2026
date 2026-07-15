@@ -12,7 +12,7 @@ void* manejar_cpu(t_cpu* cpu) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
-            case PEDIDO_INSTRUCCION:
+            case PEDIDO_INSTRUCCION:{
                 int pid = *(int*)paquete->campos[1].dato;
                 int pc = *(int*)paquete->campos[2].dato;
                 t_contexto_proceso* contexto_instruccion = buscar_contexto_proceso(pid);
@@ -27,7 +27,8 @@ void* manejar_cpu(t_cpu* cpu) {
                 char* instruccion = list_get(contexto_instruccion->programa, pc);
                 enviar_instruccion(cpu->socket, instruccion);
                 break;
-            case PEDIR_CONTEXTO:
+            }
+            case PEDIR_CONTEXTO:{
                 int pid_contexto = *(int*)paquete->campos[1].dato;
                 t_contexto_proceso* contexto = buscar_contexto_proceso(pid_contexto);
                 if (contexto == NULL) {
@@ -45,6 +46,10 @@ void* manejar_cpu(t_cpu* cpu) {
                 }
                 recibir_contexto(paquete, contexto_envio);
                 log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid_envio, cpu->socket);
+                break;
+            }
+            case ACTUALIZAR_CONTEXTO:
+                guardar_contexto_actualizado(paquete);
                 break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
@@ -88,27 +93,30 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
     int tipo_pid = INT;
     list_add(datos, &contexto->pid);
     list_add(tipos, &tipo_pid);
+    TipoDato tipo_registros_i32 = UINT32;
+    TipoDato tipo_registros_i8 = UINT8;
+    list_add(datos, &contexto->registros.pc);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.ax);
-    TipoDato tipo_registros = INT;
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i8);
     list_add(datos, &contexto->registros.bx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i8);
     list_add(datos, &contexto->registros.cx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i8);
     list_add(datos, &contexto->registros.dx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i8);
     list_add(datos, &contexto->registros.eax);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.ebx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.ecx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.edx);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.si);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
     list_add(datos, &contexto->registros.di);
-    list_add(tipos, &tipo_registros);
+    list_add(tipos, &tipo_registros_i32);
 
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
@@ -127,4 +135,32 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->registros.edx = *(uint32_t*)paquete->campos[9].dato;
     contexto->registros.si = *(uint32_t*)paquete->campos[10].dato;
     contexto->registros.di = *(uint32_t*)paquete->campos[11].dato;
+}
+
+void guardar_contexto_actualizado(Paquete* paquete) {
+    if (paquete->num_campos < 13) {
+        log_error(logger, "guardar_contexto_actualizado: paquete incompleto (%zu campos)", paquete->num_campos);
+        return;
+    }
+    
+    int pid = *(int*)paquete->campos[1].dato;
+    t_contexto_proceso* contexto = buscar_contexto_proceso(pid);
+    if (contexto == NULL) {
+            log_error(logger, "No existe contexto para PID %d", pid);
+            return;
+    }
+    
+    contexto->registros.pc = *(uint32_t*)paquete->campos[2].dato;
+    contexto->registros.ax = *(uint8_t*)paquete->campos[3].dato;
+    contexto->registros.bx = *(uint8_t*)paquete->campos[4].dato;
+    contexto->registros.cx = *(uint8_t*)paquete->campos[5].dato;
+    contexto->registros.dx = *(uint8_t*)paquete->campos[6].dato;
+    contexto->registros.eax = *(uint32_t*)paquete->campos[7].dato;
+    contexto->registros.ebx = *(uint32_t*)paquete->campos[8].dato;
+    contexto->registros.ecx = *(uint32_t*)paquete->campos[9].dato;
+    contexto->registros.edx = *(uint32_t*)paquete->campos[10].dato;
+    contexto->registros.si = *(uint32_t*)paquete->campos[11].dato;
+    contexto->registros.di = *(uint32_t*)paquete->campos[12].dato;
+
+    log_info(logger, "Contexto del proceso con PID %d recibido y guardado", pid);
 }

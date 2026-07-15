@@ -1,4 +1,4 @@
-#include <headers/kernel_scheduler_handler.h>
+#include "headers/kernel_scheduler_handler.h"
 
 void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     while (1) {
@@ -22,6 +22,11 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 pid = *(int*)paquete->campos[1].dato;
                 char* path_programa = (char*)paquete->campos[2].dato;
                 t_contexto_proceso* contexto = crear_contexto_proceso(pid, path_programa);
+                if (contexto == NULL) {
+                    log_error(logger, "Error al crear contexto para PID %d", pid);
+                    free(path_programa);
+                    break;
+                }
                 list_add(lista_contextos, contexto);
                 crear_tabla_segmentos(pid);
                 break;
@@ -73,28 +78,48 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "Código de operación SACAR_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
                 break;
             default:
-                log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
+                log_warning(logger, "Código desconocido: %d", codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
+    return NULL;
 }
 
+// Obtiene el programa (lista de instrucciones) desde el archivo
 t_list* obtener_programa(char* path){
+    // Construir ruta completa
     t_list* programa = list_create();
     char* linea_codigo = malloc(sizeof(char)*100);
     char* path_carpeta = configuracion->scripts_basepath;
     char* path_completo = string_new();
     string_append(&path_completo, path_carpeta);
     string_append(&path_completo, path);
+    
+    log_info(logger, "Intentando abrir: %s", path_completo);
     FILE* archivo = fopen(path_completo, "r");
+    free(path_completo);  // ya no lo necesitamos
+    
+    if (archivo == NULL) {
+        log_error(logger, "No se pudo abrir el archivo %s", path);
+        return NULL;
+    }
+    
+    char* linea = NULL;
     size_t len = 0;
     ssize_t read;
-    while((read = getline(&linea_codigo, &len, archivo)) != -1){
-        list_add(programa,linea_codigo);
-        linea_codigo = malloc(sizeof(char)*100);
+    
+    while ((read = getline(&linea, &len, archivo)) != -1) {
+        // Eliminar el '\n' final
+        if (read > 0 && linea[read-1] == '\n') linea[read-1] = '\0';
+        // Agregar una copia de la línea
+        list_add(programa, strdup(linea));
+        linea = malloc(sizeof(char)*100);
     }
-    free(linea_codigo);
+    free(linea);
     fclose(archivo);
+    
+    log_info(logger, "Archivo leído: %d instrucciones", list_size(programa));
     return programa;
 }
 
@@ -114,9 +139,18 @@ void inicializar_registros(t_contexto_proceso* contexto) {
 
 t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
     t_contexto_proceso* contexto = malloc(sizeof(t_contexto_proceso));
+    if (!contexto) {
+        log_error(logger, "No se pudo asignar memoria para contexto");
+        return NULL;
+    }
     contexto->pid = pid;
     inicializar_registros(contexto);
     contexto->programa = obtener_programa(path_programa);
+    if (contexto->programa == NULL) {
+        log_error(logger, "No se pudo cargar el programa para PID %d", pid);
+        free(contexto);
+        return NULL;
+    }
     return contexto;
 }
 

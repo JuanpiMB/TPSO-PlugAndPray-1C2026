@@ -48,6 +48,7 @@ typedef enum {
     INT,
     UINT32,
     CHAR_PTR,
+    UINT8,
 } TipoDato;
 
 /**
@@ -74,13 +75,14 @@ typedef struct {
     size_t num_campos;
 } Paquete;
 
+// si no le doy valores por alguna razon los modulos los ven en otro orden
 typedef enum {
-    NUEVA_IO,
-    NUEVA_CPU,
-    NUEVA_MEMORY_STICK,
-    NUEVA_SWAP,
-    NUEVA_KERNEL_SCHEDULER,
-    NUEVA_KERNEL_MEMORY,
+    NUEVA_IO = 1,
+    NUEVA_CPU = 2,
+    NUEVA_MEMORY_STICK = 3,
+    NUEVA_SWAP = 4,
+    NUEVA_KERNEL_SCHEDULER = 5,
+    NUEVA_KERNEL_MEMORY = 6,
 } TipoConexion;
 
 typedef enum {
@@ -113,6 +115,7 @@ typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
     ENVIO_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
 } ComCpuMemory;
 
 typedef enum {
@@ -146,7 +149,7 @@ typedef struct {
 } t_direccion_logica;
 
 typedef enum {
-    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_CREATE = 100,
     SYSCALL_MUTEX_LOCK,
     SYSCALL_MUTEX_UNLOCK,
     SYSCALL_MEM_ALLOC,
@@ -156,7 +159,20 @@ typedef enum {
     SYSCALL_STDIN,
     SYSCALL_INIT_PROC,
     SYSCALL_EXIT,
-} CodigoSyscall;
+} CodigoSyscall;                    //offset para no confundir con otros enums
+
+typedef enum {
+    MOTIVO_EXIT = 200,
+    MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
+    MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
+    MOTIVO_SEG_FAULT,      // para la MMU
+} MotivoDesalojo;          //offset para no confundir con otros enums
+
+typedef enum {
+    INTRP_QUANTUM = 300,
+    INTRP_PRIORIDAD,
+    INTRP_FINALIZACION,
+} MotivoInterrupcion;          //offset para no confundir con otros enums
 
 // Funciones de conexión
 
@@ -205,7 +221,7 @@ int esperar_cliente(int socket_servidor, t_log* logger);
  * @param tamano_buffer Puntero donde se almacenará el tamaño del buffer resultante.
  * @return Buffer de bytes con el paquete serializado.
  */
-uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer);
+uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer, t_log* logger);
 
 /**
  * @brief Deserializa un buffer de bytes en un paquete.

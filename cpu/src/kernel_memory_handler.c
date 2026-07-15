@@ -14,15 +14,13 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
         switch (codigo_operacion)
         {
             case PEDIDO_INSTRUCCION:
-                int pid = *(int*)paquete->campos[1].dato;
-                char* instruccion = (char*)paquete->campos[2].dato;
+                char* instruccion = (char*)paquete->campos[1].dato;
                 instruccion_actual = strdup(instruccion);
                 sem_post(&sem_instruccion_recibida);
                 break;
             case PEDIR_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
-                
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
@@ -31,9 +29,18 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
 }
 
 void guardar_contexto(Paquete* paquete) {
+    if (pcb_en_ejecucion == NULL) {
+        log_error(logger, "guardar_contexto: pcb_en_ejecucion es NULL");
+        return;
+    }
+    if (paquete->num_campos < 13) {
+        log_error(logger, "guardar_contexto: Paquete de contexto incompleto");
+        return;
+    }
+
     int pid = *(int*)paquete->campos[1].dato;
     pcb_en_ejecucion->pid = pid;
-    pcb_en_ejecucion->pc = *(int*)paquete->campos[2].dato;
+    pcb_en_ejecucion->registros.pc = *(uint32_t*)paquete->campos[2].dato;
     pcb_en_ejecucion->registros.ax = *(uint8_t*)paquete->campos[3].dato;
     pcb_en_ejecucion->registros.bx = *(uint8_t*)paquete->campos[4].dato;
     pcb_en_ejecucion->registros.cx = *(uint8_t*)paquete->campos[5].dato;
@@ -46,4 +53,5 @@ void guardar_contexto(Paquete* paquete) {
     pcb_en_ejecucion->registros.di = *(uint32_t*)paquete->campos[12].dato;
 
     log_info(logger, "Contexto del proceso con PID %d recibido y guardado", pid);
+    sem_post(&sem_contexto_listo);
 }
