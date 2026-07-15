@@ -22,14 +22,21 @@ void* manejar_cpu(t_cpu* cpu) {
         
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion) {
-            case CPU_CREAR_PROCESO:   // Ejemplo: INIT_PROC desde CPU
+            case ENVIO_PCB:{
+                log_info(logger, "ENVIO_PCB recibido de CPU %d", cpu->identificador);
+                int pid = *(int*)paquete->campos[1].dato;
+                int motivo = *(int*)paquete->campos[2].dato;
+                recibir_pcb(pid, motivo, cpu);
+                break;
+            }
+            case CPU_CREAR_PROCESO:{   // Ejemplo: INIT_PROC desde CPU
                 log_info(logger, "CPU_CREAR_PROCESO recibido de CPU %d", cpu->identificador);
                 char* path_programa = strdup((char*)paquete->campos[1].dato);
                 int prioridad = *(int*)paquete->campos[2].dato;
                 crear_proceso(path_programa, prioridad);
                 free(path_programa);
                 break;
-            // Aquí se agregarán más casos: SYSCALL_EXIT, SYSCALL_SLEEP, etc.
+            }
             default:
                 log_warning(logger, "Código de operación desconocido de CPU %d: %d", cpu->identificador, codigo_operacion);
                 break;
@@ -62,3 +69,54 @@ void crear_proceso(char* path_programa, int prioridad) {
     sem_post(&sem_new);
 }
 
+void recibir_pcb(int pid, int motivo, t_cpu* cpu){
+    t_pcb* pcb = NULL;
+
+    pthread_mutex_lock(&mutex_exec);
+
+    for (int i = 0; i < list_size(estados->lista_exec); i++) {
+        t_pcb* candidato = list_get(estados->lista_exec, i);
+        if (candidato->pid == pid) {
+            pcb = list_remove(estados->lista_exec, i);
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_exec);
+
+    if (pcb == NULL) {
+        log_error(logger, "recibir_pcb: PID %d no estaba en EXEC", pid);
+        return;
+    }
+
+    switch (motivo)
+    {
+    case MOTIVO_EXIT:
+        log_info(logger, "## %d - Finaliza el proceso por EXIT", pcb->pid);
+        free(pcb->path_programa);
+        free(pcb);
+        break;
+    case MOTIVO_SYSCALL:
+        log_info(logger, "## %d - Proceso desalojado por syscall", pcb->pid);
+        break;
+    case MOTIVO_INTERRUPCION:
+        pthread_mutex_lock(&mutex_ready);
+        list_add(estados->lista_ready, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+        log_info(logger, "## %d - Pasa del estado EXEC al estado READY", pcb->pid);
+        sem_post(&sem_ready);
+        break;
+    case MOTIVO_SEG_FAULT:
+        log_info(logger, "## %d - Finaliza el proceso por SEG_FAULT", pcb->pid);
+        free(pcb->path_programa);
+        free(pcb);
+        break;
+    default:
+        log_error(logger, "recibir_pcb: motivo desconocido (%d) para PID %d", motivo, pcb->pid);
+        break;
+    }
+
+    cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
+    cpu->ocupado = false;
+    sem_post(&sem_cpus_libres);
+}

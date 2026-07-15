@@ -72,9 +72,9 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         return nueva_cpu;
     }
     if (tipo == NUEVA_KERNEL_SCHEDULER) {
-        t_kernel_scheduler* nuevo_kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
-        nuevo_kernel_scheduler->socket = socket;
-        return nuevo_kernel_scheduler;
+        kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
+        kernel_scheduler->socket = socket;
+        return kernel_scheduler;
     }
     if (tipo == NUEVA_MEMORY_STICK) {
         t_memory_stick* nueva_memory_stick = malloc(sizeof(t_memory_stick));
@@ -84,6 +84,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
     if (tipo == NUEVA_SWAP) {
         t_swap* nuevo_swap = malloc(sizeof(t_swap));
         nuevo_swap->socket = socket;
+        swap = nuevo_swap;
         return nuevo_swap;
     }
     return NULL;
@@ -112,6 +113,7 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
     }
     if (tipo == NUEVA_MEMORY_STICK) {
         t_memory_stick* memory_stick = (t_memory_stick*) estructura_conexion;
+        list_add(lista_sticks, memory_stick);
         pthread_t hilo_memory_stick;
         if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_memory_stick, memory_stick) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);

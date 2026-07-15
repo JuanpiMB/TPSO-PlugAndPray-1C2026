@@ -69,17 +69,21 @@ void generar_hilo_memory_stick(void* estructura_conexion) {
     pthread_detach(hilo_memory_stick);
 }
 
-void enviar_pcb(){
+void enviar_pcb(int pid, int motivo){
     int codigo_operacion = ENVIO_PCB;
     t_list* datos = list_create();
     t_list* tipos = list_create();
+    TipoDato tipo_int = INT;
+
     list_add(datos, &codigo_operacion);
-    TipoDato tipo_codigo = INT;
-    list_add(tipos, &tipo_codigo);
-    int pid = pcb_en_ejecucion->pid;
+    list_add(tipos, &tipo_int);
+
     list_add(datos, &pid);
-    TipoDato tipo_pid = INT;
-    list_add(tipos, &tipo_pid);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos, &motivo);
+    list_add(tipos, &tipo_int);
+
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);

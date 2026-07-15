@@ -2,8 +2,17 @@
 
 t_log*logger = NULL;
 void* memoria_principal;
-t_list* lista_particiones;
 t_list* lista_contextos;
+t_list* lista_sticks;
+t_kernel_scheduler* kernel_scheduler;
+t_swap* swap;
+t_list* lista_segmentos_libres;
+t_list* lista_tablas_segmentos;
+t_list* lista_pedidos_lectura_io;
+t_list* lista_pedidos_lectura_swap;
+int id_lectura_global = 0;
+int tam_bloque;
+void* bitmap_bloques;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -28,23 +37,44 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
     log_info(logger, "Kernel memory iniciado correctamente");
     iniciar_servidor_kernel_memory();
     crear_hilo_escucha();
+    //pruebas();
     return;
-}
-
-void inicializar_memoria_principal(int tamanio) {
-    memoria_principal = malloc(tamanio);
-    
-    lista_particiones = list_create();
-
-    t_bloque_memoria* particion_inicial = malloc(sizeof(t_bloque_memoria));
-    particion_inicial->inicio = 0;
-    particion_inicial->tamanio = tamanio;
-    particion_inicial->libre = true;
-
-    list_add(lista_particiones, particion_inicial);
-    printf("Memoria principal inicializada con %u bytes.\n", tamanio);
 }
 
 void inicializar_listas() {
     lista_contextos = list_create();
+    lista_sticks = list_create();
+    lista_segmentos_libres = list_create();
+    lista_tablas_segmentos = list_create();
+    lista_pedidos_lectura_io = list_create();
+    lista_pedidos_lectura_swap = list_create();
 }
+/*
+void pruebas(){
+    t_memory_stick* stick1 = malloc(sizeof(t_memory_stick));
+    stick1->tam = 500;
+    list_add(lista_sticks, stick1);
+    t_memory_stick* stick2 = malloc(sizeof(t_memory_stick));
+    stick2->tam = 500;
+    list_add(lista_sticks, stick2);
+    crear_tabla_segmentos(1);
+    crear_tabla_segmentos(2);
+    crear_tabla_segmentos(3);
+    t_tabla_segmentos* tabla1 = obtener_tabla_segmentos(3);
+    if (tabla1 != NULL){
+        log_info(logger, "Tabla de segmentos del PID 2 encontrada correctamente");
+    } else {
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID 2");
+    }
+    crear_segmento(3, 100, 1);
+    crear_segmento(2, 300, 1);
+    crear_segmento(3, 600, 2);
+    t_tabla_segmentos* tabla2 = obtener_tabla_segmentos(2);
+    if (tabla2 != NULL && list_size(tabla1->segmentos) == 2){
+        log_info(logger, "Segmentos del PID 3 creados correctamente");
+    } else {
+        log_error(logger, "Error al crear los segmentos del PID 3");
+    }
+    
+}
+*/

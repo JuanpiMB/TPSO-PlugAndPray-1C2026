@@ -4,17 +4,63 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
     while (1) {
         Paquete* paquete = recibir_datos(memory_stick->socket, logger);
         if (paquete == NULL) {
-            log_error(logger, "Error al recibir datos de la memory stick en socket %d", memory_stick->socket);
-            close(memory_stick->socket);
-            free(memory_stick);
+            protocolo_desconexion_memory_stick(memory_stick);
             return NULL;
         }
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
+            case ENVIO_TAM:
+                int tam = *(int*)paquete->campos[1].dato;
+                memory_stick->tam = tam;
+                agregar_segmento_libre(tam);
+                enviar_tam_a_scheduler(tam);
+                log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
+                break;
+            case LEER_DE_MEMORIA_IO:
+                char* datos = (char*)paquete->campos[1].dato;
+                int id_pedido = *(int*)paquete->campos[2].dato;
+                agregar_datos_a_pedido_lectura(id_pedido, datos, LEER_DE_MEMORIA_IO);
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido);
+                break;
+            case LEER_DE_MEMORIA_SWAP:
+                char* datos_swap = (char*)paquete->campos[1].dato;
+                int id_pedido_swap = *(int*)paquete->campos[2].dato;
+                agregar_datos_a_pedido_lectura(id_pedido_swap, datos_swap, LEER_DE_MEMORIA_SWAP);
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_swap);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
                 break;
         }
     }
+}
+
+void enviar_tam_a_scheduler(int tam) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = AMPLIACION_TAM;
+    TipoDato tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_codigo_operacion);
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
+    log_info(logger, "Desconexión de la memory stick en socket %d", memory_stick->socket);
+    close(memory_stick->socket);
+    free(memory_stick);
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = DESCONEXION_MEMORY_STICK;
+    TipoDato tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

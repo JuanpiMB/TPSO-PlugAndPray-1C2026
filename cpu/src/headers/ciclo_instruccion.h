@@ -3,6 +3,9 @@
 
 #include "estructuras.h"
 #include "conexion.h"
+#include <headers/mmu.h>
+#include <headers/registros.h>
+
 
 /**
  * @brief Ejecuta el ciclo de instrucciones del CPU
@@ -65,8 +68,8 @@ void trim_instruccion(char** instruccion);
 
 void pedir_instruccion();
 
-void enviar_syscall_INIT_PROC(t_list* instruccion_decodificada);
+void actualizar_contexto();
 
-void enviar_syscall_EXIT();
+void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada);
 
 #endif // CICLO_INSTRUCCION_H_

@@ -21,7 +21,6 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
             case PEDIR_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
-                
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
@@ -35,13 +34,13 @@ void guardar_contexto(Paquete* paquete) {
         return;
     }
     if (paquete->num_campos < 13) {
-        log_error(logger, "Paquete de contexto incompleto");
+        log_error(logger, "guardar_contexto: Paquete de contexto incompleto");
         return;
     }
 
     int pid = *(int*)paquete->campos[1].dato;
     pcb_en_ejecucion->pid = pid;
-    pcb_en_ejecucion->registros.pc = *(int*)paquete->campos[2].dato;
+    pcb_en_ejecucion->registros.pc = *(uint32_t*)paquete->campos[2].dato;
     pcb_en_ejecucion->registros.ax = *(uint8_t*)paquete->campos[3].dato;
     pcb_en_ejecucion->registros.bx = *(uint8_t*)paquete->campos[4].dato;
     pcb_en_ejecucion->registros.cx = *(uint8_t*)paquete->campos[5].dato;

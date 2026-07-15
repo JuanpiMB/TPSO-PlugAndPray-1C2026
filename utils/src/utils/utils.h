@@ -48,7 +48,14 @@ typedef enum {
     INT,
     UINT32,
     CHAR_PTR,
+    UINT8,
+    RAW_BUFFER,
 } TipoDato;
+
+typedef struct {
+    size_t tam;
+    void* buffer;
+} t_raw_buffer;
 
 /**
  * @struct CampoDato
@@ -98,13 +105,37 @@ typedef enum {
 
 typedef enum {
     CREAR_PROCESO,
+    PONER_SWAP,
     SACAR_SWAP,
+    AMPLIACION_TAM,
+    DESCONEXION_MEMORY_STICK,
+    PEDIDO_LECTURA_IO,
+    PEDIDO_ESCRITURA_IO,
+    COMPACTACION,
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    ELIMINAR_PROCESO,
 } ComKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
+    ACTUALIZAR_CONTEXTO,
 } ComCpuMemory;
+
+typedef enum {
+    ENVIO_TAM,
+    ESCRIBIR_EN_MEMORIA,
+    LEER_DE_MEMORIA_IO,
+    LEER_DE_MEMORIA_SWAP,
+    LEER_DE_MEMORIA_CPU,
+} ComStickMemoryCPU;
+
+typedef enum {
+    PEDIDO_LECTURA_SWAP,
+    PEDIDO_ESCRITURA_SWAP,
+    ENVIO_TAM_SWAP,
+} ComMemorySwap;
 
 typedef struct {
     uint32_t pc;
@@ -117,8 +148,13 @@ typedef struct {
 
 } t_registros;
 
+typedef struct {
+    int numero_segmento;
+    int desplazamiento;
+} t_direccion_logica;
+
 typedef enum {
-    SYSCALL_MUTEX_CREATE,
+    SYSCALL_MUTEX_CREATE = 100,
     SYSCALL_MUTEX_LOCK,
     SYSCALL_MUTEX_UNLOCK,
     SYSCALL_MEM_ALLOC,
@@ -128,7 +164,20 @@ typedef enum {
     SYSCALL_STDIN,
     SYSCALL_INIT_PROC,
     SYSCALL_EXIT,
-} CodigoSyscall;
+} CodigoSyscall;                    //offset para no confundir con otros enums
+
+typedef enum {
+    MOTIVO_EXIT = 200,
+    MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
+    MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
+    MOTIVO_SEG_FAULT,      // para la MMU
+} MotivoDesalojo;          //offset para no confundir con otros enums
+
+typedef enum {
+    INTRP_QUANTUM = 300,
+    INTRP_PRIORIDAD,
+    INTRP_FINALIZACION,
+} MotivoInterrupcion;          //offset para no confundir con otros enums
 
 // Funciones de conexión
 
@@ -177,7 +226,7 @@ int esperar_cliente(int socket_servidor, t_log* logger);
  * @param tamano_buffer Puntero donde se almacenará el tamaño del buffer resultante.
  * @return Buffer de bytes con el paquete serializado.
  */
-uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer);
+uint8_t* serializar_paquete(const Paquete* paquete, size_t* tamano_buffer, t_log* logger);
 
 /**
  * @brief Deserializa un buffer de bytes en un paquete.

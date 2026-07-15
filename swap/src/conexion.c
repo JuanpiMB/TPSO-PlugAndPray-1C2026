@@ -23,3 +23,19 @@ void generar_hilo_kernel_memory(void* estructura_conexion) {
     }
     pthread_detach(hilo_kernel_memory);
 }
+
+void enviar_datos_swap(int socket) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ENVIO_TAM_SWAP;
+    int tamano_swap = configuracion->swap_file_size;
+    int tam_bloque = configuracion->block_size;
+    int tipo_int = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano_swap);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tam_bloque);
+    list_add(tipos, &tipo_int);
+    enviar_paquete(socket, logger, datos, tipos);
+}

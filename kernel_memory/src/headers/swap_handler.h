@@ -2,6 +2,7 @@
 #define HEADERS_SWAP_HANDLER_H
 
 #include <headers/estructuras.h>
+#include <headers/memoria.h>
 
 void* manejar_swap(t_swap* swap);
 

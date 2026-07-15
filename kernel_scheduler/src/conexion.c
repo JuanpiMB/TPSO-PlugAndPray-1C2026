@@ -1,5 +1,4 @@
 #include <headers/conexion.h>
-#include <utils/utils.h> // se puede borrar
 int server_socket = -1;
 
 void iniciar_servidor_kernel_scheduler() {
