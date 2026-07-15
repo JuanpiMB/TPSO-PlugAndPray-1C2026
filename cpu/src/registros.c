@@ -33,6 +33,13 @@ void escribir_registro (t_registros* reg, char* nombre, uint32_t valor){
     else log_error(logger, "Registro no válido en escritura: %s", nombre);
 }
 
+uint32_t tamano_registro(char* nombre) {
+    if (string_equals_ignore_case(nombre, "AX") || string_equals_ignore_case(nombre, "BX") ||
+        string_equals_ignore_case(nombre, "CX") || string_equals_ignore_case(nombre, "DX"))
+        return 1;      // los uint8_t
+    return 4;          // PC, EAX..EDX, SI, DI — los uint32_t
+}
+
 //para pruebas unitarias
 
 void log_registros(t_registros* reg) {
