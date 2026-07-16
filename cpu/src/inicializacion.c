@@ -63,8 +63,10 @@ void inicializar_cpu(int argc, char* argv[]) {
     generar_hilo_kernel_memory((void*)kernel_memory);
     t_kernel_scheduler* kernel_scheduler = conectarse_a_kernel_scheduler();
     generar_hilo_kernel_scheduler((void*)kernel_scheduler);
-    t_memory_stick* memory_stick = conectarse_a_memory_stick();
-    generar_hilo_memory_stick((void*)memory_stick);
+    for (int i = 0; i < cantidad_memory_sticks; i++){
+        t_memory_stick* memory_stick[i] = conectarse_a_memory_stick();
+        generar_hilo_memory_stick((void*)memory_stick[i]);
+    }
     return;
 }
 

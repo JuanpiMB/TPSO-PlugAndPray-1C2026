@@ -12,5 +12,11 @@ t_cpu* obtener_cpu_por_id(int id);
 void enviar_interrupcion(int identificador_cpu, int motivo);
 t_cpu* obtener_cpu_libre();
 
+void iniciar_timer_sleep(int pid, int tiempo_ms);
+void cancelar_timer_sleep(int pid);
+void despertar_proceso(int pid);
+void encolar_en_ready(t_pcb* pcb);
+t_pcb* buscar_pcb_activo(int pid);
+void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva);
 
 #endif /* HEADERS_PLANIFICADOR_CORTO_PLAZO_H_ */

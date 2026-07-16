@@ -77,12 +77,115 @@ void cancelar_timer_quantum(t_cpu* cpu) {
 int cantidad_colas(t_list*);
 
 
+// ======== TIMER DE SLEEP (mismo patrón que el de quantum) ========
+
+typedef struct {
+    int pid;
+    int tiempo_ms;
+    pthread_t timer_thread;
+    bool activo;
+} t_sleep_timer;
+
+static t_list* timers_sleep_activos = NULL;
+static pthread_mutex_t mutex_timers_sleep = PTHREAD_MUTEX_INITIALIZER;
+
+
+static void sleep_expirado(int pid) {
+    log_info(logger, "## %d - Fin de SLEEP, pasa a READY", pid);
+    despertar_proceso(pid);
+}
+
+static void* timer_sleep_thread(void* arg) {
+    t_sleep_timer* timer = (t_sleep_timer*)arg;
+    usleep(timer->tiempo_ms * 1000);
+
+    pthread_mutex_lock(&mutex_timers_sleep);
+    if (timer->activo) {
+        timer->activo = false;
+        sleep_expirado(timer->pid);
+    }
+    list_remove_element(timers_sleep_activos, timer);
+    pthread_mutex_unlock(&mutex_timers_sleep);
+
+    free(timer);
+    return NULL;
+}
+
+// Se llama al recibir SYSCALL_SLEEP
+void iniciar_timer_sleep(int pid, int tiempo_ms) {
+    t_sleep_timer* timer = malloc(sizeof(t_sleep_timer));
+    timer->pid = pid;
+    timer->tiempo_ms = tiempo_ms;
+    timer->activo = true;
+
+    pthread_mutex_lock(&mutex_timers_sleep);
+    if (timers_sleep_activos == NULL) timers_sleep_activos = list_create();
+    list_add(timers_sleep_activos, timer);
+    pthread_mutex_unlock(&mutex_timers_sleep);
+
+    pthread_create(&timer->timer_thread, NULL, timer_sleep_thread, timer);
+    pthread_detach(timer->timer_thread);
+}
+
+// Para terminar un proceso mientras está dormido
+void cancelar_timer_sleep(int pid) {
+    pthread_mutex_lock(&mutex_timers_sleep);
+    if (timers_sleep_activos) {
+        for (int i = 0; i < list_size(timers_sleep_activos); i++) {
+            t_sleep_timer* timer = list_get(timers_sleep_activos, i);
+            if (timer->pid == pid && timer->activo) {
+                timer->activo = false;
+                break;
+            }
+        }
+    }
+    pthread_mutex_unlock(&mutex_timers_sleep);
+}
+
+//mueve el PCB de BLOCKED a READY
+void despertar_proceso(int pid) {
+    t_pcb* pcb = NULL;
+    pthread_mutex_lock(&mutex_block);
+    for (int i = 0; i < list_size(estados->lista_block); i++) {
+        t_pcb* candidato = list_get(estados->lista_block, i);
+        if (candidato->pid == pid) {
+            pcb = list_remove(estados->lista_block, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_block);
+
+    if (pcb == NULL) {
+        log_error(logger, "despertar_proceso: PID %d no encontrado en BLOCKED", pid);
+        return;
+    }
+
+    encolar_en_ready(pcb);
+}
+
+
+static int algoritmo_actual;
+static t_cola_prioridades** colas_multinivel = NULL;
+static int cantidad_niveles = 0;
+static pthread_mutex_t mutex_colas_multinivel = PTHREAD_MUTEX_INITIALIZER;
 
 
 void* hilo_planificador_corto_plazo(void* args){
-    int algoritmo = identificar_algoritmo_planificacion(configuracion->planification_algorithm);
+    algoritmo_actual = identificar_algoritmo_planificacion(configuracion->planification_algorithm);
 
-    switch (algoritmo)
+    if (algoritmo_actual == MULTINIVEL) {
+        cantidad_niveles = cantidad_colas(configuracion->queues_algorithms);
+        colas_multinivel = malloc(sizeof(t_list*) * cantidad_niveles);
+        for (int i = 0; i < cantidad_niveles; i++) {
+            colas_multinivel[i]->cola = queue_create();
+            char* algo = (char*) list_get(configuracion->queues_algorithms, i);
+            strncpy(colas_multinivel[i]->algoritmos, algo, sizeof(colas_multinivel[i]->algoritmos) - 1);
+            colas_multinivel[i]->algoritmos[sizeof(colas_multinivel[i]->algoritmos) - 1] = '\0';
+            colas_multinivel[i]->quantum = configuracion->rr_quantum;
+        }
+    }
+
+    switch (algoritmo_actual)
     {
         case FIFO:
             while (1) {
@@ -195,17 +298,17 @@ void* hilo_planificador_corto_plazo(void* args){
                 sem_wait(&sem_cpus_libres);
 
                 // 3. Recorre hasta la CANTIDAD_COLAS leída del config
-                pthread_mutex_lock(&mutex_ready);
+                pthread_mutex_lock(&mutex_colas_multinivel);
                 t_pcb* proceso = NULL;
                 int nivel_cola = -1;
-                for (int i = 0; i < cantidad_colas(configuracion->queues_algorithms); i++) {
-                    if (!list_is_empty(estados->lista_ready)) {
-                        proceso = list_remove(estados->lista_ready, i);
+                for (int i = 0; i < cantidad_niveles; i++) {
+                    if (!queue_is_empty(colas_multinivel[i]->cola)) {
+                        proceso = queue_pop(colas_multinivel[i]->cola, 0);
                         nivel_cola = i;
                         break;
                     }
                 }
-                pthread_mutex_unlock(&mutex_ready);
+                pthread_mutex_unlock(&mutex_colas_multinivel);
                 
                 if (proceso == NULL) {
                     log_error(logger, "ERROR: Se esperaba un proceso en READY, pero estaba vacío");
@@ -222,9 +325,9 @@ void* hilo_planificador_corto_plazo(void* args){
                     log_error(logger, "ERROR: No hay CPU libre. Devolviendo proceso a Ready.");
 
                     // IMPORTANTE: Devolver el proceso a su cola original, no a cualquier lado
-                    pthread_mutex_lock(&mutex_ready);
-                    list_add_in_index(&estados->lista_ready[nivel_cola], 0, proceso);
-                    pthread_mutex_unlock(&mutex_ready);
+                    pthread_mutex_lock(&mutex_colas_multinivel);
+                    list_add_in_index(colas_multinivel[nivel_cola]->cola->elements, 0, proceso);
+                    pthread_mutex_unlock(&mutex_colas_multinivel);
 
                     sem_post(&sem_ready);
                     sem_post(&sem_cpus_libres);
@@ -327,6 +430,89 @@ t_cpu* obtener_cpu_libre(){
 }
 
 int cantidad_colas (t_list* algoritmos_colas){
-    
     return list_size(algoritmos_colas);
+}
+
+void encolar_en_ready(t_pcb* pcb) {
+    if (algoritmo_actual == MULTINIVEL) {
+        if (pcb->prioridad_efectiva < 0 || pcb->prioridad_efectiva >= cantidad_niveles) {
+            log_error(logger, "## %d - prioridad_efectiva (%d) fuera de rango, hay %d colas configuradas",
+                      pcb->pid, pcb->prioridad_efectiva, cantidad_niveles);
+            // Ajuste defensivo para no crashear; revisar la config si esto aparece en los logs
+            pcb->prioridad_efectiva = cantidad_niveles - 1;
+        }
+        pthread_mutex_lock(&mutex_colas_multinivel);
+        queue_push(colas_multinivel[pcb->prioridad_efectiva]->cola, pcb);
+        pthread_mutex_unlock(&mutex_colas_multinivel);
+    } else {
+        pthread_mutex_lock(&mutex_ready);
+        list_add(estados->lista_ready, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+    }
+    log_info(logger, "## %d - Pasa a READY", pcb->pid);
+    sem_post(&sem_ready);
+}
+
+// Busca (sin remover) un pcb por pid en EXEC o en la(s) cola(s) de Ready.
+// Devuelve NULL si no está en ninguna (ej: bloqueado esperando otro mutex, en SLEEP, o ya no existe)
+t_pcb* buscar_pcb_activo(int pid) {
+    pthread_mutex_lock(&mutex_exec);
+    for (int i = 0; i < list_size(estados->lista_exec); i++) {
+        t_pcb* candidato = list_get(estados->lista_exec, i);
+        if (candidato->pid == pid) {
+            pthread_mutex_unlock(&mutex_exec);
+            return candidato;
+        }
+    }
+    pthread_mutex_unlock(&mutex_exec);
+
+    if (algoritmo_actual == MULTINIVEL) {
+        pthread_mutex_lock(&mutex_colas_multinivel);
+        for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+            t_list* elementos = colas_multinivel[nivel]->cola->elements;
+            for (int i = 0; i < list_size(elementos); i++) {
+                t_pcb* candidato = list_get(elementos, i);
+                if (candidato->pid == pid) {
+                    pthread_mutex_unlock(&mutex_colas_multinivel);
+                    return candidato;
+                }
+            }
+        }
+        pthread_mutex_unlock(&mutex_colas_multinivel);
+    } else {
+        pthread_mutex_lock(&mutex_ready);
+        for (int i = 0; i < list_size(estados->lista_ready); i++) {
+            t_pcb* candidato = list_get(estados->lista_ready, i);
+            if (candidato->pid == pid) {
+                pthread_mutex_unlock(&mutex_ready);
+                return candidato;
+            }
+        }
+        pthread_mutex_unlock(&mutex_ready);
+    }
+    return NULL;
+}
+
+// Cambia la prioridad efectiva de un pcb y, si está físicamente sentado en una cola
+// de Multinivel, lo reubica a la cola correspondiente. Si está en EXEC, solo actualiza el campo.
+void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva) {
+    if (pcb->prioridad_efectiva == nueva_prioridad_efectiva) return;
+
+    if (algoritmo_actual == MULTINIVEL) {
+        int nivel_anterior = pcb->prioridad_efectiva;
+        t_list* elementos = colas_multinivel[nivel_anterior]->cola->elements;
+
+        pthread_mutex_lock(&mutex_colas_multinivel);
+        for (int i = 0; i < list_size(colas_multinivel[nivel_anterior]); i++) {
+            if (list_get(colas_multinivel[nivel_anterior], i) == pcb) {
+                list_remove(colas_multinivel[nivel_anterior], i);
+                queue_push(colas_multinivel[nueva_prioridad_efectiva]->cola, pcb);
+                break;
+            }
+        }
+        // Si no lo encontró en ninguna cola (estaba en EXEC), no hay nada físico que mover
+        pthread_mutex_unlock(&mutex_colas_multinivel);
+    }
+
+    pcb->prioridad_efectiva = nueva_prioridad_efectiva;
 }

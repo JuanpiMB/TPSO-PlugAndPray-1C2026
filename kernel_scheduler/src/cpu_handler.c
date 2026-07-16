@@ -23,18 +23,159 @@ void* manejar_cpu(t_cpu* cpu) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion) {
             case ENVIO_PCB:{
-                log_info(logger, "ENVIO_PCB recibido de CPU %d", cpu->identificador);
                 int pid = *(int*)paquete->campos[1].dato;
                 int motivo = *(int*)paquete->campos[2].dato;
+                
+                log_info(logger, "ENVIO_PCB recibido de CPU %d", cpu->identificador);
                 recibir_pcb(pid, motivo, cpu);
                 break;
             }
-            case CPU_CREAR_PROCESO:{   // Ejemplo: INIT_PROC desde CPU
-                log_info(logger, "CPU_CREAR_PROCESO recibido de CPU %d", cpu->identificador);
-                char* path_programa = strdup((char*)paquete->campos[1].dato);
-                int prioridad = *(int*)paquete->campos[2].dato;
+            case SYSCALL_INIT_PROC: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* path_programa = strdup((char*)paquete->campos[2].dato);
+                int prioridad = atoi((char*)paquete->campos[3].dato);
+                
+                log_info(logger, "SYSCALL_INIT_PROC recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 crear_proceso(path_programa, prioridad);
                 free(path_programa);
+                break;
+            }
+            case SYSCALL_EXIT: {
+                int pid = *(int*)paquete->campos[1].dato;
+                log_info(logger, "SYSCALL_EXIT recibido de CPU %d - PID: %d", cpu->identificador, pid);
+                
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_EXIT: PID %d no encontrado en EXEC", pid);
+                } else {
+                    mutex_liberar_todos(pid);
+                    enviar_eliminar_proceso(pcb->pid);
+                    free(pcb->path_programa);
+                    free(pcb);
+                }
+                void liberar_cpu(cpu);
+                break;
+            }
+            case SYSCALL_MUTEX_CREATE: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* nombre_mutex = strdup((char*)paquete->campos[2].dato);
+                log_info(logger, "SYSCALL_MUTEX_CREATE recibido de CPU %d - PID: %d, Mutex: %s", cpu->identificador, pid, nombre_mutex);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_MUTEX_CREATE: PID %d no encontrado en EXEC", pid);
+                    free(nombre_mutex);
+                    break;
+                }
+
+                mutex_crear(nombre_mutex, pid);
+                free(nombre_mutex); // mutex_crear ya se guardó su propia copia
+
+                pthread_mutex_lock(&mutex_exec);
+                list_add(estados->lista_exec, pcb);
+                pthread_mutex_unlock(&mutex_exec);
+                enviar_pcb(pcb, cpu->socket, logger);
+                break;
+            }
+            case SYSCALL_MUTEX_LOCK: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* nombre_mutex = strdup((char*)paquete->campos[2].dato);
+                log_info(logger, "SYSCALL_MUTEX_LOCK recibido de CPU %d - PID: %d, Mutex: %s", cpu->identificador, pid, nombre_mutex);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                liberar_cpu(cpu);
+
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_MUTEX_LOCK: PID %d no encontrado en EXEC", pid);
+                    free(nombre_mutex);
+                    break;
+                }
+
+                t_resultado_lock resultado = mutex_tomar(nombre_mutex, pcb);
+                free(nombre_mutex);
+
+                if (resultado != MUTEX_ENCOLADO) {
+                    encolar_en_ready(pcb); // tomado o inexistente: sigue su curso
+                }
+                // si quedó ENCOLADO, mutex_tomar ya lo guardó en la cola internamente
+
+                break;
+            }
+            case SYSCALL_MUTEX_UNLOCK: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* nombre_mutex = strdup((char*)paquete->campos[2].dato);
+                log_info(logger, "SYSCALL_MUTEX_UNLOCK recibido de CPU %d - PID: %d, Mutex: %s", cpu->identificador, pid, nombre_mutex);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_MUTEX_UNLOCK: PID %d no encontrado en EXEC", pid);
+                    free(nombre_mutex);
+                    break;
+                }
+
+                bool ok;
+                t_pcb* siguiente = mutex_liberar(nombre_mutex, pid, &ok);
+                free(nombre_mutex);
+
+                if (siguiente != NULL) {
+                    encolar_en_ready(siguiente);
+                }
+
+                pthread_mutex_lock(&mutex_exec);
+                list_add(estados->lista_exec, pcb);
+                pthread_mutex_unlock(&mutex_exec);
+                enviar_pcb(pcb, cpu->socket, logger);
+                break;
+            }
+            case SYSCALL_MEM_ALLOC: {
+                int pid = *(int*)paquete->campos[1].dato;
+                int id_segmento = atoi((char*)paquete->campos[2].dato);
+                int tamano = atoi((char*)paquete->campos[3].dato);
+                log_info(logger, "SYSCALL_MEM_ALLOC recibido de CPU %d - PID: %d", cpu->identificador, pid);
+                break;
+            }
+            case SYSCALL_MEM_FREE: {
+                int pid = *(int*)paquete->campos[1].dato;
+                int id_segmento = atoi((char*)paquete->campos[2].dato);
+                log_info(logger, "SYSCALL_MEM_FREE recibido de CPU %d - PID: %d", cpu->identificador, pid);
+                break;
+            }
+            case SYSCALL_SLEEP: {
+                int pid = *(int*)paquete->campos[1].dato;
+                int tiempo = atoi((char*)paquete->campos[2].dato);
+                log_info(logger, "SYSCALL_SLEEP recibido de CPU %d - PID: %d, Tiempo: %d", cpu->identificador, pid, tiempo);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_SLEEP: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+
+                void liberar_cpu(cpu);
+
+                pthread_mutex_lock(&mutex_block);
+                list_add(estados->lista_block, pcb);
+                pthread_mutex_unlock(&mutex_block);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+
+                iniciar_timer_sleep(pcb->pid, tiempo);
+
+                break;
+            }
+            case SYSCALL_STDOUT: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* direccion_logica = strdup((char*)paquete->campos[2].dato);
+                int tamano = atoi((char*)paquete->campos[3].dato);
+                log_info(logger, "SYSCALL_STDOUT recibido de CPU %d - PID: %d", cpu->identificador, pid);
+                free(direccion_logica);
+                break;
+            }
+            case SYSCALL_STDIN: {
+                int pid = *(int*)paquete->campos[1].dato;
+                char* direccion_logica = strdup((char*)paquete->campos[2].dato);
+                int tamano = atoi((char*)paquete->campos[3].dato);
+                log_info(logger, "SYSCALL_STDIN recibido de CPU %d - PID: %d", cpu->identificador, pid);
+                free(direccion_logica);
                 break;
             }
             default:
@@ -53,8 +194,11 @@ void* manejar_cpu(t_cpu* cpu) {
  */
 void crear_proceso(char* path_programa, int prioridad) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
+    pthread_mutex_lock(&mutex_pid);
     pcb->pid = proximo_pid++;
+    pthread_mutex_unlock(&mutex_pid);
     pcb->prioridad = prioridad;
+    pcb->prioridad_efectiva = prioridad;
     pcb->path_programa = strdup(path_programa);
 
     pthread_mutex_lock(&mutex_new);
@@ -66,41 +210,15 @@ void crear_proceso(char* path_programa, int prioridad) {
 }
 
 void recibir_pcb(int pid, int motivo, t_cpu* cpu){
-    t_pcb* pcb = NULL;
+    t_pcb* pcb = buscar_y_remover_de_exec(pid);
 
-    pthread_mutex_lock(&mutex_exec);
-
-    for (int i = 0; i < list_size(estados->lista_exec); i++) {
-        t_pcb* candidato = list_get(estados->lista_exec, i);
-        if (candidato->pid == pid) {
-            pcb = list_remove(estados->lista_exec, i);
-            break;
-        }
-    }
-
-    pthread_mutex_unlock(&mutex_exec);
-
-    if (pcb == NULL) {
-        log_error(logger, "recibir_pcb: PID %d no estaba en EXEC", pid);
-        return;
-    }
+    if (pcb == NULL) return;
 
     switch (motivo)
     {
-    case MOTIVO_EXIT:
-        log_info(logger, "## %d - Finaliza el proceso por EXIT", pcb->pid);
-        free(pcb->path_programa);
-        free(pcb);
-        break;
-    case MOTIVO_SYSCALL:
-        log_info(logger, "## %d - Proceso desalojado por syscall", pcb->pid);
-        break;
     case MOTIVO_INTERRUPCION:
-        pthread_mutex_lock(&mutex_ready);
-        list_add(estados->lista_ready, pcb);
-        pthread_mutex_unlock(&mutex_ready);
         log_info(logger, "## %d - Pasa del estado EXEC al estado READY", pcb->pid);
-        sem_post(&sem_ready);
+        encolar_en_ready(pcb);
         break;
     case MOTIVO_SEG_FAULT:
         log_info(logger, "## %d - Finaliza el proceso por SEG_FAULT", pcb->pid);
@@ -113,6 +231,49 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
     }
 
     cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
+    cpu->ocupado = false;
+    sem_post(&sem_cpus_libres);
+}
+
+void enviar_eliminar_proceso(int pid){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+    int codigo_operacion = ELIMINAR_PROCESO;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+t_pcb* buscar_y_remover_de_exec(int pid) {
+    t_pcb* pcb = NULL;
+
+    pthread_mutex_lock(&mutex_exec);
+    for (int i = 0; i < list_size(estados->lista_exec); i++) {
+        t_pcb* candidato = list_get(estados->lista_exec, i);
+        if (candidato->pid == pid) {
+            pcb = list_remove(estados->lista_exec, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_exec);
+
+    if (pcb == NULL) {
+        log_error(logger, "buscar_y_remover_de_exec: PID %d no estaba en EXEC", pid);
+        return NULL;
+    }
+
+    return pcb;
+}
+
+void liberar_cpu(t_cpu* cpu) {
+    cancelar_timer_quantum(cpu);
     cpu->ocupado = false;
     sem_post(&sem_cpus_libres);
 }

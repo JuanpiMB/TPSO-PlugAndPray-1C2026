@@ -64,14 +64,22 @@ typedef enum{
 typedef struct {
     int pid;
     int prioridad;
+    int prioridad_efectiva;  //la que se usa para decidir la cola; se puede heredar temporalmente
     char* path_programa;
 } t_pcb;
 
 typedef struct{
     t_queue* cola;
-    char algoritmos[4];
+    char algoritmos[5];
     uint32_t quantum; //colas (algoritmos())
 } t_cola_prioridades;
+
+typedef struct {
+    char* nombre;
+    int pid_creador;          // solo informativo/logging, ya no restringe acceso
+    int pid_propietario;      // -1 = libre
+    t_list* cola_bloqueados;  // t_pcb* en orden FIFO de solicitud
+} t_mutex;
 
 extern t_cola_prioridades** colas_multinivel;
 extern int cantidad_prioridades;
@@ -97,5 +105,6 @@ extern pthread_mutex_t mutex_new; // Mutex para proteger el acceso a la lista de
 extern pthread_mutex_t mutex_block; // Mutex para proteger el acceso a la lista de BLOCK
 extern pthread_mutex_t mutex_suspended_ready; // Mutex para proteger el acceso a la lista de SUSPENDED
 extern pthread_mutex_t mutex_suspended_block; // Mutex para proteger el acceso a la lista de SUSPENDED_BLOCK
+extern pthread_mutex_t mutex_pid; //mutex para indicar que se va a escribir el pid
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

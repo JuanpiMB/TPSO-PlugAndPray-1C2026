@@ -369,7 +369,7 @@ void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada){
     list_add(tipos, &tipo_int);
 
     for(int i = 1; i < list_size(instruccion_decodificada); i++){
-        list_add(tipos, list_get(instruccion_decodificada, i));
+        list_add(datos, list_get(instruccion_decodificada, i));
         list_add(tipos, &tipo_str);
     }
 
