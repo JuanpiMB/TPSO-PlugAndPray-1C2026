@@ -21,6 +21,20 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
             case PEDIR_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
+            case DEVOLVER_TRADUCCION:{
+                int resultado_operacion = *(int*)paquete->campos[2].dato;
+                bool exito = (resultado_operacion != 0);
+
+                if(exito){
+                    int direccion_fisica = *(int*)paquete->campos[1].dato;
+                    dirfisica_resultado_compartido = (uint32_t)direccion_fisica;
+                    log_info(logger, "Traduccion recibida de Kernel Memory: dir_fisica=%u", dirfisica_resultado_compartido);
+                    
+                } else log_error(logger, "Error de traduccion recibido de Kernel Memory (SEG_FAULT)");
+                resultado_traduccion_memoria = exito;
+                sem_post(&traduccion_devuelta);
+                break;
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;

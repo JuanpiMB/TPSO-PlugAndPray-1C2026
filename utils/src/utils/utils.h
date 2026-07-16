@@ -121,6 +121,8 @@ typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
     ACTUALIZAR_CONTEXTO,
+    PEDIR_TRADUCCION,
+    DEVOLVER_TRADUCCION,
 } ComCpuMemory;
 
 typedef enum {
@@ -129,6 +131,8 @@ typedef enum {
     LEER_DE_MEMORIA_IO,
     LEER_DE_MEMORIA_SWAP,
     LEER_DE_MEMORIA_CPU,
+    CONFIRMACION_ESCRITURA,
+    CONFIRMACION_LECTURA_CPU,
 } ComStickMemoryCPU;
 
 typedef enum {

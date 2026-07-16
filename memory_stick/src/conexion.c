@@ -109,13 +109,15 @@ void generar_hilo_kernel_memory(void* estructura_conexion) {
     pthread_detach(hilo_kernel_memory);
 }
 
-void responder_escritura_correcta(int socket) {
-    int codigo_operacion = ESCRIBIR_EN_MEMORIA;
+void responder_escritura(int socket, int resultado) {
+    int codigo_operacion = CONFIRMACION_ESCRITURA;
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int tipo_codigo_operacion = INT;
+    int tipo_int = INT;
     list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &resultado);
+    list_add(tipos, &tipo_int);
     if (!enviar_paquete(socket, logger, datos, tipos)) {
         log_error(logger, "Error al enviar respuesta de escritura correcta a Kernel Memory en socket %d", socket);
     }

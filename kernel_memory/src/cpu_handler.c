@@ -46,6 +46,23 @@ void* manejar_cpu(t_cpu* cpu) {
                 recibir_contexto(paquete, contexto_envio);
                 log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid_envio, cpu->socket);
                 break;
+            case PEDIR_TRADUCCION:{
+                int pid = *(int*)paquete->campos[1].dato;
+                int id_segmento = *(int*)paquete->campos[2].dato;
+                int desplazamiento = *(int*)paquete->campos[3].dato;
+                int tamano = *(int*)paquete->campos[4].dato;
+                
+                t_segmento* segmento = obtener_segmento_de_tabla_proceso(pid, id_segmento);
+                if (segmento == NULL || desplazamiento + tamano > segmento->tam) {
+                   log_error(logger, "SEG_FAULT: pid %d, segmento %d, desplazamiento %d, tamano %d", pid, id_segmento, desplazamiento, tamano);
+                    responder_traduccion(cpu->socket, 0, 0);
+                    break;
+                }
+                
+                int direccion_fisica = segmento->inicio + desplazamiento;
+                responder_traduccion(cpu->socket, direccion_fisica, 1);
+                break;
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;
@@ -128,4 +145,26 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->registros.edx = *(uint32_t*)paquete->campos[10].dato;
     contexto->registros.si = *(uint32_t*)paquete->campos[11].dato;
     contexto->registros.di = *(uint32_t*)paquete->campos[12].dato;
+}
+
+void responder_traduccion(int socket, int dir_fisica, int resultado_operacion) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int tipo_int = INT;
+    int codigo_operacion = DEVOLVER_TRADUCCION;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos, &dir_fisica);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos, &resultado_operacion);
+    list_add(tipos, &tipo_int);
+
+    if (!enviar_paquete(socket, logger, datos, tipos)) {
+        log_error(logger, "Error al enviar la traduccion al CPU en socket %d", socket);
+    }
+    list_destroy(datos);
+    list_destroy(tipos);
 }

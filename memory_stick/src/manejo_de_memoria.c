@@ -1,6 +1,6 @@
 #include <headers/manejo_de_memoria.h>
 
-char* leer_memoria(int inicio, int bytes) {
+char* leer_memoria_fisica(int inicio, int bytes) {
     char* buffer = malloc(bytes);
     if (buffer == NULL) {
         fprintf(stderr, "Error al asignar memoria\n");
@@ -10,7 +10,7 @@ char* leer_memoria(int inicio, int bytes) {
     return buffer;
 }
 
-bool escribir_memoria(int inicio, void* datos, int tamano) {
+bool escribir_memoria_fisica(int inicio, void* datos, int tamano) {
     if (inicio + tamano > tam_segmento) return false;
 
     memcpy(memoria + inicio, datos, tamano);
@@ -31,13 +31,15 @@ void manejo_comunicacion(int socket){
                 case ESCRIBIR_EN_MEMORIA:
                     int inicio = *(int*)paquete->campos[1].dato;
                     char* datos = (char*)paquete->campos[2].dato;
-                    int tam = *(int*)paquete->campos[3].dato;
+                    int tam = (int)paquete->campos[2].tamano;
                     usleep(configuracion->memory_delay * 1000);
-                    if (!escribir_memoria(inicio, datos, tam)) {
+                    if (!escribir_memoria_fisica(inicio, datos, tam)) {
+                        responder_escritura(socket, 0);//0 = false
                         log_error(logger, "Error al escribir en memoria en socket %d", socket);
                         break;
                     }
-                    responder_escritura_correcta(socket);
+                    responder_escritura(socket, 1);//1 = true
+                    free(datos);
                     break;
                 case LEER_DE_MEMORIA_IO:
                 case LEER_DE_MEMORIA_SWAP:
@@ -45,8 +47,14 @@ void manejo_comunicacion(int socket){
                     int inicio_lectura = *(int*)paquete->campos[1].dato;
                     int bytes = *(int*)paquete->campos[2].dato;
                     usleep(configuracion->memory_delay * 1000);
-                    char* datos_leidos = leer_memoria(inicio_lectura, bytes);
-                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos, bytes);
+                    char* datos_leidos = leer_memoria_fisica(inicio_lectura, bytes);
+                    if (datos_leidos == NULL){
+                        enviar_datos_lectura(socket, CONFIRMACION_LECTURA_CPU, NULL, 0, 0);//false
+                        log_error(logger, "Error al leer en memoria en socket %d", socket);
+                        break;
+                    }
+                    enviar_datos_lectura(socket, CONFIRMACION_LECTURA_CPU, datos_leidos, bytes, 1);//true
+                    log_info(logger, "## Lectura de %d bytes", bytes);
                     free(datos_leidos);
                     break;
                 default:
@@ -57,21 +65,28 @@ void manejo_comunicacion(int socket){
         }
 }
 
-void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam) {
+void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam, int resultado_operacion) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int tipo_codigo_operacion = INT;
+
+    int tipo_int = INT;
     list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
+    list_add(tipos, &tipo_int);
+
     int tipo_datos_leidos = RAW_BUFFER;
     t_raw_buffer* buffer_datos = malloc(sizeof(t_raw_buffer));
     buffer_datos->buffer = datos_leidos;
     buffer_datos->tam = tam;
     list_add(datos, buffer_datos);
     list_add(tipos, &tipo_datos_leidos);
+
+    list_add(datos, &resultado_operacion);
+    list_add(tipos, &tipo_int);
+
     if (!enviar_paquete(socket, logger, datos, tipos)) {
         log_error(logger, "Error al enviar datos leídos a Kernel Memory en socket %d", socket);
     }
     list_destroy(datos);
     list_destroy(tipos);
+    free(buffer_datos);
 }
