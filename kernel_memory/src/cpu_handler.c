@@ -46,10 +46,22 @@ void* manejar_cpu(t_cpu* cpu) {
                 recibir_contexto(paquete, contexto_envio);
                 log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid_envio, cpu->socket);
                 break;
+            case PEDIDO_DATOS_SEGMENTO:
+                int pid_segmento = *(int*)paquete->campos[1].dato;
+                int segmento_id = *(int*)paquete->campos[2].dato;
+                t_segmento* segmento_datos = obtener_segmento_de_tabla_proceso(pid_segmento, segmento_id);
+                log_info(logger, "Pedido de datos de segmento %d para proceso con PID %d recibido desde CPU socket %d", segmento_id, pid_segmento, cpu->socket);
+                if (segmento_datos == NULL) {
+                    log_error(logger, "Segmento %d no encontrado para proceso con PID %d en CPU socket %d", segmento_id, pid_segmento, cpu->socket);
+                    break;
+                }
+                enviar_datos_segmento(cpu->socket, segmento_datos, logger);
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 
@@ -128,4 +140,24 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->registros.edx = *(uint32_t*)paquete->campos[10].dato;
     contexto->registros.si = *(uint32_t*)paquete->campos[11].dato;
     contexto->registros.di = *(uint32_t*)paquete->campos[12].dato;
+}
+
+void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_DATOS_SEGMENTO;
+    int tipo_codigo_operacion = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int inicio_segmento = segmento->inicio;
+    int tipo_inicio_segmento = INT;
+    list_add(datos, &inicio_segmento);
+    list_add(tipos, &tipo_inicio_segmento);
+    int tam_segmento = segmento->tam;
+    int tipo_tam_segmento = INT;
+    list_add(datos, &tam_segmento);
+    list_add(tipos, &tipo_tam_segmento);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

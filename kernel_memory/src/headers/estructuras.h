@@ -105,7 +105,10 @@ extern t_list* lista_pedidos_lectura_io;
 extern t_list* lista_pedidos_lectura_swap;
 extern t_swap* swap;
 extern int id_lectura_global;
-
+extern t_tabla_segmentos* tabla_procesos_desuspendiendose;
+extern sem_t mutex_desuspension;
+extern sem_t sem_esperar_compactacion;
+extern int hilos_esperando_compactacion;
 
 
 

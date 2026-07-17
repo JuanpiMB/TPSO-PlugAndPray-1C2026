@@ -249,11 +249,7 @@ int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica){
     return (obtener_inicio_stick(stick) + stick->tam) - direccion_fisica;
 }
 
-void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid){
-    int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
-    if (direccion_fisica == -1) {
-        return; 
-    }
+void escribir_en_memoria(int direccion_fisica, char* datos, int tam, int pid){
     while(tam > 0){
         t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
         if (stick == NULL){
@@ -274,12 +270,8 @@ void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int 
     }
 }
 
-void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int codigo_operacion){
-    int direccion_fisica = obtener_inicio_direccion_logica(direccion_logica, pid);
-    if (direccion_fisica == -1) {
-        return;
-    }
-    t_pedido_lectura* pedido = crear_pedido_lectura(tam, pid, direccion_logica->numero_segmento);
+void leer_en_memoria(int direccion_fisica, int pid, int tam, int codigo_operacion){
+    t_pedido_lectura* pedido = crear_pedido_lectura(tam, pid, obtener_id_segmento_por_direccion_fisica(pid, direccion_fisica));
     while(tam > 0){
         t_memory_stick* stick = obtener_stick_por_direccion_fisica(direccion_fisica);
         if (stick == NULL){
@@ -294,6 +286,19 @@ void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int
         direccion_fisica += tam_a_leer;
         tam -= tam_a_leer;
     }
+}
+
+int obtener_id_segmento_por_direccion_fisica(int pid, int direccion_fisica){
+    bool _es_segmento_por_direccion_fisica(void* ptr){
+        t_segmento* segmento = (t_segmento*) ptr;
+        return direccion_fisica >= segmento->inicio && direccion_fisica < (segmento->inicio + segmento->tam);
+    }
+    t_segmento* segmento = list_find(obtener_segmentos_de_pid(pid), _es_segmento_por_direccion_fisica);
+    if (segmento == NULL){
+        log_error(logger, "Error al encontrar el segmento para la dirección física %d y el PID %d", direccion_fisica, pid);
+        return -1;
+    }
+    return segmento->id;
 }
 
 int obtener_index_lista(t_list* lista, void* elemento){
@@ -311,7 +316,8 @@ int obtener_inicio_stick(t_memory_stick* stick){
         return 0;
     }
     t_list* sublista = list_take(lista_sticks, index);
-    int inicio = *(int*)list_fold(sublista, &inicio, _sum_tam_stick);
+    int inicio = 0;
+    inicio = *(int*)list_fold(sublista, &inicio, _sum_tam_stick);
     list_destroy(sublista);
     return inicio;
 }
@@ -453,13 +459,6 @@ void avisar_a_scheduler_de_compactacion(){
     list_destroy(tipos);
 }
 
-t_direccion_logica* crear_direccion_logica(int dir_logica){
-    t_direccion_logica* direccion_logica = malloc(sizeof(t_direccion_logica));
-    direccion_logica->numero_segmento = dir_logica / configuracion->segment_max_size;
-    direccion_logica->desplazamiento = dir_logica % configuracion->segment_max_size;
-    return direccion_logica;
-}
-
 void pedir_segmentos_para_mover_a_swap(int pid){
     t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
     if (tabla == NULL){
@@ -475,10 +474,8 @@ void pedir_segmentos_para_mover_a_swap(int pid){
 
 void pedido_de_segmento_para_swap(t_segmento* segmento, int pid){
     int tam = segmento->tam;
-    t_direccion_logica* direccion_logica = malloc(sizeof(t_direccion_logica));
-    direccion_logica->numero_segmento = segmento->id;
-    direccion_logica->desplazamiento = 0;
-    leer_en_memoria(direccion_logica, pid, tam, LEER_DE_MEMORIA_SWAP);
+    int direccion_fisica = segmento->inicio;
+    leer_en_memoria(direccion_fisica, pid, tam, LEER_DE_MEMORIA_SWAP);
 }
 
 
@@ -602,4 +599,112 @@ int marcar_bloque_libre(int bloque){
     }
     bitarray_clean_bit(swap->bitmap_bloques, bloque);
     return 0;
+}
+
+void crear_hilo_desuspension(int pid){
+    pthread_t hilo_desuspension;
+    pthread_create(&hilo_desuspension, NULL, (void*) desuspender_proceso, (void*) (intptr_t) pid);
+    pthread_detach(hilo_desuspension);
+}
+
+void desuspender_proceso(int pid){
+    sem_wait(&mutex_desuspension);
+    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID %d", pid);
+        sem_post(&mutex_desuspension);
+        return;
+    }
+    tabla_procesos_desuspendiendose = tabla;
+    t_list* segmentos_unicos = obtener_segmentos_unicos_en_bloques(tabla->bloques_segmentos);
+    for (int i = 0; i < list_size(segmentos_unicos); i++){
+        t_bloque_segmento* bloque_segmento = (t_bloque_segmento*) list_get(segmentos_unicos, i);
+        int pid = bloque_segmento->pid;
+        int id_segmento = bloque_segmento->id_segmento;
+        int tam_segmento_original = bloque_segmento->tam_segmento_original;
+
+        int resultado = asignar_segmento(tam_segmento_original, pid, id_segmento);
+        if (resultado == 2){
+            log_info(logger, "Se solicitó compactación para el PID %d y el segmento %d", pid, id_segmento);
+            hilos_esperando_compactacion++;
+            sem_wait(&sem_esperar_compactacion);
+            hilos_esperando_compactacion--;
+            i--;
+            continue;
+        }
+    }
+    for (int i = 0; i < list_size(segmentos_unicos); i++){
+        t_bloque_segmento* bloque_segmento = (t_bloque_segmento*) list_get(segmentos_unicos, i);
+        t_list* bloques_segmentos = obtener_bloques_de_segmento(bloque_segmento->pid, bloque_segmento->id_segmento);
+        for (int j = 0; j < list_size(bloques_segmentos); j++){
+            t_bloque_segmento* bloque = (t_bloque_segmento*) list_get(bloques_segmentos, j);
+            pedir_bloque_a_swap(bloque->num_bloque);
+        }
+        list_destroy(bloques_segmentos);
+    }
+    list_destroy(segmentos_unicos);
+}
+
+void pedir_bloque_a_swap(int num_bloque){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PEDIDO_LECTURA_SWAP;
+    int tipo_codigo = INT;
+    int tipo_bloque = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    list_add(datos, &num_bloque);
+    list_add(tipos, &tipo_bloque);
+    enviar_paquete(swap->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+t_list* obtener_segmentos_unicos_en_bloques(t_list* bloques_segmentos){
+    t_list* segmentos_unicos = list_create();
+    for (int i = 0; i < list_size(bloques_segmentos); i++){
+        t_bloque_segmento* bloque_segmento = (t_bloque_segmento*) list_get(bloques_segmentos, i);
+        bool _es_segmento_unico(void* ptr){
+            t_bloque_segmento* bloque = (t_bloque_segmento*) ptr;
+            return bloque->id_segmento == bloque_segmento->id_segmento && bloque->pid == bloque_segmento->pid;
+        }
+        if (!list_any_satisfy(segmentos_unicos, _es_segmento_unico)){
+            list_add(segmentos_unicos, bloque_segmento);
+        }
+    }
+    return segmentos_unicos;
+}
+
+t_list* otener_bloques_de_segmento(int pid, int id_segmento){
+    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID %d", pid);
+        return NULL;
+    }
+    bool _es_bloque_de_segmento(void* ptr){
+        t_bloque_segmento* bloque = (t_bloque_segmento*) ptr;
+        return bloque->id_segmento == id_segmento && bloque->pid == pid;
+    }
+    return list_filter(tabla->bloques_segmentos, _es_bloque_de_segmento);
+}
+
+t_bloque_segmento* obtener_bloque_segmento_segun_num_bloque(int num_bloque, t_list* lista_bloques_segmentos){
+    bool _es_bloque(void* ptr){
+        t_bloque_segmento* bloque = (t_bloque_segmento*) ptr;
+        return bloque->num_bloque == num_bloque;
+    }
+    return list_find(lista_bloques_segmentos, _es_bloque);
+}
+
+t_list* obtener_bloques_de_segmento(int pid, int id_segmento){
+    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar la tabla de segmentos del PID %d", pid);
+        return NULL;
+    }
+    bool _es_bloque_de_segmento(void* ptr){
+        t_bloque_segmento* bloque = (t_bloque_segmento*) ptr;
+        return bloque->id_segmento == id_segmento && bloque->pid == pid;
+    }
+    return list_filter(tabla->bloques_segmentos, _es_bloque_de_segmento);
 }

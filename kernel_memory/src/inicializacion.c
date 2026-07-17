@@ -13,6 +13,10 @@ t_list* lista_pedidos_lectura_swap;
 int id_lectura_global = 0;
 int tam_bloque;
 void* bitmap_bloques;
+t_tabla_segmentos* tabla_procesos_desuspendiendose;
+sem_t mutex_desuspension;
+sem_t sem_esperar_compactacion;
+int hilos_esperando_compactacion = 0;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 2) {
@@ -48,6 +52,11 @@ void inicializar_listas() {
     lista_tablas_segmentos = list_create();
     lista_pedidos_lectura_io = list_create();
     lista_pedidos_lectura_swap = list_create();
+}
+
+void inicializar_semaforos() {
+    sem_init(&mutex_desuspension, 0, 1);
+    sem_init(&sem_esperar_compactacion, 0, 0);
 }
 /*
 void pruebas(){

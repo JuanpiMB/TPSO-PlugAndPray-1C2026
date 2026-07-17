@@ -33,6 +33,7 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 

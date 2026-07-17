@@ -30,8 +30,9 @@ int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pi
 t_memory_stick* obtener_stick_por_inicio(int inicio);
 bool esta_segmento_en_multiples_sticks(t_segmento* segmento);
 int bytes_hasta_el_final_de_stick(t_memory_stick* stick, int direccion_fisica);
-void escribir_en_memoria(t_direccion_logica* direccion_logica, char* datos, int tam, int pid);
-void leer_en_memoria(t_direccion_logica* direccion_logica, int pid, int tam, int codigo_operacion);
+void escribir_en_memoria(int direccion_fisica, char* datos, int tam, int pid);
+void leer_en_memoria(int direccion_fisica, int pid, int tam, int codigo_operacion);
+int obtener_id_segmento_por_direccion_fisica(int pid, int direccion_fisica);
 int obtener_index_lista(t_list* lista, void* elemento);
 int obtener_inicio_stick(t_memory_stick* stick);
 void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int tam);
@@ -41,7 +42,6 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_opera
 void enviar_datos_a_scheduler(int pid, char* datos);
 bool chequear_si_hay_suficiente_espacio(int tam);
 void avisar_a_scheduler_de_compactacion();
-t_direccion_logica* crear_direccion_logica(int dir_logica);
 void pedir_segmentos_para_mover_a_swap(int pid);
 void pedido_de_segmento_para_swap(t_segmento* segmento, int pid);
 void initialize_bitmap_structs();
@@ -50,6 +50,15 @@ int marcar_bloque_ocupado(int bloque);
 int marcar_bloque_libre(int bloque);
 int cant_bloques_necesarios_para_segmento(int tam_segmento);
 void enviar_parte_segmento_a_swap(char* datos, int num_bloque, int tam);
-t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento);
+t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento, int tam_segmento_original);
 void asignar_bloques_de_swap(int id_pedido);
+void desuspender_proceso(int pid);
+void pedir_bloque_a_swap(int num_bloque);
+t_list* obtener_segmentos_unicos_en_bloques(t_list* bloques_segmentos);
+t_list* otener_bloques_de_segmento(int pid, int id_segmento);
+t_bloque_segmento* obtener_bloque_segmento_segun_num_bloque(int num_bloque, t_list* lista_bloques_segmentos);
+t_list* obtener_bloques_de_segmento(int pid, int id_segmento);
+void crear_hilo_desuspension(int pid);
+
+
 #endif /* _HEADERS_MEMORIA_H_ */

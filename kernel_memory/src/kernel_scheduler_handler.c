@@ -13,8 +13,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         int pid;
         int id_segmento;
         int tam_segmento;
-        int direccion_logica;
-        t_direccion_logica* dir_logica;
+        int direccion_fisica;
         switch (codigo_operacion)
         {
             case CREAR_PROCESO:
@@ -39,6 +38,9 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
             case COMPACTACION:
                 compactacion();
+                if (hilos_esperando_compactacion > 0) {
+                    sem_post(&sem_esperar_compactacion);
+                }
                 break;
             case ELIMINAR_SEGMENTO:
                 pid = *(int*)paquete->campos[1].dato;
@@ -53,20 +55,16 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
             case PEDIDO_LECTURA_IO:
                 pid = *(int*)paquete->campos[1].dato;
-                direccion_logica = *(int*)paquete->campos[2].dato;
+                direccion_fisica = *(int*)paquete->campos[2].dato;
                 int tam = *(int*)paquete->campos[3].dato;
-                dir_logica = crear_direccion_logica(direccion_logica);
-                leer_en_memoria(dir_logica, pid, tam, LEER_DE_MEMORIA_IO);
-                free(dir_logica);
+                leer_en_memoria(direccion_fisica, pid, tam, LEER_DE_MEMORIA_IO);
                 break;
             case PEDIDO_ESCRITURA_IO:
                 pid = *(int*)paquete->campos[1].dato;
-                direccion_logica = *(int*)paquete->campos[2].dato;
+                direccion_fisica = *(int*)paquete->campos[2].dato;
                 tam = *(int*)paquete->campos[3].dato;
                 char* datos = (char*)paquete->campos[4].dato;
-                dir_logica = crear_direccion_logica(direccion_logica);
-                escribir_en_memoria(dir_logica, datos, tam, pid);
-                free(dir_logica);
+                escribir_en_memoria(direccion_fisica, datos, tam, pid);
                 break;
             case PONER_SWAP:
                 pid = *(int*)paquete->campos[1].dato;
@@ -75,7 +73,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
             case SACAR_SWAP:
                 pid = *(int*)paquete->campos[1].dato;
-                log_info(logger, "Código de operación SACAR_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
+                crear_hilo_desuspension(pid);
                 break;
             default:
                 log_warning(logger, "Código desconocido: %d", codigo_operacion);
@@ -102,6 +100,7 @@ t_list* obtener_programa(char* path){
     }
     free(linea_codigo);
     fclose(archivo);
+    free(path_completo);
     return programa;
 }
 
@@ -151,11 +150,17 @@ void eliminar_proceso(int pid){
     free(contexto);
     t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
     t_list* segmentos = tabla->segmentos;
-    for (int i = 0; i < list_size(segmentos); i++){
-        t_segmento* segmento = list_get(segmentos, i);
+    while(list_size(segmentos) < 0){
+        t_segmento* segmento = list_get(tabla->segmentos, 0);
         eliminar_segmento(pid, segmento->id);
     }
     list_destroy(segmentos);
+
+    for (int i = 0; i < list_size(tabla->bloques_segmentos); i++) {
+        t_bloque_segmento* bloque_segmento = list_get(tabla->bloques_segmentos, i);
+        marcar_bloque_libre(bloque_segmento->num_bloque);
+    }
+    list_destroy_and_destroy_elements(tabla->bloques_segmentos, free);
     list_remove_element(lista_tablas_segmentos, tabla);
     free(tabla);
 }

@@ -31,7 +31,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 char* buffer = malloc(configuracion->block_size);
                 leer_archivo_swap(bloque_a_leer, buffer);
                 log_info(logger, "Lectura de swap completada para el bloque %d", bloque_a_leer);
-                enviar_bloque_a_memory(buffer, kernel_memory->socket);
+                enviar_bloque_a_memory(buffer, kernel_memory->socket, bloque_a_leer);
                 free(buffer);
                 break;
             default:
@@ -42,13 +42,14 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
     }
 }
 
-void enviar_bloque_a_memory(char* buffer_datos, int socket_memory) {
+void enviar_bloque_a_memory(char* buffer_datos, int socket_memory, int num_bloque) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
 
     int codigo_operacion = PEDIDO_LECTURA_SWAP;
     int tipo_cod_operacion = INT;
     int tipo_bloque = RAW_BUFFER;
+    int tipo_num_bloque = INT;
 
     t_raw_buffer* datos_bloque = malloc(sizeof(t_raw_buffer));
     datos_bloque->tam = configuracion->block_size;
@@ -56,6 +57,9 @@ void enviar_bloque_a_memory(char* buffer_datos, int socket_memory) {
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_cod_operacion);
+
+    list_add(datos, &num_bloque);
+    list_add(tipos, &tipo_num_bloque);
 
     list_add(datos, datos_bloque);
     list_add(tipos, &tipo_bloque);

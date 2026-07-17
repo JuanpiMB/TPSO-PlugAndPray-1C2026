@@ -14,5 +14,6 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger);
 
 void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto);
 
+void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger);
 
 #endif /* HEADERS_CPU_HANDLER_H */
