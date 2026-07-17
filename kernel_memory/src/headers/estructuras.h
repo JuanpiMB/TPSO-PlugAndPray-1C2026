@@ -87,6 +87,7 @@ typedef struct {
     int num_bloque;
     int pid;
     int id_segmento;
+    int tam_segmento_original;
 } t_bloque_segmento;
 
 

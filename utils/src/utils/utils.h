@@ -115,7 +115,7 @@ typedef enum {
     CREAR_SEGMENTO,
     ELIMINAR_SEGMENTO,
     ELIMINAR_PROCESO,
-} ComKernelMemory;
+} ComSchedulerKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,

@@ -506,7 +506,7 @@ void asignar_bloques_de_swap(int id_pedido){
             return;
         }
         marcar_bloque_ocupado(bloque);
-        t_bloque_segmento* bloque_segmento = crear_bloque(bloque, pedido->pid, pedido->id_segmento);
+        t_bloque_segmento* bloque_segmento = crear_bloque(bloque, pedido->pid, pedido->id_segmento, pedido->tam);
         list_add(tabla->bloques_segmentos, bloque_segmento);
 
         int bytes_restantes = pedido->tam - (i * swap->tam_bloque);
@@ -517,14 +517,16 @@ void asignar_bloques_de_swap(int id_pedido){
         enviar_parte_segmento_a_swap(direccion_inicio_lectura, bloque, tam_a_enviar);
 
     }
+    eliminar_segmento(pedido->pid, pedido->id_segmento);
 return;
 }
 
-t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento){
+t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento, int tam_segmento){
     t_bloque_segmento* bloque = malloc(sizeof(t_bloque_segmento));
     bloque->num_bloque = num_bloque;
     bloque->pid = pid;
     bloque->id_segmento = id_segmento;
+    bloque->tam_segmento_original = tam_segmento;
     return bloque;
 }
 

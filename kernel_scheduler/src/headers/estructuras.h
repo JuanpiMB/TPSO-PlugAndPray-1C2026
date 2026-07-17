@@ -2,6 +2,7 @@
 #define HEADERS_ESTRUCTURAS_H_
 
 #include <utils/utils.h>
+#include <commons/collections/dictionary.h>
 
 
 

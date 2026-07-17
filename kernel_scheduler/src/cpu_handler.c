@@ -219,6 +219,10 @@ void crear_proceso(char* path_programa, int prioridad) {
     pcb->prioridad_efectiva = prioridad;
     pcb->path_programa = strdup(path_programa);
 
+    char* pid = string_itoa(pcb->pid);
+    dictionary_put(diccionario_pcb, pid, pcb);
+    free(pid);
+
     pthread_mutex_lock(&mutex_new);
     list_add(estados->lista_new, pcb);
     pthread_mutex_unlock(&mutex_new);
