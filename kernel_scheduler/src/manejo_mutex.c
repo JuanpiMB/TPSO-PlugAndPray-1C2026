@@ -7,6 +7,13 @@ typedef struct {
     t_list* cola_bloqueados;  // t_pcb* en orden FIFO
 } t_mutex;
 
+t_pcb* buscar_pcb_por_pid(int pid){
+    char* clave = string_itoa(pid);
+    t_pcb* pcb = dictionary_get(diccionario_pcb, clave);
+    free(clave);
+    return pcb;
+}
+
 static t_list* lista_mutex = NULL;
 static pthread_mutex_t mutex_lista_mutex = PTHREAD_MUTEX_INITIALIZER;
 
@@ -52,14 +59,33 @@ t_resultado_lock mutex_tomar(char* nombre, t_pcb* pcb) {
         return MUTEX_INEXISTENTE;
     }
 
-    if (mutex->pid_propietario == -1) {
+/*    if (mutex->pid_propietario == -1) {
         mutex->pid_propietario = pcb->pid;
         pthread_mutex_unlock(&mutex_lista_mutex);
         log_info(logger, "## %d - Toma el mutex '%s'", pcb->pid, mutex->nombre);
         return MUTEX_TOMADO;
     }
+*/
 
-    int pid_dueño = mutex->pid_propietario;
+    if(mutex->pid_creador ==-1){
+        mutex->pid_propietario = pcb->pid;
+        log_info(logger, "## %d - Toma el mutex '%s'", pcb->pid, mutex->nombre);
+        return MUTEX_TOMADO;
+    } else{
+        t_pcb* owner = buscar_pcb_por_pid(mutex->pid_propietario);
+        if(owner && pcb->prioridad > owner->prioridad_efectiva){
+            owner->prioridad_efectiva = pcb->prioridad;
+            log_info(logger, "## %d - Cambio de prioridad: %d a %d",owner->pid, owner->prioridad, owner->prioridad_efectiva);
+        }
+
+        queue_push(mutex->cola_bloqueados, pcb);
+        log_info(logger, "## %d - Bloqueado esperando el mutex '%s'", pcb->pid, mutex->nombre);
+        return MUTEX_ENCOLADO;
+    }
+
+    pthread_mutex_unlock(&mutex_lista_mutex);
+
+/*    int pid_dueño = mutex->pid_propietario;
     list_add(mutex->cola_bloqueados, pcb);
     pthread_mutex_unlock(&mutex_lista_mutex);
     log_info(logger, "## %d - Bloqueado esperando el mutex '%s'", pcb->pid, mutex->nombre);
@@ -74,7 +100,13 @@ t_resultado_lock mutex_tomar(char* nombre, t_pcb* pcb) {
     // Si pcb_dueño es NULL: probablemente está bloqueado esperando otro mutex (cadena) o ya salió sin limpiar
 
     return MUTEX_ENCOLADO;
+
+*/
+
 }
+
+
+
 
 t_pcb* mutex_liberar(char* nombre, t_pcb* pcb_liberador, bool* ok) {
     pthread_mutex_lock(&mutex_lista_mutex);
@@ -150,4 +182,26 @@ void mutex_liberar_todos(int pid) {
     }
 
     list_destroy(mutex_a_liberar); // solo destruye el contenedor temporal, no los t_mutex reales
+}
+
+// ------------------------------------ VERSION CONI ----------------------------------------
+void liberar_mutex(t_mutex* mutex, t_pcb* proceso){
+    pthread_mutex_lock(&mutex_lista_mutex);
+    if(mutex->pid_propietario == proceso->pid){
+        mutex->pid_propietario = -1;
+        log_info(logger, "## %d Libera el Mutex %s", proceso->pid, mutex->nombre);
+
+        if(!queue_is_empty(mutex->cola_bloqueados)){
+            t_pcb* siguiente = queue_pop(mutex->cola_bloqueados);
+            mutex->pid_propietario = siguiente->pid;
+            log_info(logger, "## %d - Toma el mutex '%s' (liberado por finalización de %d)", siguiente->pid, m->nombre, pid);
+        }
+
+        if(proceso->prioridad_efectiva != proceso->prioridad){
+            proceso->prioridad_efectiva = proceso->prioridad;
+            log_info(logger, "%d Restaura su prioridad original: %d", proceso->pid, proceso->prioridad, proceso->prioridad);
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_lista_mutex);
 }

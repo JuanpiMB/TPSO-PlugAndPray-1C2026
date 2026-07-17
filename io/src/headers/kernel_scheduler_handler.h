@@ -14,4 +14,9 @@ void enviar_fin_sleep(int socket);
 
 void enviar_fin_stdout(int socket);
 
+extern int socket_io_sleep;
+extern int socket_io_stdin;
+extern int socket_io_stdout;
+extern pthread_mutex_t mutex_io_sockets;
+
 #endif /* HEADERS_KERNEL_MEMORY_SCHEDULER_H */

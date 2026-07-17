@@ -158,7 +158,8 @@ void* manejar_cpu(t_cpu* cpu) {
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
-                iniciar_timer_sleep(pcb->pid, tiempo);
+              //  iniciar_timer_sleep(pcb->pid, tiempo);
+                envio_paquete_io_sleep(codigo_operacion, pid, tiempo);
 
                 break;
             }
@@ -168,6 +169,23 @@ void* manejar_cpu(t_cpu* cpu) {
                 int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_STDOUT recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 free(direccion_logica);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_SLEEP: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+
+                void liberar_cpu(cpu);
+
+                pthread_mutex_lock(&mutex_block);
+                list_add(estados->lista_block, pcb);
+                pthread_mutex_unlock(&mutex_block);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+
+
+
+                
                 break;
             }
             case SYSCALL_STDIN: {
@@ -225,13 +243,17 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         free(pcb->path_programa);
         free(pcb);
         break;
+    case MOTIVO_DESALOJO_POR_PRIORIDAD:
+        log_info(logger, "## %d - Pasa del estado EXEC al estado READY (Desalojo por prioridad)", pcb->pid);
+        encolar_en_ready(pcb);
+        break;
     default:
         log_error(logger, "recibir_pcb: motivo desconocido (%d) para PID %d", motivo, pcb->pid);
         break;
     }
 
     cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
-    cpu->ocupado = false;
+    liberar_cpu(cpu);
     sem_post(&sem_cpus_libres);
 }
 
@@ -275,5 +297,64 @@ t_pcb* buscar_y_remover_de_exec(int pid) {
 void liberar_cpu(t_cpu* cpu) {
     cancelar_timer_quantum(cpu);
     cpu->ocupado = false;
+    cpu->pid_actual = -1;
     sem_post(&sem_cpus_libres);
+}
+
+void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tiempo);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(socket_io_sleep, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+    return NULL;
+}
+
+void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+    int tipo_charptr = CHAR_PTR;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &mensaje);
+    list_add(tipos, &tipo_charptr);
+
+    enviar_paquete(socket_io_stdout, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+    return NULL;
+}
+
+void envio_paquete_KM(int pid, int dirFisica, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+    int codigo_operacion = PEDIDO_LECTURA_IO;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &dirFisica);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+    return NULL;
 }

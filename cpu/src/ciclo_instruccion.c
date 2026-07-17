@@ -141,6 +141,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
     int codigo_instruccion = *(int*) list_get(instruccion_decodificada, 0);
     t_registros* reg = &pcb->registros;
 
+
     switch (codigo_instruccion) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", pcb->pid);

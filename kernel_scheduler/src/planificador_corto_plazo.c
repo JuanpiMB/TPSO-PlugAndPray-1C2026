@@ -78,7 +78,7 @@ int cantidad_colas(t_list*);
 
 
 // ======== TIMER DE SLEEP (mismo patrón que el de quantum) ========
-
+/*
 typedef struct {
     int pid;
     int tiempo_ms;
@@ -162,7 +162,7 @@ void despertar_proceso(int pid) {
 
     encolar_en_ready(pcb);
 }
-
+*/
 
 static int algoritmo_actual;
 static t_cola_prioridades** colas_multinivel = NULL;
@@ -175,8 +175,9 @@ void* hilo_planificador_corto_plazo(void* args){
 
     if (algoritmo_actual == MULTINIVEL) {
         cantidad_niveles = cantidad_colas(configuracion->queues_algorithms);
-        colas_multinivel = malloc(sizeof(t_list*) * cantidad_niveles);
+        colas_multinivel = malloc(sizeof(t_cola_prioridades*) * cantidad_niveles);
         for (int i = 0; i < cantidad_niveles; i++) {
+            colas_multinivel[i] = malloc(sizeof(t_cola_prioridades));
             colas_multinivel[i]->cola = queue_create();
             char* algo = (char*) list_get(configuracion->queues_algorithms, i);
             strncpy(colas_multinivel[i]->algoritmos, algo, sizeof(colas_multinivel[i]->algoritmos) - 1);
@@ -303,7 +304,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 int nivel_cola = -1;
                 for (int i = 0; i < cantidad_niveles; i++) {
                     if (!queue_is_empty(colas_multinivel[i]->cola)) {
-                        proceso = queue_pop(colas_multinivel[i]->cola, 0);
+                        proceso = queue_pop(colas_multinivel[i]->cola);
                         nivel_cola = i;
                         break;
                     }
@@ -344,6 +345,9 @@ void* hilo_planificador_corto_plazo(void* args){
 
                 // 6. Enviar a CPU
                 enviar_pcb(proceso, cpu_libre->socket, logger);
+
+                // Guardamos el pid del proceso en caso de desalojo por prioridades
+                cpu_libre->pid_actual = proceso->pid;
 
                 // 7. Evaluar si la cola específica requiere Quantum
                 char* algoritmo_de_esta_cola = (char*) list_get(configuracion->queues_algorithms, nivel_cola);
@@ -444,6 +448,9 @@ void encolar_en_ready(t_pcb* pcb) {
         pthread_mutex_lock(&mutex_colas_multinivel);
         queue_push(colas_multinivel[pcb->prioridad_efectiva]->cola, pcb);
         pthread_mutex_unlock(&mutex_colas_multinivel);
+
+        evaluar_desalojo_prioridad(pcb);
+
     } else {
         pthread_mutex_lock(&mutex_ready);
         list_add(estados->lista_ready, pcb);
@@ -515,4 +522,63 @@ void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva) {
     }
 
     pcb->prioridad_efectiva = nueva_prioridad_efectiva;
+}
+
+t_cpu* buscar_cpu_menor_prioridad(){
+    t_cpu* peor_cpu = NULL;
+    int peor_prioridad = -1;
+
+    pthread_mutex_lock(&mutex_cpus);
+
+    for(int i = 0; i < list_size(lista_cpus); i++){
+        t_cpu* cpu = list_get(lista_cpus, i);
+        if(!cpu->ocupado)
+            continue;
+
+        t_pcb* pcb = buscar_pcb_activo(cpu->pid_actual);
+
+        if(pcb == NULL)
+            continue;
+        
+        if(peor_cpu == NULL || pcb->prioridad_efectiva > peor_prioridad){  // Porque la prioridad maxima es 0
+            peor_cpu = cpu;
+            peor_prioridad = pcb->prioridad_efectiva;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_cpus);
+
+    return peor_cpu;
+}
+
+
+
+void evaluar_desalojo_prioridad(t_pcb* nuevo){
+    if (algoritmo_actual != MULTINIVEL){
+        return;
+    }
+
+    if(!configuracion->queue_preemption){
+        return;
+    }
+
+    t_cpu* cpu = buscar_cpu_menor_prioridad();
+
+    if(cpu == NULL){
+        return;
+    }
+
+    t_pcb* en_ejecucion = buscar_pcb_activo(cpu->pid_actual);
+
+    if(en_ejecucion == NULL){
+        return;
+    }
+
+    if(nuevo->prioridad_efectiva < en_ejecucion->prioridad_efectiva){
+        log_info(logger, " %d, Prioridad : %d - Desalojado por cola mas prioritaria por el proceso %d con prioridad %d",
+            en_ejecucion->pid, en_ejecucion->prioridad_efectiva, nuevo->pid, nuevo->prioridad_efectiva);
+
+        enviar_interrupcion(cpu->identificador, INTRP_PRIORIDAD);
+    }
+
 }

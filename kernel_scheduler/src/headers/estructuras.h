@@ -32,13 +32,14 @@ typedef struct CONFIGURACION{
 
 typedef struct IO {
     int socket;
-    char* tipo;
+    TipoIO tipo;
 } t_IO;
 
 typedef struct Cpu {
     int socket;
     int identificador;
     bool ocupado;
+    int pid_actual;
 } t_cpu;
 
 typedef struct KernelMemory{

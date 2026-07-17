@@ -19,6 +19,10 @@ pthread_mutex_t mutex_suspended_block;
 t_cola_prioridades** colas_multinivel = NULL;
 int cantidad_prioridades = 0;
 
+int socket_io_sleep = -1;
+int socket_io_stdin = -1;
+int socket_io_stdout = -1;
+pthread_mutex_t mutex_io_sockets = PTHREAD_MUTEX_INITIALIZER;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
