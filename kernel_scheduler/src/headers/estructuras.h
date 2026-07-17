@@ -33,7 +33,7 @@ typedef struct CONFIGURACION{
 
 typedef struct IO {
     int socket;
-    TipoIO tipo;
+    char* tipo;
 } t_IO;
 
 typedef struct Cpu {
@@ -80,16 +80,18 @@ typedef struct {
     char* nombre;
     int pid_creador;          // solo informativo/logging, ya no restringe acceso
     int pid_propietario;      // -1 = libre
-    t_list* cola_bloqueados;  // t_pcb* en orden FIFO de solicitud
+    t_queue* cola_bloqueados;  // t_pcb* en orden FIFO de solicitud
 } t_mutex;
 
-extern t_cola_prioridades** colas_multinivel;
+//extern t_cola_prioridades** colas_multinivel;
 extern int cantidad_prioridades;
 
 // Variables globales
 extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.}
+
+extern t_dictionary* diccionario_pcb;
 
 extern t_estados* estados;
 extern t_list* lista_cpus; // Lista de CPUs conectadas al kernel.

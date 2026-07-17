@@ -1,9 +1,11 @@
 #include <headers/io_handler.h>
 #include <headers/recursos.h>
 
+
+
 void* manejar_io(t_IO* io) {
     Paquete* paquete = recibir_datos(io->socket, logger);
-    if (paquete == NULL || paquete->campos[0] == NULL) {
+    if (paquete == NULL || paquete->campos[0].dato == NULL) {
     log_error(logger, "No se pudo identificar el IO en socket %d", io->socket);
     close(io->socket);
     free(io);
@@ -35,7 +37,7 @@ void* manejar_io(t_IO* io) {
     pthread_mutex_unlock(&mutex_io_sockets);
 
     while(1){
-        Paquete* respuesta = recibir_datos(io->socket, logger)
+        Paquete* respuesta = recibir_datos(io->socket, logger);
         if (respuesta == NULL) {
             log_error(logger, "IO %s se desconectó", tipo);
             // Limpiar socket global
@@ -52,29 +54,29 @@ void* manejar_io(t_IO* io) {
         int codigo_respuesta = *(int*)respuesta->campos[0].dato;
 
         switch (codigo_respuesta){
-            case IO_SLEEP:
+            case IO_SLEEP:{
                 int pid = *(int*)respuesta->campos[1].dato;
                 if(despertar_proceso(pid)){
                     log_info(logger, " %d Fin de SLEEP. Pasa a READY.", pid);
                 }
                 else {
-                    log_error(logger, "El proceso (PID: %d) no se encontro en la lista de bloqueados", pcb->pid);
+                    log_error(logger, "El proceso (PID: %d) no se encontro en la lista de bloqueados", pid);
                 }
                 break;
-            
-            case IO_STDOUT:
+            }
+            case IO_STDOUT:{
                 int pid = *(int*)respuesta->campos[1].dato;
                 if(despertar_proceso(pid)){
                     log_info(logger, "## %d - Fin de STDOUT, pasa a READY", pid);
                 }
                 else {
-                    log_error(logger, "El proceso (PID: %d) no se encontro en la lista de bloqueados", pcb->pid);
+                    log_error(logger, "El proceso (PID: %d) no se encontro en la lista de bloqueados", pid);
                 }
                 break;
-            
+            }
             case IO_STDIN:
-                int pid = int pid = *(int*)respuesta->campos[1].dato;
-
+            //    int pid = *(int*)respuesta->campos[1].dato;
+            break;
 
         }
     }

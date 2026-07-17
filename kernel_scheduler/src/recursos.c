@@ -2,7 +2,7 @@
 #include <headers/estructuras.h>
 #include <headers/recursos.h>
 
-t_pcb* buscar_pcb_por_pid(int pid){
+/*t_pcb* buscar_pcb_por_pid(int pid){
     char* clave = string_itoa(pid);
     t_pcb* pcb = dictionary_get(diccionario_pcb, clave);
     free(clave);
@@ -52,4 +52,4 @@ void liberar_recurso(t_recurso_mutex *recurso, t_pcb *proceso){
     }
 
     pthread_mutex_unlock(&recurso->mutex);
-}
+}*/

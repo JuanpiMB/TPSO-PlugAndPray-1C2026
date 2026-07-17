@@ -1,11 +1,5 @@
 #include "headers/manejo_mutex.h"
-
-typedef struct {
-    char* nombre;
-    int pid_creador;
-    int pid_propietario;      // -1 = libre
-    t_list* cola_bloqueados;  // t_pcb* en orden FIFO
-} t_mutex;
+#include "utils/utils.h"
 
 t_pcb* buscar_pcb_por_pid(int pid){
     char* clave = string_itoa(pid);
@@ -18,7 +12,7 @@ static t_list* lista_mutex = NULL;
 static pthread_mutex_t mutex_lista_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 //cualquier proceso puede tomar el mutex de otro
-static t_mutex* buscar_mutex(char* nombre) {
+static t_mutex* buscar_mutex (char* nombre) {
     if (!lista_mutex) return NULL;
     for (int i = 0; i < list_size(lista_mutex); i++) {
         t_mutex* m = list_get(lista_mutex, i);
@@ -108,11 +102,11 @@ t_resultado_lock mutex_tomar(char* nombre, t_pcb* pcb) {
 
 
 
-t_pcb* mutex_liberar(char* nombre, t_pcb* pcb_liberador, bool* ok) {
+/*t_pcb* mutex_liberar(char* nombre, t_pcb* pcb_liberador, bool* ok) {
     pthread_mutex_lock(&mutex_lista_mutex);
 
     t_mutex* mutex = buscar_mutex(nombre);
-    if (mutex == NULL || mutex->pid_propietario != pid) {
+    if (mutex == NULL || mutex->pid_propietario != pcb_liberador->pid) {
         pthread_mutex_unlock(&mutex_lista_mutex);
         log_error(logger, "SYSCALL_MUTEX_UNLOCK: PID %d intentó liberar un mutex que no posee ('%s')", pid, nombre);
         *ok = false;
@@ -142,7 +136,7 @@ t_pcb* mutex_liberar(char* nombre, t_pcb* pcb_liberador, bool* ok) {
 
     *ok = true;
     return siguiente;
-}
+}*/
 
 // Libera todos los mutex que el pid tenga tomados en este momento. A diferencia de mutex_liberar, no valida "pedido legítimo de unlock": lo llama el propio Kernel al desalojar el proceso por EXIT, no una syscall del proceso.
 void mutex_liberar_todos(int pid) {
@@ -193,8 +187,8 @@ void liberar_mutex(t_mutex* mutex, t_pcb* proceso){
 
         if(!queue_is_empty(mutex->cola_bloqueados)){
             t_pcb* siguiente = queue_pop(mutex->cola_bloqueados);
+            log_info(logger, "## %d - Toma el mutex '%s' (liberado por finalización de %d)", siguiente->pid, mutex->nombre, mutex->pid_propietario);
             mutex->pid_propietario = siguiente->pid;
-            log_info(logger, "## %d - Toma el mutex '%s' (liberado por finalización de %d)", siguiente->pid, m->nombre, pid);
         }
 
         if(proceso->prioridad_efectiva != proceso->prioridad){
