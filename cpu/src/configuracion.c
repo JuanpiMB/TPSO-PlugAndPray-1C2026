@@ -28,23 +28,51 @@ void leer_configuracion(char* path_config) {
     configuracion->ip_kernel_memory = strdup(config_get_string_value(config, "IP_KERNEL_MEMORY"));
     configuracion->puerto_kernel_scheduler = strdup(config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER"));
     configuracion->ip_kernel_scheduler = strdup(config_get_string_value(config, "IP_KERNEL_SCHEDULER"));
-    configuracion->puerto_memory_stick = strdup(config_get_string_value(config, "PUERTO_MEMORY_STICK"));
-    configuracion->ip_memory_stick = strdup(config_get_string_value(config, "IP_MEMORY_STICK"));
+    leer_memory_sticks_de_config(config);
 
     if (chequear_validez_configuracion(logger_debug) == false) {
         free(configuracion->puerto_kernel_memory);
         free(configuracion->ip_kernel_memory);
         free(configuracion->puerto_kernel_scheduler);
         free(configuracion->ip_kernel_scheduler);
-        free(configuracion->puerto_memory_stick);
-        free(configuracion->ip_memory_stick);
+        list_destroy_and_destroy_elements(configuracion->ip_memory_sticks, free);
+        list_destroy_and_destroy_elements(configuracion->puerto_memory_sticks, free);
+        config_destroy(config);
         free(configuracion);
         configuracion = NULL;
-        config_destroy(config);
         return;
     }
 
     config_destroy(config);
+}
+
+void leer_memory_sticks_de_config(t_config* config) {
+    configuracion->ip_memory_sticks = list_create();
+    configuracion->puerto_memory_sticks = list_create();
+
+    int i = 1;
+    while (true) {
+        char* clave_ip = string_from_format("IP_MEMORY_STICK%d", i);
+        char* clave_puerto = string_from_format("PUERTO_MEMORY_STICK%d", i);
+
+        if (!config_has_property(config, clave_ip)) {
+            free(clave_ip);
+            free(clave_puerto);
+            break;
+        }
+
+        char* ip = config_get_string_value(config, clave_ip);
+        char* puerto = config_get_string_value(config, clave_puerto);
+
+        list_add(configuracion->ip_memory_sticks, strdup(ip));
+        list_add(configuracion->puerto_memory_sticks, strdup(puerto));
+
+        free(clave_ip);
+        free(clave_puerto);
+        i++;
+    }
+
+    log_info(logger_debug, "Config: %d Memory Sticks configuradas", list_size(configuracion->ip_memory_sticks));
 }
 
 bool chequear_configuracion(t_config* config, t_log* logger_debug) {
@@ -60,12 +88,12 @@ bool chequear_configuracion(t_config* config, t_log* logger_debug) {
         log_error(logger_debug, "No se encontro la propiedad IP_KERNEL_SCHEDULER en el archivo de configuracion");
         return false;
     }
-    if (config_has_property(config, "PUERTO_MEMORY_STICK") == false) {
-        log_error(logger_debug, "No se encontro la propiedad PUERTO_MEMORY_STICK en el archivo de configuracion");
+    if (config_has_property(config, "IP_MEMORY_STICK1") == false) {
+        log_error(logger_debug, "No se encontro la propiedad IP_MEMORY_STICK1 en el archivo de configuracion (se requiere al menos 1 Memory Stick)");
         return false;
     }
-    if (config_has_property(config, "IP_MEMORY_STICK") == false) {
-        log_error(logger_debug, "No se encontro la propiedad IP_MEMORY_STICK en el archivo de configuracion");
+    if (config_has_property(config, "PUERTO_MEMORY_STICK1") == false) {
+        log_error(logger_debug, "No se encontro la propiedad PUERTO_MEMORY_STICK1 en el archivo de configuracion (se requiere al menos 1 Memory Stick)");
         return false;
     }
     return true;
@@ -92,13 +120,25 @@ bool chequear_validez_configuracion(t_log* logger_debug) {
         log_error(logger_debug, "IP_KERNEL_SCHEDULER invalida");
         return false;
     }
-    if (configuracion->puerto_memory_stick == NULL || strlen(configuracion->puerto_memory_stick) == 0) {
-        log_error(logger_debug, "PUERTO_MEMORY_STICK invalido");
+    if (configuracion->ip_memory_sticks == NULL || configuracion->puerto_memory_sticks == NULL) {
+        log_error(logger_debug, "Listas de Memory Sticks no inicializadas");
         return false;
     }
-    if (configuracion->ip_memory_stick == NULL || strlen(configuracion->ip_memory_stick) == 0) {
-        log_error(logger_debug, "IP_MEMORY_STICK invalida");
+    if (list_size(configuracion->ip_memory_sticks) != list_size(configuracion->puerto_memory_sticks)) {
+        log_error(logger_debug, "Cantidad de IPs y puertos de Memory Stick no coincide");
         return false;
+    }
+    if (list_size(configuracion->ip_memory_sticks) == 0) {
+        log_error(logger_debug, "Debe configurarse al menos 1 Memory Stick");
+        return false;
+    }
+    for (int i = 0; i < list_size(configuracion->ip_memory_sticks); i++) {
+        char* ip = list_get(configuracion->ip_memory_sticks, i);
+        char* puerto = list_get(configuracion->puerto_memory_sticks, i);
+        if (ip == NULL || strlen(ip) == 0 || puerto == NULL || strlen(puerto) == 0) {
+            log_error(logger_debug, "IP o puerto de Memory Stick #%d invalido", i + 1);
+            return false;
+        }
     }
     return true;
 }
@@ -113,8 +153,8 @@ void destruir_config() {
     free(configuracion->ip_kernel_memory);
     free(configuracion->puerto_kernel_scheduler);
     free(configuracion->ip_kernel_scheduler);
-    free(configuracion->puerto_memory_stick);
-    free(configuracion->ip_memory_stick);
+    list_destroy_and_destroy_elements(configuracion->ip_memory_sticks, free);
+    list_destroy_and_destroy_elements(configuracion->puerto_memory_sticks, free);
 
     free(configuracion);
     configuracion = NULL;

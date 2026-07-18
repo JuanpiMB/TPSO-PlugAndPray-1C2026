@@ -35,6 +35,25 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 sem_post(&traduccion_devuelta);
                 break;
             }
+            case ENVIAR_LISTA_STICKS: {
+                int cant_sticks_kernel = *(int*)paquete->campos[1].dato;
+                for (int i = 0; i < cant_sticks_kernel; i++) {
+                    int tam = *(int*)paquete->campos[2 + i].dato;
+                    conectar_siguiente_memory_stick(tam);
+                }
+                break;
+            }
+            case AVISO_NUEVA_MEMORY_STICK: {
+                int tam = *(int*)paquete->campos[1].dato;
+                conectar_siguiente_memory_stick(tam);
+                break;
+            }
+            case ENVIAR_TAM_MAX_SEGMENTO: {
+                tam_max_segmento = *(int*)paquete->campos[1].dato;
+                log_info(logger, "Tamaño máximo de segmento recibido: %d", tam_max_segmento);
+                sem_post(&sem_tam_max_segmento_listo);
+                break;
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;

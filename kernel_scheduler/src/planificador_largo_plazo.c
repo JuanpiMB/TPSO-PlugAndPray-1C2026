@@ -1,6 +1,7 @@
 #include "headers/planificador_largo_plazo.h"
 
 void* hilo_planificador_largo_plazo(void* args) {
+    sem_wait(&sem_planificador_listo);
     while (1) {
         sem_wait(&sem_new);
         pthread_mutex_lock(&mutex_new);
@@ -11,15 +12,12 @@ void* hilo_planificador_largo_plazo(void* args) {
             continue;
         }
         enviar_pcb_a_memoria(pcb, kernel_memory->socket, logger);
-        pthread_mutex_lock(&mutex_ready);
-        list_add(estados->lista_ready, pcb);
-        pthread_mutex_unlock(&mutex_ready);
+
         log_info(logger, "## %d - Pasa del estado NEW al estado READY", pcb->pid);
-        sem_post(&sem_ready);
+        encolar_en_ready(pcb);
     }
     return NULL;
 }
-
 void enviar_pcb_a_memoria( t_pcb* pcb, int socket_fd, t_log* logger) {
     int codigo_operacion = CREAR_PROCESO;
 

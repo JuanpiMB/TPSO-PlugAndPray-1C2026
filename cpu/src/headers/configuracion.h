@@ -12,6 +12,8 @@
  */
 void leer_configuracion(char* path_config);
 
+void leer_memory_sticks_de_config(t_config* config);
+
 /**
  * @brief Verifica que todas las propiedades requeridas estén presentes en el archivo de configuración.
  * @param config Estructura de configuración de commons a verificar.

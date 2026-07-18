@@ -12,11 +12,11 @@ t_kernel_memory* conectarse_a_kernel_memory() {
     return nueva_kernel_memory;
 }
 
-t_memory_stick* conectarse_a_memory_stick() {
-    int memory_stick_socket = crear_conexion(configuracion->ip_memory_stick, configuracion->puerto_memory_stick, logger);
+t_memory_stick* conectarse_a_memory_stick(char* ip, char* puerto) {
+    int memory_stick_socket = crear_conexion(ip, puerto, logger);
     if (memory_stick_socket == -1) {
-        log_error(logger, "Error al conectar con Memory Stick en el puerto %s", configuracion->puerto_memory_stick);
-        exit(EXIT_FAILURE);
+        log_error(logger, "Error al conectar con Memory Stick en %s:%s", ip, puerto);
+        return NULL;
     }
     t_memory_stick* nuevo_memory_stick = malloc(sizeof(t_memory_stick));
     nuevo_memory_stick->socket = memory_stick_socket;
@@ -58,15 +58,16 @@ void generar_hilo_kernel_memory(void* estructura_conexion) {
 }
 
 
-void generar_hilo_memory_stick(void* estructura_conexion) {
+bool generar_hilo_memory_stick(void* estructura_conexion) {
     t_memory_stick* memory_stick = (t_memory_stick*) estructura_conexion;
     pthread_t hilo_memory_stick;
     if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_memory_stick, memory_stick) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);
         free(memory_stick);
-        return;
+        return false;
     }
     pthread_detach(hilo_memory_stick);
+    return true;
 }
 
 void enviar_pcb(int pid, int motivo){

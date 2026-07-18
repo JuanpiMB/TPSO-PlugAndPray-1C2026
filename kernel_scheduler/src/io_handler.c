@@ -86,23 +86,19 @@ void* manejar_io(t_IO* io) {
 bool despertar_proceso(int pid){
     t_pcb* pcb = buscar_pcb_por_pid(pid);
 
-    if(pcb == NULL){
-        log_error(logger, "No se encontro PCB por PID: %d", pcb->pid);
+    if (pcb == NULL) {
+        log_error(logger, "No se encontro PCB por PID: %d", pid);
         return false;
     }
 
-    bool exito;
-
     pthread_mutex_lock(&mutex_block);
-    exito = list_remove_element(estados->lista_block, pcb);
+    bool exito = list_remove_element(estados->lista_block, pcb);
     pthread_mutex_unlock(&mutex_block);
 
-    if(exito){
-        pthread_mutex_lock(&mutex_ready);
-        list_add(estados->lista_ready, pcb);
-        pthread_mutex_unlock(&mutex_ready);
+    if (exito) {
+        log_info(logger, "## %d - Pasa del estado BLOCKED al estado READY", pid);
+        encolar_en_ready(pcb);
     }
-    
-    free(pcb);
+
     return exito;
 }

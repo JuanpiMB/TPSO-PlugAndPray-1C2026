@@ -1,5 +1,7 @@
 #include "headers/cpu_handler.h"
 
+pthread_mutex_t mutex_pid;
+
 /**
  * Hilo que atiende los mensajes de una CPU ya conectada.
  * La CPU ya fue agregada a la lista global en conexion.c.
@@ -53,7 +55,7 @@ void* manejar_cpu(t_cpu* cpu) {
                     free(pcb->path_programa);
                     free(pcb);
                 }
-                void liberar_cpu(cpu);
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_MUTEX_CREATE: {
@@ -151,7 +153,7 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                void liberar_cpu(cpu);
+                liberar_cpu(cpu);
 
                 pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
@@ -176,7 +178,7 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                void liberar_cpu(cpu);
+                liberar_cpu(cpu);
 
                 pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
@@ -320,7 +322,6 @@ void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
     enviar_paquete(socket_io_sleep, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
-    return NULL;
 }
 
 void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
@@ -339,7 +340,6 @@ void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
     enviar_paquete(socket_io_stdout, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
-    return NULL;
 }
 
 void envio_paquete_KM(int pid, int dirFisica, int tamano){
@@ -360,5 +360,4 @@ void envio_paquete_KM(int pid, int dirFisica, int tamano){
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
-    return NULL;
 }

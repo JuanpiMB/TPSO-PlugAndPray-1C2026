@@ -2,6 +2,7 @@
 
 int main(int argc, char* argv[]) {
     inicializar_cpu(argc, argv);
+    sem_wait(&sem_tam_max_segmento_listo);//para saber que el kernel memory mando el tamaño maximo del segmento
     while (1) {
         sem_wait(&sem_pcb_disponible);
         sem_wait(&sem_contexto_listo);
