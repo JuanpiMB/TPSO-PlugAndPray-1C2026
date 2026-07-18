@@ -13,6 +13,6 @@ void manejar_cliente(int* pclient_socket);
 void* generar_estructura_para_conexion(Paquete* paquete, int socket);
 void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo);
 void generar_hilo_kernel_memory(void* estructura_conexion);
-void responder_escritura_correcta(int socket);
+void responder_escritura(int socket, int resultado);
 
 #endif /* CONEXION_H */
