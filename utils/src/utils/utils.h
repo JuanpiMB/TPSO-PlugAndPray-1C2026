@@ -115,6 +115,7 @@ typedef enum {
     CREAR_SEGMENTO,
     ELIMINAR_SEGMENTO,
     ELIMINAR_PROCESO,
+    FIN_COMPACTACION,
 } ComSchedulerKernelMemory;
 
 typedef enum {
@@ -123,6 +124,8 @@ typedef enum {
     ACTUALIZAR_CONTEXTO,
     PEDIDO_DATOS_SEGMENTO,
     DEVOLVER_TRADUCCION,
+    ENVIAR_LISTA_STICKS,
+    ENVIAR_STICK,
 } ComCpuMemory;
 
 typedef enum {
@@ -133,6 +136,7 @@ typedef enum {
     LEER_DE_MEMORIA_CPU,
     CONFIRMACION_ESCRITURA,
     CONFIRMACION_LECTURA_CPU,
+    LEER_DE_MEMORIA_COMPACTACION,
 } ComStickMemoryCPU;
 
 typedef enum {

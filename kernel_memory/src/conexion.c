@@ -93,6 +93,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
 void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
     if (tipo == NUEVA_CPU) {
         t_cpu* cpu = (t_cpu*) estructura_conexion;
+        list_add(lista_cpus, cpu);
         pthread_t hilo_cpu;
         if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);

@@ -186,13 +186,36 @@ void compactacion(){
         int limite = segmento_inicial->inicio + segmento_inicial->tam;
         t_segmento* segmento_a_compactar = obtener_segmento_de_tabla_proceso_por_inicio(limite);
         if (segmento_a_compactar != NULL){
+            int pid = obtener_pid_por_segmento(segmento_a_compactar);
+            leer_en_memoria(segmento_a_compactar->inicio, pid, segmento_a_compactar->tam, LEER_DE_MEMORIA_COMPACTACION);
             segmento_a_compactar->inicio = segmento_inicial->inicio;
             segmento_inicial->inicio = segmento_a_compactar->inicio + segmento_a_compactar->tam;
+            sem_wait(&sem_esperar_segmento_compactacion);
+            t_pedido_lectura* pedido = (t_pedido_lectura*) list_get(lista_pedidos_lectura_compactacion, 0);
+            escribir_en_memoria(segmento_a_compactar->inicio, pedido->datos, pedido->tam, pid);
+            sem_post(&sem_pedidos_lectura_compactacion);
         }
         else{
             juntar_segmentos_vecinos(segmento_inicial);
         }
     }
+}
+
+int obtener_pid_por_segmento(t_segmento* segmento){
+    bool _es_segmento(void* ptr){
+        t_segmento* segmento_actual = (t_segmento*) ptr;
+        return segmento_actual == segmento;
+    }
+    bool _es_tabla_con_segmento(void* ptr){
+        t_tabla_segmentos* tabla = (t_tabla_segmentos*) ptr;
+        return list_any_satisfy(tabla->segmentos, _es_segmento);
+    }
+    t_tabla_segmentos* tabla = list_find(lista_tablas_segmentos, _es_tabla_con_segmento);
+    if (tabla == NULL){
+        log_error(logger, "Error al encontrar el PID del segmento con ID %d", segmento->id);
+        return -1;
+    }
+    return tabla->pid;
 }
 
 t_segmento* obtener_segmento_de_tabla_proceso_por_inicio(int inicio){
@@ -391,6 +414,9 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_opera
         case LEER_DE_MEMORIA_SWAP:
             lista_pedidos = lista_pedidos_lectura_swap;
             break;
+        case LEER_DE_MEMORIA_COMPACTACION:
+            lista_pedidos = lista_pedidos_lectura_compactacion;
+            break;
         default:
             return;
     }
@@ -409,6 +435,10 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_opera
             break;
         case LEER_DE_MEMORIA_SWAP:
             asignar_bloques_de_swap(id_pedido);
+            break;
+        case LEER_DE_MEMORIA_COMPACTACION:
+            sem_post(&sem_esperar_segmento_compactacion);
+            sem_wait(&sem_pedidos_lectura_compactacion);
             break;
         default:
             break;

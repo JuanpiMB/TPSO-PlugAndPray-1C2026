@@ -41,6 +41,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 if (hilos_esperando_compactacion > 0) {
                     sem_post(&sem_esperar_compactacion);
                 }
+                avisar_fin_de_compactacion_a_scheduler();
                 break;
             case ELIMINAR_SEGMENTO:
                 pid = *(int*)paquete->campos[1].dato;
@@ -164,4 +165,16 @@ void eliminar_proceso(int pid){
     list_destroy_and_destroy_elements(tabla->bloques_segmentos, free);
     list_remove_element(lista_tablas_segmentos, tabla);
     free(tabla);
+}
+
+void avisar_fin_de_compactacion_a_scheduler() {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = FIN_COMPACTACION;
+    int tipo_codigo = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }

@@ -59,6 +59,6 @@ t_list* otener_bloques_de_segmento(int pid, int id_segmento);
 t_bloque_segmento* obtener_bloque_segmento_segun_num_bloque(int num_bloque, t_list* lista_bloques_segmentos);
 t_list* obtener_bloques_de_segmento(int pid, int id_segmento);
 void crear_hilo_desuspension(int pid);
-
+int obtener_pid_por_segmento(t_segmento* segmento);
 
 #endif /* _HEADERS_MEMORIA_H_ */

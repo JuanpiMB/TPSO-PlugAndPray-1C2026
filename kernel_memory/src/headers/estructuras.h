@@ -98,17 +98,22 @@ extern t_log* logger_debug; // Logger para debug.
 extern void* memoria_principal;
 extern t_list* lista_contextos; // Lista de contextos de procesos.
 extern t_list* lista_sticks; // Lista de memory sticks.
+extern t_list* lista_cpus; // Lista de CPUs.
 extern t_kernel_scheduler* kernel_scheduler;
 extern t_list* lista_segmentos_libres;
 extern t_list* lista_tablas_segmentos;
 extern t_list* lista_pedidos_lectura_io;
 extern t_list* lista_pedidos_lectura_swap;
+extern t_list* lista_pedidos_lectura_compactacion;
 extern t_swap* swap;
 extern int id_lectura_global;
 extern t_tabla_segmentos* tabla_procesos_desuspendiendose;
 extern sem_t mutex_desuspension;
 extern sem_t sem_esperar_compactacion;
+extern sem_t sem_esperar_segmento_compactacion;
+extern sem_t sem_pedidos_lectura_compactacion;
 extern int hilos_esperando_compactacion;
+
 
 
 

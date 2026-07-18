@@ -18,4 +18,6 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto);
 
 void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger);
 
+void enviar_msticks_con_tamaño(int socket);
+
 #endif /* HEADERS_CPU_HANDLER_H */

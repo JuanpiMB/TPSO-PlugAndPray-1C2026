@@ -16,4 +16,6 @@ t_contexto_proceso* obtener_contexto_proceso(int pid);
 
 void eliminar_proceso(int pid);
 
+void avisar_fin_de_compactacion_a_scheduler();
+
 #endif /* HEADERS_KERNEL_SCHEDULER_HANDLER_H */

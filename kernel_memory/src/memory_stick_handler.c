@@ -1,6 +1,7 @@
 #include <headers/memory_stick_handler.h>
 
 void* manejar_memory_stick(t_memory_stick* memory_stick) {
+    envio_mstick_a_cpus(memory_stick->tam);
     while (1) {
         Paquete* paquete = recibir_datos(memory_stick->socket, logger);
         if (paquete == NULL) {
@@ -28,6 +29,12 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
                 int id_pedido_swap = *(int*)paquete->campos[2].dato;
                 agregar_datos_a_pedido_lectura(id_pedido_swap, datos_swap, LEER_DE_MEMORIA_SWAP);
                 log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_swap);
+                break;
+            case LEER_DE_MEMORIA_COMPACTACION:
+                char* datos_compactacion = (char*)paquete->campos[1].dato;
+                int id_pedido_compactacion = *(int*)paquete->campos[2].dato;
+                agregar_datos_a_pedido_lectura(id_pedido_compactacion, datos_compactacion, LEER_DE_MEMORIA_COMPACTACION);
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_compactacion);
                 break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
@@ -62,6 +69,29 @@ void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void envio_mstick_a_cpus(int tam){
+    int cant_cpus = list_size(lista_cpus);
+    for(int i = 0; i < cant_cpus; i++){
+        t_cpu* cpu = list_get(lista_cpus, i);
+        enviar_mstick_con_tamaño(cpu->socket, tam);
+    }
+}
+
+void enviar_mstick_con_tamaño(int socket, int tam_stick){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ENVIAR_STICK;
+    int tipo_codigo_operacion = INT;
+    int tipo_tam = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    list_add(datos, &tam_stick);
+    list_add(tipos, &tipo_tam);
+    enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
 }

@@ -1,6 +1,7 @@
 #include <headers/cpu_handler.h>
 
 void* manejar_cpu(t_cpu* cpu) {
+    enviar_msticks_con_tamaño(cpu->socket);
     while (1) {
         Paquete* paquete = recibir_datos(cpu->socket, logger);
         if (paquete == NULL) {
@@ -157,6 +158,28 @@ void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger) {
     int tipo_tam_segmento = INT;
     list_add(datos, &tam_segmento);
     list_add(tipos, &tipo_tam_segmento);
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_msticks_con_tamaño(int socket){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ENVIAR_LISTA_STICKS;
+    int tipo_codigo_operacion = INT;
+    int tipo_tam = INT;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    int cant_sticks = list_size(lista_sticks);
+    int tipo_cant_sticks = INT;
+    list_add(datos, &cant_sticks);
+    list_add(tipos, &tipo_cant_sticks);
+    for(int i = 0; i < cant_sticks; i++){
+        t_memory_stick* stick = list_get(lista_sticks, i);
+        list_add(datos, &stick->tam);
+        list_add(tipos, &tipo_tam);
+    }
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
