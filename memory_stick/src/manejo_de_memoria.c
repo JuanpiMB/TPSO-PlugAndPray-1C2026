@@ -34,10 +34,11 @@ void manejo_comunicacion(int socket){
                     int tam = *(int*)paquete->campos[3].dato;
                     usleep(configuracion->memory_delay * 1000);
                     if (!escribir_memoria(inicio, datos, tam)) {
+                        responder_escritura(socket, false);
                         log_error(logger, "Error al escribir en memoria en socket %d", socket);
                         break;
                     }
-                    responder_escritura_correcta(socket);
+                    responder_escritura(socket, true);
                     break;
                 case LEER_DE_MEMORIA_IO:
                 case LEER_DE_MEMORIA_SWAP:
