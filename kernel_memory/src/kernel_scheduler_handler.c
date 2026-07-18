@@ -154,6 +154,7 @@ void eliminar_proceso(int pid){
         t_segmento* segmento = list_get(tabla->segmentos, 0);
         eliminar_segmento(pid, segmento->id);
     }
+
     list_destroy(segmentos);
 
     for (int i = 0; i < list_size(tabla->bloques_segmentos); i++) {

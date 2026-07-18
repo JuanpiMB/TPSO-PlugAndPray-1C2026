@@ -3,8 +3,8 @@
 
 #include "estructuras.h"
 #include "conexion.h"
-#include <headers/mmu.h>
-#include <headers/registros.h>
+#include "mmu.h"
+#include "registros.h"
 
 
 /**

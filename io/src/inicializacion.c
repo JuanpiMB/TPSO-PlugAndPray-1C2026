@@ -28,3 +28,5 @@ void inicializar_io(int argc, char* argv[]) {
     generar_hilo_kernel_scheduler((void*)kernel_scheduler);
     return;
 }
+
+

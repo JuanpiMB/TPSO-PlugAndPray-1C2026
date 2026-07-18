@@ -3,6 +3,8 @@
 
 #include <headers/estructuras.h>
 #include <headers/kernel_scheduler_handler.h>
+#include <headers/memoria.h>
+
 
 void* manejar_cpu(t_cpu* cpu);
 

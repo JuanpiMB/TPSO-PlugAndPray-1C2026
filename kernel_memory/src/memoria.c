@@ -341,6 +341,7 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
     list_add(datos, datos_a_enviar);
     list_add(tipos, &tipo_dato);
     enviar_paquete(socket, logger, datos, tipos);
+    free(datos_a_enviar);//aca habia un memory leak
     list_destroy(datos);
     list_destroy(tipos);
 }

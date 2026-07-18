@@ -19,7 +19,11 @@ int main(int argc, char* argv[]) {
         
         log_info(logger, "Recursos del PCB liberados");
 
-        enviar_pcb(pid_devuelto, motivo_desalojo);
+        // Solo avisamos explícitamente al Kernel si fue por fin de Quantum (o Seg Fault).
+        // Si fue SYSCALL o EXIT, el paquete ya viajó adentro de enviar_syscall().
+        if (motivo_desalojo == MOTIVO_INTERRUPCION || motivo_desalojo == MOTIVO_SEG_FAULT) {
+            enviar_pcb(pid_devuelto, motivo_desalojo);
+        }
     }
     sleep(1000000);
     return 0;

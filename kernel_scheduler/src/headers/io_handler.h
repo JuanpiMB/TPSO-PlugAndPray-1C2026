@@ -5,4 +5,11 @@
 
 void* manejar_io(t_IO* io);
 
+bool despertar_proceso(int pid);
+
+extern int socket_io_sleep;
+extern int socket_io_stdin;
+extern int socket_io_stdout;
+extern pthread_mutex_t mutex_io_sockets;
+
 #endif /* HEADERS_IO_HANDLER_H */

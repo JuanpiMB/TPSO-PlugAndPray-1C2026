@@ -1,5 +1,4 @@
 #include "headers/ciclo_instruccion.h"
-#include "headers/registros.h"
 
 bool desalojar_cpu;
 bool flag_interrupt;
@@ -141,6 +140,7 @@ t_list* decode(char* instruccion) {
 void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
     int codigo_instruccion = *(int*) list_get(instruccion_decodificada, 0);
     t_registros* reg = &pcb->registros;
+
 
     switch (codigo_instruccion) {
         case NOOP:
@@ -297,7 +297,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             uint32_t tamano = tamano_registro(registro_destino);
             uint32_t valor_a_escribir;
 
-            if (!leer_memoria(direccion_logica, tamano, &valor_a_escribir)) break;
+            if (!leer_memoria_logica(direccion_logica, tamano, &valor_a_escribir)) break;
             escribir_registro(reg, registro_destino, valor_a_escribir);
             break;
         }
@@ -309,7 +309,7 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             uint32_t tamano = tamano_registro(registro_origen);
             uint32_t direccion_a_escribir = leer_registro(reg, "DI");
 
-            escribir_memoria(direccion_a_escribir, &valor, tamano);
+            escribir_memoria_logica(direccion_a_escribir, &valor, tamano);
             break;
         }
         case COPY_MEM:{
@@ -321,8 +321,8 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             uint32_t tamano = leer_registro(reg, cant_escribir);
             void* buffer = malloc(tamano);
 
-            if(leer_memoria(dir_origen, tamano, buffer)){
-                escribir_memoria(dir_destino, buffer, tamano);
+            if(leer_memoria_logica(dir_origen, tamano, buffer)){
+                escribir_memoria_logica(dir_destino, buffer, tamano);
             }
             free(buffer);
             break;
@@ -341,17 +341,19 @@ void trim_instruccion(char** instruccion) {
 
 void pedir_instruccion() {
     int codigo_operacion = PEDIDO_INSTRUCCION;
-    int tipo_pid = INT;
-    int tipo_pc = UINT32;
+    int tipo_int = INT;
+    int tipo_uint32 = UINT32;
     t_list* datos = list_create();
     t_list* tipos = list_create();
     list_add(datos, &codigo_operacion);
     list_add(datos, &pcb_en_ejecucion->pid);
     list_add(datos, &pcb_en_ejecucion->registros.pc);
-    list_add(tipos, &codigo_operacion);
-    list_add(tipos, &tipo_pid);
-    list_add(tipos, &tipo_pc);
+    list_add(tipos, &tipo_int);
+    list_add(tipos, &tipo_int);
+    list_add(tipos, &tipo_uint32);
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
 }
 
 void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada){
@@ -368,7 +370,7 @@ void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada){
     list_add(tipos, &tipo_int);
 
     for(int i = 1; i < list_size(instruccion_decodificada); i++){
-        list_add(tipos, list_get(instruccion_decodificada, i));
+        list_add(datos, list_get(instruccion_decodificada, i));
         list_add(tipos, &tipo_str);
     }
 

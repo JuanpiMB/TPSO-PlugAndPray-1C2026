@@ -115,13 +115,14 @@ typedef enum {
     CREAR_SEGMENTO,
     ELIMINAR_SEGMENTO,
     ELIMINAR_PROCESO,
-} ComKernelMemory;
+} ComSchedulerKernelMemory;
 
 typedef enum {
     PEDIDO_INSTRUCCION,
     PEDIR_CONTEXTO,
     ACTUALIZAR_CONTEXTO,
     PEDIDO_DATOS_SEGMENTO,
+    DEVOLVER_TRADUCCION,
 } ComCpuMemory;
 
 typedef enum {
@@ -130,6 +131,8 @@ typedef enum {
     LEER_DE_MEMORIA_IO,
     LEER_DE_MEMORIA_SWAP,
     LEER_DE_MEMORIA_CPU,
+    CONFIRMACION_ESCRITURA,
+    CONFIRMACION_LECTURA_CPU,
 } ComStickMemoryCPU;
 
 typedef enum {
@@ -172,6 +175,7 @@ typedef enum {
     MOTIVO_SYSCALL,        // bloqueante: el scheduler ya recibió la syscall aparte
     MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
     MOTIVO_SEG_FAULT,      // para la MMU
+    MOTIVO_DESALOJO_POR_PRIORIDAD,
 } MotivoDesalojo;          //offset para no confundir con otros enums
 
 typedef enum {

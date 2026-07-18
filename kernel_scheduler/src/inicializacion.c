@@ -19,6 +19,10 @@ pthread_mutex_t mutex_suspended_block;
 t_cola_prioridades** colas_multinivel = NULL;
 int cantidad_prioridades = 0;
 
+int socket_io_sleep = -1;
+int socket_io_stdin = -1;
+int socket_io_stdout = -1;
+pthread_mutex_t mutex_io_sockets = PTHREAD_MUTEX_INITIALIZER;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -83,4 +87,8 @@ void inicializar_semaforos(){
 void inicializar_cola_multinivel(){
     cola_multinivel = malloc(sizeof(t_cola_prioridades));
     cola_multinivel->cola = queue_create();
+}
+
+void inicializar_diccionario(){
+    diccionario_pcb = dictionary_create();
 }
