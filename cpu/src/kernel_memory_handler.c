@@ -21,7 +21,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
             case PEDIR_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
-            case DEVOLVER_TRADUCCION:{
+            case DEVOLVER_DATOS_SEGMENTO:{
                 int resultado_operacion = *(int*)paquete->campos[2].dato;
                 bool exito = (resultado_operacion != 0);
 

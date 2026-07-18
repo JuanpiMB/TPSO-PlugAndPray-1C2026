@@ -1,7 +1,7 @@
 #include <headers/memory_stick_handler.h>
 
 void* manejar_memory_stick(t_memory_stick* memory_stick) {
-    envio_mstick_a_cpus(memory_stick->tam);
+    
     while (1) {
         Paquete* paquete = recibir_datos(memory_stick->socket, logger);
         if (paquete == NULL) {
@@ -16,6 +16,7 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
                 memory_stick->tam = tam;
                 agregar_segmento_libre(tam);
                 enviar_tam_a_scheduler(tam);
+                envio_mstick_a_cpus(memory_stick->tam);
                 log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
                 break;
             case LEER_DE_MEMORIA_IO:
@@ -84,7 +85,7 @@ void envio_mstick_a_cpus(int tam){
 void enviar_mstick_con_tamaño(int socket, int tam_stick){
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = ENVIAR_STICK;
+    int codigo_operacion = AVISO_NUEVA_MEMORY_STICK;
     int tipo_codigo_operacion = INT;
     int tipo_tam = INT;
     list_add(datos, &codigo_operacion);

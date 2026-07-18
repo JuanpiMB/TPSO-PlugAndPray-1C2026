@@ -2,6 +2,8 @@
 
 void* manejar_cpu(t_cpu* cpu) {
     enviar_msticks_con_tamaño(cpu->socket);
+    sleep(2);
+    enviar_tam_max_segmento(cpu->socket);
     while (1) {
         Paquete* paquete = recibir_datos(cpu->socket, logger);
         if (paquete == NULL) {
@@ -146,7 +148,7 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
 void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = PEDIDO_DATOS_SEGMENTO;
+    int codigo_operacion = DEVOLVER_DATOS_SEGMENTO;
     int tipo_codigo_operacion = INT;
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
@@ -180,6 +182,22 @@ void enviar_msticks_con_tamaño(int socket){
         list_add(datos, &stick->tam);
         list_add(tipos, &tipo_tam);
     }
+    enviar_paquete(socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_tam_max_segmento(int socket){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ENVIAR_TAM_MAX_SEGMENTO;
+    int tipo_codigo_operacion = INT;
+    int tipo_tam_max_segmento = INT;
+    int tam_max_segmento = configuracion->segment_max_size;
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+    list_add(datos, &tam_max_segmento);
+    list_add(tipos, &tipo_tam_max_segmento);
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);

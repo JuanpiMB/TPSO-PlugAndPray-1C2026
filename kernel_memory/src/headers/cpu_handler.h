@@ -20,4 +20,6 @@ void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger);
 
 void enviar_msticks_con_tamaño(int socket);
 
+void enviar_tam_max_segmento(int socket);
+
 #endif /* HEADERS_CPU_HANDLER_H */
