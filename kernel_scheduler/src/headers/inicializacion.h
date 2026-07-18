@@ -16,8 +16,6 @@ void inicializar_kernel_scheduler(int argc, char* argv[]);
 
 void inicializar_listas();
 
-void inicializar_cola_multinivel();
-
 void inicializar_semaforos();
 
 extern int socket_io_sleep;

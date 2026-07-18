@@ -11,7 +11,7 @@ t_memory_stick* conectarse_a_memory_stick();
 t_kernel_scheduler* conectarse_a_kernel_scheduler();
 void generar_hilo_kernel_scheduler(void* estructura_conexion);
 void generar_hilo_kernel_memory(void* estructura_conexion);
-void generar_hilo_memory_stick(void* estructura_conexion);
+bool generar_hilo_memory_stick(void* estructura_conexion);
 void enviar_pcb(int pid, int motivo);
 
 extern int32_t tam_max_segmento;

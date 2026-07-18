@@ -25,8 +25,8 @@ typedef struct CONFIGURACION{
     char* ip_kernel_memory;
     char* puerto_kernel_scheduler;
     char* ip_kernel_scheduler;
-    char* puerto_memory_stick;
-    char* ip_memory_stick;
+    t_list* puerto_memory_sticks;
+    t_list* ip_memory_sticks;
 } t_configuracion;
 
 typedef struct KernelMemory {
@@ -34,7 +34,9 @@ typedef struct KernelMemory {
 } t_kernel_memory;
 
 typedef struct MemoryStick {
+    int id;      // = posición en la que se conectó (0, 1, 2...), asignado localmente
     int socket;
+    uint32_t tam;
 } t_memory_stick;
 
 typedef struct KernelScheduler {
@@ -82,8 +84,6 @@ extern t_pcb* pcb_en_ejecucion; // PCB del proceso en ejecución.
 extern char* instruccion_actual; // Instrucción actual en ejecución.
 extern t_kernel_memory* kernel_memory;
 extern t_kernel_scheduler* kernel_scheduler;
-extern t_memory_stick** memory_stick;
-extern int cantidad_memory_sticks;
 extern sem_t sem_instruccion_recibida; // Semáforo para indicar que se ha recibido una instrucción.
 extern sem_t sem_pcb_disponible; // Semáforo para indicar que el PCB está disponible.
 extern sem_t sem_contexto_listo; //Semaforo para indicar que el contexto de la instruccion ya esta listo.
@@ -99,7 +99,8 @@ extern uint8_t* destino_lectura_compartido;  //donde se guardan las lecturas de 
 extern sem_t traduccion_devuelta;
 extern bool resultado_traduccion_memoria;
 extern uint32_t dirfisica_resultado_compartido;  //donde se guardan la direccion fisica de memoria
-
+extern int tam_max_segmento;
+extern sem_t sem_tam_max_segmento_listo;
 
 
 

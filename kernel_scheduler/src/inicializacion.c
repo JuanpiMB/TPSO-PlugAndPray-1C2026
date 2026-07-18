@@ -3,10 +3,10 @@
 t_log*logger = NULL;
 t_estados* estados = NULL;
 t_list* lista_cpus = NULL;
-t_cola_prioridades* cola_multinivel = NULL;
 t_kernel_memory* kernel_memory = NULL; // Estructura para la conexión con Kernel Memory.
 int proximo_pid = 0; // Variable para asignar el próximo PID disponible.
 sem_t sem_cpus_libres;
+sem_t sem_planificador_listo;
 sem_t sem_ready;
 sem_t sem_new;
 pthread_mutex_t mutex_ready;
@@ -23,6 +23,8 @@ int socket_io_sleep = -1;
 int socket_io_stdin = -1;
 int socket_io_stdout = -1;
 pthread_mutex_t mutex_io_sockets = PTHREAD_MUTEX_INITIALIZER;
+
+t_dictionary* diccionario_pcb;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -47,13 +49,17 @@ void inicializar_kernel_scheduler(int argc, char* argv[]) {
 
     inicializar_listas();
     inicializar_semaforos();
+    inicializar_diccionario();
 
     conectarse_a_kernel_memory();
     generar_hilo_kernel_memory();
+
     iniciar_servidor_kernel_scheduler();
     crear_hilo_escucha();
-    crear_proceso(argv[2], 0);
+
     iniciar_hilo_planificador_corto_plazo();
+
+    crear_proceso(argv[2], 0);
     iniciar_hilo_planificador_largo_plazo();
     return;
 }
@@ -75,6 +81,7 @@ void inicializar_semaforos(){
     sem_init(&sem_cpus_libres, 0, 0);
     sem_init(&sem_ready, 0, 0);
     sem_init(&sem_new, 0, 0);
+    sem_init(&sem_planificador_listo, 0, 0);
     pthread_mutex_init(&mutex_ready, NULL);
     pthread_mutex_init(&mutex_exec, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
@@ -82,11 +89,6 @@ void inicializar_semaforos(){
     pthread_mutex_init(&mutex_block, NULL);
     pthread_mutex_init(&mutex_suspended_ready, NULL);
     pthread_mutex_init(&mutex_suspended_block, NULL);
-}
-
-void inicializar_cola_multinivel(){
-    cola_multinivel = malloc(sizeof(t_cola_prioridades));
-    cola_multinivel->cola = queue_create();
 }
 
 void inicializar_diccionario(){

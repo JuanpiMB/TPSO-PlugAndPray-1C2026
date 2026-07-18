@@ -21,7 +21,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
             case PEDIR_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
-            case DEVOLVER_TRADUCCION:{
+            case DEVOLVER_DATOS_SEGMENTO:{
                 int resultado_operacion = *(int*)paquete->campos[2].dato;
                 bool exito = (resultado_operacion != 0);
 
@@ -33,6 +33,25 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 } else log_error(logger, "Error de traduccion recibido de Kernel Memory (SEG_FAULT)");
                 resultado_traduccion_memoria = exito;
                 sem_post(&traduccion_devuelta);
+                break;
+            }
+            case ENVIAR_LISTA_STICKS: {
+                int cant_sticks_kernel = *(int*)paquete->campos[1].dato;
+                for (int i = 0; i < cant_sticks_kernel; i++) {
+                    int tam = *(int*)paquete->campos[2 + i].dato;
+                    conectar_siguiente_memory_stick(tam);
+                }
+                break;
+            }
+            case AVISO_NUEVA_MEMORY_STICK: {
+                int tam = *(int*)paquete->campos[1].dato;
+                conectar_siguiente_memory_stick(tam);
+                break;
+            }
+            case ENVIAR_TAM_MAX_SEGMENTO: {
+                tam_max_segmento = *(int*)paquete->campos[1].dato;
+                log_info(logger, "Tamaño máximo de segmento recibido: %d", tam_max_segmento);
+                sem_post(&sem_tam_max_segmento_listo);
                 break;
             }
             default:

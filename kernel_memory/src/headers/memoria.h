@@ -50,6 +50,6 @@ int marcar_bloque_ocupado(int bloque);
 int marcar_bloque_libre(int bloque);
 int cant_bloques_necesarios_para_segmento(int tam_segmento);
 void enviar_parte_segmento_a_swap(char* datos, int num_bloque, int tam);
-t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento);
+t_bloque_segmento* crear_bloque(int num_bloque, int pid, int id_segmento, int tam_segmento);
 void asignar_bloques_de_swap(int id_pedido);
 #endif /* _HEADERS_MEMORIA_H_ */

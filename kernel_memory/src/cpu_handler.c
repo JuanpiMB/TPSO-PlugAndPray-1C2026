@@ -46,7 +46,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 recibir_contexto(paquete, contexto_envio);
                 log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid_envio, cpu->socket);
                 break;
-            case PEDIR_TRADUCCION:{
+            case PEDIDO_DATOS_SEGMENTO:{
                 int pid = *(int*)paquete->campos[1].dato;
                 int id_segmento = *(int*)paquete->campos[2].dato;
                 int desplazamiento = *(int*)paquete->campos[3].dato;
@@ -152,7 +152,7 @@ void responder_traduccion(int socket, int dir_fisica, int resultado_operacion) {
     t_list* tipos = list_create();
 
     int tipo_int = INT;
-    int codigo_operacion = DEVOLVER_TRADUCCION;
+    int codigo_operacion = DEVOLVER_DATOS_SEGMENTO;
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
 

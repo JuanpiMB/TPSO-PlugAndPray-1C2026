@@ -99,6 +99,7 @@ extern t_kernel_memory* kernel_memory; // Estructura para la conexión con Kerne
 extern int proximo_pid; // Variable para asignar el próximo PID disponible.
 
 //semaforos
+extern sem_t sem_planificador_listo; //semaforo para indicar que el planificador corto plazo leyo el algoritmo de planificacion y esta listo
 extern sem_t sem_cpus_libres; // Semáforo para indicar la cantidad de CPUs libres
 extern sem_t sem_ready; // Semáforo para indicar la cantidad de procesos en READY
 extern sem_t sem_new; // Semáforo para indicar la cantidad de procesos en NEW

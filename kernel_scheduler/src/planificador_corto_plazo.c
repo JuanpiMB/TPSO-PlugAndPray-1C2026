@@ -76,94 +76,6 @@ void cancelar_timer_quantum(t_cpu* cpu) {
 
 int cantidad_colas(t_list*);
 
-
-// ======== TIMER DE SLEEP (mismo patrón que el de quantum) ========
-/*
-typedef struct {
-    int pid;
-    int tiempo_ms;
-    pthread_t timer_thread;
-    bool activo;
-} t_sleep_timer;
-
-static t_list* timers_sleep_activos = NULL;
-static pthread_mutex_t mutex_timers_sleep = PTHREAD_MUTEX_INITIALIZER;
-
-
-static void sleep_expirado(int pid) {
-    log_info(logger, "## %d - Fin de SLEEP, pasa a READY", pid);
-    despertar_proceso(pid);
-}
-
-static void* timer_sleep_thread(void* arg) {
-    t_sleep_timer* timer = (t_sleep_timer*)arg;
-    usleep(timer->tiempo_ms * 1000);
-
-    pthread_mutex_lock(&mutex_timers_sleep);
-    if (timer->activo) {
-        timer->activo = false;
-        sleep_expirado(timer->pid);
-    }
-    list_remove_element(timers_sleep_activos, timer);
-    pthread_mutex_unlock(&mutex_timers_sleep);
-
-    free(timer);
-    return NULL;
-}
-
-// Se llama al recibir SYSCALL_SLEEP
-void iniciar_timer_sleep(int pid, int tiempo_ms) {
-    t_sleep_timer* timer = malloc(sizeof(t_sleep_timer));
-    timer->pid = pid;
-    timer->tiempo_ms = tiempo_ms;
-    timer->activo = true;
-
-    pthread_mutex_lock(&mutex_timers_sleep);
-    if (timers_sleep_activos == NULL) timers_sleep_activos = list_create();
-    list_add(timers_sleep_activos, timer);
-    pthread_mutex_unlock(&mutex_timers_sleep);
-
-    pthread_create(&timer->timer_thread, NULL, timer_sleep_thread, timer);
-    pthread_detach(timer->timer_thread);
-}
-
-// Para terminar un proceso mientras está dormido
-void cancelar_timer_sleep(int pid) {
-    pthread_mutex_lock(&mutex_timers_sleep);
-    if (timers_sleep_activos) {
-        for (int i = 0; i < list_size(timers_sleep_activos); i++) {
-            t_sleep_timer* timer = list_get(timers_sleep_activos, i);
-            if (timer->pid == pid && timer->activo) {
-                timer->activo = false;
-                break;
-            }
-        }
-    }
-    pthread_mutex_unlock(&mutex_timers_sleep);
-}
-
-//mueve el PCB de BLOCKED a READY
-void despertar_proceso(int pid) {
-    t_pcb* pcb = NULL;
-    pthread_mutex_lock(&mutex_block);
-    for (int i = 0; i < list_size(estados->lista_block); i++) {
-        t_pcb* candidato = list_get(estados->lista_block, i);
-        if (candidato->pid == pid) {
-            pcb = list_remove(estados->lista_block, i);
-            break;
-        }
-    }
-    pthread_mutex_unlock(&mutex_block);
-
-    if (pcb == NULL) {
-        log_error(logger, "despertar_proceso: PID %d no encontrado en BLOCKED", pid);
-        return;
-    }
-
-    encolar_en_ready(pcb);
-}
-*/
-
 static int algoritmo_actual;
 static t_cola_prioridades** colas_multinivel = NULL;
 static int cantidad_niveles = 0;
@@ -185,6 +97,8 @@ void* hilo_planificador_corto_plazo(void* args){
             colas_multinivel[i]->quantum = configuracion->rr_quantum;
         }
     }
+
+    sem_post(&sem_planificador_listo);//avisa que ya se leyo el algoritmo planificador
 
     switch (algoritmo_actual)
     {
@@ -507,17 +421,16 @@ void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva) {
 
     if (algoritmo_actual == MULTINIVEL) {
         int nivel_anterior = pcb->prioridad_efectiva;
-        t_list* elementos = colas_multinivel[nivel_anterior]->cola->elements;
 
         pthread_mutex_lock(&mutex_colas_multinivel);
-        for (int i = 0; i < list_size(colas_multinivel[nivel_anterior]); i++) {
-            if (list_get(colas_multinivel[nivel_anterior], i) == pcb) {
-                list_remove(colas_multinivel[nivel_anterior], i);
+        t_list* elementos = colas_multinivel[nivel_anterior]->cola->elements;
+        for (int i = 0; i < list_size(elementos); i++) {
+            if (list_get(elementos, i) == pcb) {
+                list_remove(elementos, i);
                 queue_push(colas_multinivel[nueva_prioridad_efectiva]->cola, pcb);
                 break;
             }
         }
-        // Si no lo encontró en ninguna cola (estaba en EXEC), no hay nada físico que mover
         pthread_mutex_unlock(&mutex_colas_multinivel);
     }
 

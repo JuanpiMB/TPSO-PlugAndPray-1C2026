@@ -1,28 +1,61 @@
 #include <headers/mmu.h>
 
 
-// int tam_max_segmento;
+int tam_max_segmento;
 
-// En mmu.c — datos de mentira, estructura de verdad:
-t_list* tabla_segmentos_local;        // la poblará guardar_contexto; HOY la puebla el test
-uint32_t tam_sticks[] = {16, 32, 16}; // lo poblará el contrato con Memory; HOY hardcodeado
-int cant_sticks = 3;
-int tam_max_segmento = 16; // lo poblará INFO_MEMORIA; HOY fijo
+static t_list* memory_sticks = NULL;// en orden de conexión; índice == id
+static pthread_mutex_t mutex_memory_sticks = PTHREAD_MUTEX_INITIALIZER;
+
+void inicializar_memory_sticks() {
+    memory_sticks = list_create();
+}
+
+void conectar_siguiente_memory_stick(int tam) {
+    pthread_mutex_lock(&mutex_memory_sticks);
+    int indice = list_size(memory_sticks);
+    pthread_mutex_unlock(&mutex_memory_sticks);
+
+    if (indice >= list_size(configuracion->ip_memory_sticks)) {
+        log_error(logger, "Kernel Memory avisó una stick #%d, pero cpu.config solo tiene %d configuradas",
+                  indice, list_size(configuracion->ip_memory_sticks));
+        return;
+    }
+
+    char* ip = list_get(configuracion->ip_memory_sticks, indice);
+    char* puerto = list_get(configuracion->puerto_memory_sticks, indice);
+
+    t_memory_stick* nueva = conectarse_a_memory_stick(ip, puerto);
+    if (nueva == NULL) {
+        log_error(logger, "No se pudo conectar a la Memory Stick #%d (%s:%s)", indice, ip, puerto);
+        return;
+    }
+    nueva->id = indice;
+    nueva->tam = (uint32_t) tam;
+
+    if (!generar_hilo_memory_stick((void*) nueva)) {
+        // generar_hilo_memory_stick ya liberó `nueva` si falló; no la agregamos a la lista
+        log_error(logger, "No se pudo iniciar el hilo de escucha para la Memory Stick #%d", indice);
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_memory_sticks);
+    list_add(memory_sticks, nueva);
+    pthread_mutex_unlock(&mutex_memory_sticks);
+
+    log_info(logger, "Memory Stick #%d conectada (%s:%s), tamaño=%d", indice, ip, puerto, tam);
+}
+
+t_memory_stick* obtener_memory_stick(int indice) {
+    pthread_mutex_lock(&mutex_memory_sticks);
+    t_memory_stick* stick = list_get(memory_sticks, indice);
+    pthread_mutex_unlock(&mutex_memory_sticks);
+    return stick;
+}
 
 bool leer_memoria_logica(uint32_t dir_logica, uint32_t tamano, void *buffer_destino){
     uint32_t num_segmento;
     uint32_t desplazamiento;
     traducir_direccion(dir_logica, &num_segmento, &desplazamiento);
-    //uint32_t dir_base;
-    //uint32_t limite;
-
-    /*if (!obtener_base_y_limite(num_segmento, &dir_base, &limite) ||
-        !validar_acceso_segmento(desplazamiento, tamano, limite)) {
-        log_error(logger, "SEG_FAULT: segmento %u, desplazamiento %u, tamano %u", num_segmento, desplazamiento, tamano);
-        motivo_desalojo = MOTIVO_SEG_FAULT;
-        desalojar_cpu = true;
-        return false;
-    }*/
 
     uint32_t dir_fisica;
 
@@ -33,7 +66,6 @@ bool leer_memoria_logica(uint32_t dir_logica, uint32_t tamano, void *buffer_dest
         return false;
     }
 
-    //dir_fisica = obtener_direccion_fisica(dir_base, desplazamiento);
     uint8_t* datos_leidos = (uint8_t*) buffer_destino;
 
     bool lectura_anterior = true;
@@ -46,7 +78,7 @@ bool leer_memoria_logica(uint32_t dir_logica, uint32_t tamano, void *buffer_dest
             return false;
         }
 
-        uint32_t espacio_disponible = tam_sticks[num_stick] - stick_offset;
+        uint32_t espacio_disponible = obtener_memory_stick(num_stick)->tam - stick_offset;;
         uint32_t tam_a_leer;
         if (espacio_disponible >= tamano) tam_a_leer = tamano;
         if (espacio_disponible < tamano) tam_a_leer = espacio_disponible;
@@ -69,16 +101,6 @@ bool escribir_memoria_logica(uint32_t dir_logica, void *datos, uint32_t tamano){
     uint32_t num_segmento;
     uint32_t desplazamiento;
     traducir_direccion(dir_logica, &num_segmento, &desplazamiento);
-    //uint32_t dir_base;
-    //uint32_t limite;
-
-    /*if (!obtener_base_y_limite(num_segmento, &dir_base, &limite) ||
-        !validar_acceso_segmento(desplazamiento, tamano, limite)) {
-        log_error(logger, "SEG_FAULT: segmento %u, desplazamiento %u, tamano %u", num_segmento, desplazamiento, tamano);
-        motivo_desalojo = MOTIVO_SEG_FAULT;
-        desalojar_cpu = true;
-        return false;
-    }*/
 
     uint32_t dir_fisica;
 
@@ -89,7 +111,6 @@ bool escribir_memoria_logica(uint32_t dir_logica, void *datos, uint32_t tamano){
         return false;
     }
 
-    //dir_fisica = obtener_direccion_fisica(dir_base, desplazamiento);
     uint8_t* datos_restantes = (uint8_t*) datos;
 
     bool escritura_anterior = true;
@@ -102,7 +123,7 @@ bool escribir_memoria_logica(uint32_t dir_logica, void *datos, uint32_t tamano){
             return false;
         }
 
-        uint32_t espacio_disponible = tam_sticks[num_stick] - stick_offset;
+        uint32_t espacio_disponible = obtener_memory_stick(num_stick)->tam - stick_offset;
         uint32_t tam_a_escribir;
         if (espacio_disponible >= tamano) tam_a_escribir = tamano;
         if (espacio_disponible < tamano) tam_a_escribir = espacio_disponible;
@@ -125,42 +146,24 @@ void traducir_direccion(uint32_t dir_logica, uint32_t *num_segmento, uint32_t *d
     *desplazamiento_segmento = dir_logica % tam_max_segmento;
 }
 
-uint32_t obtener_direccion_fisica(uint32_t dir_base, uint32_t desplazamiento){
-    return dir_base + desplazamiento;
-}
-
-bool obtener_base_y_limite(uint32_t num_segmento, uint32_t *dir_base, uint32_t *limite){
-    bool _es_segmento(void* ptr){
-        t_segmento* segmento = (t_segmento*) ptr;
-        return segmento->id == num_segmento;
-    }
-    
-    t_segmento* segmento = list_find(tabla_segmentos_local, _es_segmento);
-    if (segmento == NULL)return false;
-
-    *dir_base = segmento->inicio;
-    *limite = segmento->tam;
-    return true;
-    // obtener la base y limite del segmento
-}
-
 bool descomposicion_dir_fisica(uint32_t dir_fisica, uint32_t* num_stick, uint32_t* desplazamiento){
-    uint32_t resto = dir_fisica; // lo que hay que buscar
-    for (int i = 0; i < cant_sticks; i++)
+    uint32_t resto = dir_fisica;
+    pthread_mutex_lock(&mutex_memory_sticks);
+    int cant = list_size(memory_sticks);
+    for (int i = 0; i < cant; i++)
     {
-        if (resto < tam_sticks[i])//se calcula con los tamaños al no tener guardado en ningun lugar el inicio y final de cada stick
+        t_memory_stick* stick = list_get(memory_sticks, i);
+        if (resto < stick->tam)
         {
             *num_stick = i;
             *desplazamiento = resto;
+            pthread_mutex_unlock(&mutex_memory_sticks);
             return true;
         }
-        resto -= tam_sticks[i];
+        resto -= stick->tam;
     }
+    pthread_mutex_unlock(&mutex_memory_sticks);
     return false;
-}
-
-bool validar_acceso_segmento(uint32_t desplazamiento, uint32_t tamano, uint32_t limite){
-    return (desplazamiento + tamano) <= limite;
 }
 
 void enviar_datos_a_memory_stick(uint32_t num_stick, uint8_t *datos_a_escribir, uint32_t dir_fisica, uint32_t tam_a_escribir){
@@ -185,7 +188,7 @@ void enviar_datos_a_memory_stick(uint32_t num_stick, uint8_t *datos_a_escribir, 
     list_add(tipos, &tipo_uint32);
     list_add(tipos, &tipo_buffer);
 
-    enviar_paquete(memory_stick[num_stick]->socket, logger, datos, tipos);
+    enviar_paquete(obtener_memory_stick(num_stick)->socket, logger, datos, tipos);
     
     list_destroy(datos);
     list_destroy(tipos);    
@@ -206,14 +209,14 @@ void pedir_lectura(uint32_t num_stick, uint32_t stick_offset, uint32_t cant_lect
     list_add(tipos, &tipo_uint32);
     list_add(tipos, &tipo_uint32);
 
-    enviar_paquete(memory_stick[num_stick]->socket, logger, datos, tipos);
+    enviar_paquete(obtener_memory_stick(num_stick)->socket, logger, datos, tipos);
 
     list_destroy(datos);
     list_destroy(tipos);
 }
 
 bool pedir_traduccion(int pid, uint32_t num_segmento, uint32_t desplazamiento, uint32_t tamano, uint32_t* dir_fisica_resultado){
-    int codigo_operacion = PEDIR_TRADUCCION;
+    int codigo_operacion = PEDIDO_DATOS_SEGMENTO;
     TipoDato tipo_int = INT;
     TipoDato tipo_uint32 = UINT32;
     t_list* datos = list_create();
