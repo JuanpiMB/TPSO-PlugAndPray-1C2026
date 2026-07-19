@@ -49,11 +49,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "Código de operación ELIMINAR_SEGMENTO recibido del kernel scheduler en socket %d: pid=%d, id_segmento=%d", kernel_scheduler->socket, pid, id_segmento);
                 eliminar_segmento(pid, id_segmento);
                 break;
-            case ELIMINAR_PROCESO:
-                pid = *(int*)paquete->campos[1].dato;
-                log_info(logger, "Código de operación ELIMINAR_PROCESO recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
-                eliminar_proceso(pid);
-                break;
+
             case PEDIDO_LECTURA_IO:
                 pid = *(int*)paquete->campos[1].dato;
                 direccion_fisica = *(int*)paquete->campos[2].dato;
@@ -85,87 +81,6 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     return NULL;
 }
 
-t_list* obtener_programa(char* path){
-    t_list* programa = list_create();
-    char* linea_codigo = malloc(sizeof(char)*100);
-    char* path_carpeta = configuracion->scripts_basepath;
-    char* path_completo = string_new();
-    string_append(&path_completo, path_carpeta);
-    string_append(&path_completo, path);
-    FILE* archivo = fopen(path_completo, "r");
-    size_t len = 0;
-    ssize_t read;
-    while((read = getline(&linea_codigo, &len, archivo)) != -1){
-        list_add(programa,linea_codigo);
-        linea_codigo = malloc(sizeof(char)*100);
-    }
-    free(linea_codigo);
-    fclose(archivo);
-    free(path_completo);
-    return programa;
-}
-
-void inicializar_registros(t_contexto_proceso* contexto) {
-    contexto->registros.pc = 0;
-    contexto->registros.ax = 0;
-    contexto->registros.bx = 0;
-    contexto->registros.cx = 0;
-    contexto->registros.dx = 0;
-    contexto->registros.eax = 0;
-    contexto->registros.ebx = 0;
-    contexto->registros.ecx = 0;
-    contexto->registros.edx = 0;
-    contexto->registros.si = 0;
-    contexto->registros.di = 0;
-}
-
-t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
-    t_contexto_proceso* contexto = malloc(sizeof(t_contexto_proceso));
-    if (!contexto) {
-        log_error(logger, "No se pudo asignar memoria para contexto");
-        return NULL;
-    }
-    contexto->pid = pid;
-    inicializar_registros(contexto);
-    contexto->programa = obtener_programa(path_programa);
-    if (contexto->programa == NULL) {
-        log_error(logger, "No se pudo cargar el programa para PID %d", pid);
-        free(contexto);
-        return NULL;
-    }
-    return contexto;
-}
-
-t_contexto_proceso* obtener_contexto_proceso(int pid) {
-    bool _es_pid(void* ptr){
-        t_contexto_proceso* contexto = (t_contexto_proceso*) ptr;
-        return contexto->pid == pid;
-    }
-    return list_find(lista_contextos, _es_pid);
-}
-
-void eliminar_proceso(int pid){
-    t_contexto_proceso* contexto = obtener_contexto_proceso(pid);
-    list_remove_element(lista_contextos, contexto);
-    list_destroy(contexto->programa);
-    free(contexto);
-    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
-    t_list* segmentos = tabla->segmentos;
-    while(list_size(segmentos) < 0){
-        t_segmento* segmento = list_get(tabla->segmentos, 0);
-        eliminar_segmento(pid, segmento->id);
-    }
-
-    list_destroy(segmentos);
-
-    for (int i = 0; i < list_size(tabla->bloques_segmentos); i++) {
-        t_bloque_segmento* bloque_segmento = list_get(tabla->bloques_segmentos, i);
-        marcar_bloque_libre(bloque_segmento->num_bloque);
-    }
-    list_destroy_and_destroy_elements(tabla->bloques_segmentos, free);
-    list_remove_element(lista_tablas_segmentos, tabla);
-    free(tabla);
-}
 
 void avisar_fin_de_compactacion_a_scheduler() {
     t_list* datos = list_create();

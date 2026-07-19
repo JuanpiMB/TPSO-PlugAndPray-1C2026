@@ -7,6 +7,28 @@
 
 // Estructuras de datos
 
+typedef struct KERNEL_SCHEDULER {
+    int socket;
+} t_kernel_scheduler;
+
+typedef struct CPU {
+    int socket;
+    int identificador;
+    bool conectada;
+} t_cpu;
+
+typedef struct MEMORY_STICK {
+    int socket;
+    int tam;
+} t_memory_stick;
+typedef struct Swap {
+    int socket;
+    int tam_swap;
+    int tam_bloque;
+    void* bitmap_data;
+    t_bitarray* bitmap_bloques;
+} t_swap;
+
 /**
  * Estructura que representa la configuracion del proceso storage.
  * Contiene el puerto de escucha, configuracion de fresh start,
@@ -20,7 +42,8 @@
  * log_level: Nivel de logueo.
  */
 typedef struct CONFIGURACION{
-    char* puerto_escucha;
+    char* puerto_escucha_memoria_contextos_ejecucion;
+    char* puerto_escucha_memoria_usuario;
     t_log_level log_level;
     int segment_max_size;
     int allocation_strategy;
@@ -29,46 +52,38 @@ typedef struct CONFIGURACION{
     char* scripts_basepath;
 } t_configuracion;
 
+typedef struct {
+    t_dictionary* diccionario_contextos_ejecucion;
+    t_list* lista_cpus;
+    t_kernel_scheduler* kernel_scheduler;
+    int socket_servidor;
+    pthread_mutex_t mutex_diccionario_contextos_ejecucion;
+} t_memoria_instrucciones_contextos;
+
 typedef struct CONTEXTO_PROCESO {
     int pid;
-    t_list* programa;
-    t_registros registros;
-    t_list* segmentos;
+    t_list* instrucciones;
+    t_registros* registros;
+    t_tabla_segmentos* tabla_segmentos;
+    pthread_mutex_t mutex_contexto;
 }t_contexto_proceso;
 
-typedef struct KERNEL_SCHEDULER {
-    int socket;
-} t_kernel_scheduler;
-
-typedef struct CPU {
-    int socket;
-    int identificador;
-} t_cpu;
-
-typedef struct MEMORY_STICK {
-    int socket;
-    int tam;
-} t_memory_stick;
-
-typedef struct Swap {
-    int socket;
-    int tam_swap;
-    int tam_bloque;
-    void* bitmap_data;
-    t_bitarray* bitmap_bloques;
-} t_swap;
-
-typedef struct SEGMENTO {
-    int id;
-    int inicio;
-    int tam;
-} t_segmento;
+typedef struct {
+    int client_socket;
+    void (*funcion_generadora)(Paquete*, int);
+} t_argumentos_conexiones_clientes;
 
 typedef struct TABLA_SEGMENTOS {
     int pid;
     t_list* segmentos;
     t_list* bloques_segmentos;
 } t_tabla_segmentos;
+
+typedef struct SEGMENTO {
+    int id;
+    int inicio;
+    int tam;
+} t_segmento;
 
 typedef struct PEDIDO_LECTURA {
     int id;
@@ -89,6 +104,9 @@ typedef struct {
     int id_segmento;
     int tam_segmento_original;
 } t_bloque_segmento;
+
+
+extern t_memoria_instrucciones_contextos* memoria_instrucciones_contextos;
 
 
 // Variables globales

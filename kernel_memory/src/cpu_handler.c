@@ -68,67 +68,11 @@ void* manejar_cpu(t_cpu* cpu) {
     }
 }
 
-t_contexto_proceso* buscar_contexto_proceso(int pid){
-    bool _es_pid(t_contexto_proceso* contexto) {
-        return contexto->pid == pid;
-    }
-    return (t_contexto_proceso*)list_find(lista_contextos, (void*)_es_pid);
-}
 
-void enviar_instruccion(int socket, char* instruccion) {
-    t_list* datos = list_create();
-    t_list* tipos = list_create();
-    int codigo_operacion = PEDIDO_INSTRUCCION;
-    int tipo_codigo_operacion = INT;
-    list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
-    int tipo_instruccion = CHAR_PTR;
-    list_add(datos, instruccion);
-    list_add(tipos, &tipo_instruccion);
-    enviar_paquete(socket, logger, datos, tipos);
-    list_destroy(datos);
-    list_destroy(tipos);
-}
 
-void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
-    t_list* datos = list_create();
-    t_list* tipos = list_create();
-    int codigo_operacion = PEDIR_CONTEXTO;
-    int tipo_codigo_operacion = INT;
-    list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
-    int tipo_pid = INT;
-    list_add(datos, &contexto->pid);
-    list_add(tipos, &tipo_pid);
-    TipoDato tipo_registros_i32 = UINT32;
-    TipoDato tipo_registros_i8 = UINT8;
-    list_add(datos, &contexto->registros.pc);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.ax);
-    list_add(tipos, &tipo_registros_i8);
-    list_add(datos, &contexto->registros.bx);
-    list_add(tipos, &tipo_registros_i8);
-    list_add(datos, &contexto->registros.cx);
-    list_add(tipos, &tipo_registros_i8);
-    list_add(datos, &contexto->registros.dx);
-    list_add(tipos, &tipo_registros_i8);
-    list_add(datos, &contexto->registros.eax);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.ebx);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.ecx);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.edx);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.si);
-    list_add(tipos, &tipo_registros_i32);
-    list_add(datos, &contexto->registros.di);
-    list_add(tipos, &tipo_registros_i32);
 
-    enviar_paquete(socket, logger, datos, tipos);
-    list_destroy(datos);
-    list_destroy(tipos);
-}
+
+
 
 void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->pid = *(int*)paquete->campos[1].dato;
