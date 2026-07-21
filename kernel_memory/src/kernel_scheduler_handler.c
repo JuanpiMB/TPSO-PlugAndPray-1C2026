@@ -1,4 +1,5 @@
 #include "headers/kernel_scheduler_handler.h"
+#include "memoria.c"
 
 void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     while (1) {

@@ -174,7 +174,7 @@ void* manejar_cpu(t_cpu* cpu) {
 
                 t_pcb* pcb = buscar_y_remover_de_exec(pid);
                 if (pcb == NULL) {
-                    log_error(logger, "SYSCALL_SLEEP: PID %d no encontrado en EXEC", pid);
+                    log_error(logger, "SYSCALL_STDOUT: PID %d no encontrado en EXEC", pid);
                     break;
                 }
 
@@ -184,9 +184,6 @@ void* manejar_cpu(t_cpu* cpu) {
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
-
-
-
                 
                 break;
             }
@@ -195,7 +192,24 @@ void* manejar_cpu(t_cpu* cpu) {
                 char* direccion_logica = strdup((char*)paquete->campos[2].dato);
                 int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_STDIN recibido de CPU %d - PID: %d", cpu->identificador, pid);
-                free(direccion_logica);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_STDIN: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+                liberar_cpu(cpu);
+
+                pthread_mutex_lock(&mutex_block);
+                list_add(estados->lista_block, pcb);
+                pthread_mutex_unlock(&mutex_block);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+
+                agregar_pedido_stdin(pid, atoi(direccion_logica), tamano);
+                envio_paquete_io_stdin(IO_STDIN, pid, tamano);
+
+
+
                 break;
             }
             default:
@@ -334,7 +348,7 @@ void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
     list_add(tipos, &tipo_int);
     list_add(datos, &pid);
     list_add(tipos, &tipo_int);
-    list_add(datos, &mensaje);
+    list_add(datos, mensaje);
     list_add(tipos, &tipo_charptr);
 
     enviar_paquete(socket_io_stdout, logger, datos, tipos);
@@ -358,6 +372,23 @@ void envio_paquete_KM(int pid, int dirFisica, int tamano){
     list_add(tipos, &tipo_int);
 
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void envio_paquete_stdin(int codigo_operacion, int pid, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(socket_io_stdin, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
 }
