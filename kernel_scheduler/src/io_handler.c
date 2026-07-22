@@ -1,7 +1,4 @@
 #include <headers/io_handler.h>
-#include <headers/recursos.h>
-#include <headers/pedidos_stdin.h>
-#include <cpu_handler.c>
 
 
 void* manejar_io(t_IO* io) {

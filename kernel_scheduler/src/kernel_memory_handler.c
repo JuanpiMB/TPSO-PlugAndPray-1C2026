@@ -1,6 +1,4 @@
 #include <headers/kernel_memory_handler.h>
-#include <utils/utils.h> // lo pogno de vuelta por las dudas
-#include <headers/cpu_handler.h>
 
 void* manejar_kernel_memory() {
     log_info(logger, "Valor de NUEVA_KERNEL_SCHEDULER: %d", NUEVA_KERNEL_SCHEDULER); // debugging

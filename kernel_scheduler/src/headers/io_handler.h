@@ -2,6 +2,9 @@
 #define HEADERS_IO_HANDLER_H
 
 #include <headers/estructuras.h>
+#include <headers/recursos.h>
+#include <headers/pedidos_stdin.h>
+#include <headers/cpu_handler.h>
 
 void* manejar_io(t_IO* io);
 

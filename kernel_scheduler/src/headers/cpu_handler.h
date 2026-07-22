@@ -2,8 +2,9 @@
 #define HEADERS_CPU_HANDLER_H
 
 #include <headers/estructuras.h>
-#include "headers/planificador_corto_plazo.h"
-#include "headers/manejo_mutex.h"
+#include <headers/planificador_corto_plazo.h>
+#include <headers/manejo_mutex.h>
+#include <headers/pedidos_stdin.h>
 
 void* manejar_cpu(t_cpu* cpu);
 void crear_proceso(char* path_programa, int prioridad);

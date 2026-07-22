@@ -1,5 +1,4 @@
-#include "headers/cpu_handler.h"
-#include <pedidos_stdin.c>
+#include <headers/cpu_handler.h>
 
 pthread_mutex_t mutex_pid;
 
