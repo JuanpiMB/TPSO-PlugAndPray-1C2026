@@ -15,5 +15,7 @@ void liberar_cpu(t_cpu* cpu);
 void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo);
 void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje);
 void envio_paquete_KM(int pid, int dirFisica, int tamano);
+void envio_paquete_io_stdin(int codigo_operacion, int pid, int tamano);
+void envio_paquete_escritura_KM(int pid, int dirFisica, int tam, char* texto);
 
 #endif /* HEADERS_CPU_HANDLER_H */

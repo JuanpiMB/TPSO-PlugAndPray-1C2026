@@ -18,4 +18,6 @@ void eliminar_proceso(int pid);
 
 void avisar_fin_de_compactacion_a_scheduler();
 
+void avisar_fin_escritura_io(int pid);
+
 #endif /* HEADERS_KERNEL_SCHEDULER_HANDLER_H */

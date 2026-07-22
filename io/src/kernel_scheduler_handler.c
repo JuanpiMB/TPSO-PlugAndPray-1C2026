@@ -113,7 +113,7 @@ void enviar_fin_stdout(int socket, int pid){
     int tipo = INT;
 
     list_add(datos_respuesta, &codigo_operacion);
-    list_add(tipos_respuesta, (void*)INT);
+    list_add(tipos_respuesta, &tipo);
 
     list_add(datos, &pid);
     list_add(tipos, &tipo);

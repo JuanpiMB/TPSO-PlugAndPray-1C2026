@@ -25,4 +25,6 @@ extern pthread_mutex_t mutex_io_sockets;
 
 void inicializar_diccionario();
 
+void inicializar_pedidos_stdin();
+
 #endif // HEADERS_INICIALIZACION_H

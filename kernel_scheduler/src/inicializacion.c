@@ -94,3 +94,5 @@ void inicializar_semaforos(){
 void inicializar_diccionario(){
     diccionario_pcb = dictionary_create();
 }
+
+void inicializar_pedidos_stdin();
