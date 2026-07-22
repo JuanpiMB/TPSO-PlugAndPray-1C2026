@@ -24,7 +24,7 @@ void* manejar_kernel_memory() {
                 int pid = *(int*)paquete->campos[1].dato;
                 char* datos = (char*)paquete->campos[2].dato;
 
-                envio_paquete_io_stdout(IO_STDOUT, pid, datos);
+                envio_paquete_io_stdout(pid, datos);
                 break;
             }
 

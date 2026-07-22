@@ -161,7 +161,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
               //  iniciar_timer_sleep(pcb->pid, tiempo);
-                envio_paquete_io_sleep(codigo_operacion, pid, tiempo);
+                envio_paquete_io_sleep(pid, tiempo);
 
                 break;
             }
@@ -206,7 +206,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
                 agregar_pedido_stdin(pid, atoi(direccion_logica), tamano);
-                envio_paquete_io_stdin(IO_STDIN, pid, tamano);
+                envio_paquete_io_stdin(pid, tamano);
 
 
 
@@ -321,10 +321,11 @@ void liberar_cpu(t_cpu* cpu) {
     sem_post(&sem_cpus_libres);
 }
 
-void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
+void envio_paquete_io_sleep(int pid, int tiempo){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
+    int codigo_operacion = IO_SLEEP;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
@@ -338,11 +339,12 @@ void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
     list_destroy(tipos);
 }
 
-void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
+void envio_paquete_io_stdout(int pid, char* mensaje){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
     int tipo_charptr = CHAR_PTR;
+    int codigo_operacion = IO_STDOUT;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
@@ -376,10 +378,11 @@ void envio_paquete_KM(int pid, int dirFisica, int tamano){
     list_destroy(tipos);
 }
 
-void envio_paquete_io_stdin(int codigo_operacion, int pid, int tamano){
+void envio_paquete_io_stdin(int pid, int tamano){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
+    int codigo_operacion = IO_STDIN;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
