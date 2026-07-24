@@ -1,0 +1,6 @@
+#ifndef HEADERS_MEMORIA_DATOS_USUARIO_H
+#define HEADERS_MEMORIA_DATOS_USUARIO_H
+
+#include <headers/estructuras.h>
+
+#endif /* HEADERS_MEMORIA_DATOS_USUARIO_H */

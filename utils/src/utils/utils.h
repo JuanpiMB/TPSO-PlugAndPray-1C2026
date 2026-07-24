@@ -128,6 +128,7 @@ typedef enum {
     ENVIAR_TAM_MAX_SEGMENTO,
     ERROR_CPU,
     ERROR_SCHEDULER,
+    PEDIDO_TRADUCCION_LOGICA,
 } ComCpuMemory;
 
 typedef enum {

@@ -34,13 +34,18 @@ void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu){
                     goto error_de_contexto;
                 }
 
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
                 char* instruccion = obtener_instruccion(contexto, pc);
                 if(instruccion == NULL){
                     log_error(logger, "Instrucción no encontrada para proceso con PID %d en CPU socket %d", pid, cpu->socket);
+                    pthread_mutex_unlock(&contexto->mutex_contexto);
                     goto limpieza_paquete;
                 }
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 enviar_instruccion(cpu->socket, instruccion);
 
@@ -59,9 +64,13 @@ void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu){
                     goto error_de_contexto;
                 }
 
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
                 enviar_contexto(contexto, cpu->socket, logger);
+            
+                pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 break;
 
@@ -77,9 +86,13 @@ void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu){
                     goto error_de_contexto;
                 }
 
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
                 actualizar_contexto(paquete, contexto);
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid, cpu->socket);
 
@@ -258,8 +271,11 @@ void inicializar_memoria_instrucciones_contextos() {
     memoria_instrucciones_contextos = malloc(sizeof(t_memoria_instrucciones_contextos));
 
     memoria_instrucciones_contextos->diccionario_contextos_ejecucion = dictionary_create();
+
     memoria_instrucciones_contextos->lista_cpus = list_create();
+
     memoria_instrucciones_contextos->kernel_scheduler = NULL;
+    
     memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion = pthread_mutex_init(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion, NULL);
 
 }
@@ -324,13 +340,27 @@ t_contexto_proceso* crear_contexto_proceso(int pid, char* path_programa) {
         return NULL;
     }
 
-    contexto->mutex_contexto = pthread_mutex_init(&contexto->mutex_contexto, NULL);
+    pthread_mutex_init(&contexto->mutex_contexto, NULL);
 
     contexto->registros = malloc(sizeof(t_registros));
 
     inicializar_registros(contexto);
 
+    t_tabla_segmentos* tabla = crear_tabla_segmentos();
+
+    contexto->tabla_segmentos = tabla;
+
     return contexto;
+}
+
+t_tabla_segmentos* crear_tabla_segmentos(){
+
+    t_tabla_segmentos* tabla = malloc(sizeof(t_tabla_segmentos));
+
+    tabla->segmentos = list_create();
+    tabla->bloques_segmentos = list_create();
+
+    return tabla;
 }
 
 void eliminar_proceso(char* pid_str){
@@ -344,7 +374,7 @@ void eliminar_proceso(char* pid_str){
     if (contexto == NULL) {
         log_error(logger, "No se encontró el contexto para PID %s", pid_str);
         return;
-    }
+    }    
 
     pthread_mutex_lock(&contexto->mutex_contexto);
 
@@ -382,7 +412,6 @@ void eliminar_proceso(char* pid_str){
 }
 
 void actualizar_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
-    pthread_mutex_lock(&contexto->mutex_contexto);
 
     contexto->pid = *(int*)paquete->campos[1].dato;
     contexto->registros->pc = *(uint32_t*)paquete->campos[2].dato;
@@ -397,7 +426,6 @@ void actualizar_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->registros->si = *(uint32_t*)paquete->campos[11].dato;
     contexto->registros->di = *(uint32_t*)paquete->campos[12].dato;
 
-    pthread_mutex_unlock(&contexto->mutex_contexto);
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -408,17 +436,14 @@ bool validar_pc(t_contexto_proceso* contexto, int pc) {
 }
 
 char* obtener_instruccion(t_contexto_proceso* contexto, int pc) {
-    pthread_mutex_lock(&contexto->mutex_contexto);
 
     if (!validar_pc(contexto, pc)) {
         log_error(logger, "PC %d fuera de rango para proceso con PID %d", pc, contexto->pid);
-        pthread_mutex_unlock(&contexto->mutex_contexto);
         return NULL;
     }
 
     char* instruccion = list_get(contexto->instrucciones, pc);
 
-    pthread_mutex_unlock(&contexto->mutex_contexto);
 
     return instruccion;
 }

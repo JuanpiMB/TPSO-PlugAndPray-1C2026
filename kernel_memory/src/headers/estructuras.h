@@ -7,6 +7,9 @@
 
 // Estructuras de datos
 
+//---------------------------------------------------------------------------------------------------------------------------
+// Modulos
+
 typedef struct KERNEL_SCHEDULER {
     int socket;
 } t_kernel_scheduler;
@@ -28,6 +31,13 @@ typedef struct Swap {
     void* bitmap_data;
     t_bitarray* bitmap_bloques;
 } t_swap;
+
+//---------------------------------------------------------------------------------------------------------------------------
+// Configuracion
+
+extern t_log* logger;
+extern t_configuracion* configuracion;
+extern t_log* logger_debug;
 
 /**
  * Estructura que representa la configuracion del proceso storage.
@@ -52,6 +62,14 @@ typedef struct CONFIGURACION{
     char* scripts_basepath;
 } t_configuracion;
 
+typedef enum {
+    BEST_FIT,
+    WORST_FIT
+} t_allocation_strategy;
+
+//---------------------------------------------------------------------------------------------------------------------------
+// Memoria de instrucciones y contexto 
+
 typedef struct {
     t_dictionary* diccionario_contextos_ejecucion;
     t_list* lista_cpus;
@@ -59,6 +77,11 @@ typedef struct {
     int socket_servidor;
     pthread_mutex_t mutex_diccionario_contextos_ejecucion;
 } t_memoria_instrucciones_contextos;
+
+extern t_memoria_instrucciones_contextos* memoria_instrucciones_contextos;
+
+//---------------------------------------------------------------------------------------------------------------------------
+// Contexto de ejecucion de memoria
 
 typedef struct CONTEXTO_PROCESO {
     int pid;
@@ -68,13 +91,53 @@ typedef struct CONTEXTO_PROCESO {
     pthread_mutex_t mutex_contexto;
 }t_contexto_proceso;
 
+//---------------------------------------------------------------------------------------------------------------------------
+// Estructuras para argumentos/retornos de multiples variables
+
+typedef struct {
+    t_contexto_proceso* contexto;
+    t_segmento* segmento;
+} t_info_busqueda;
+
 typedef struct {
     int client_socket;
     void (*funcion_generadora)(Paquete*, int);
 } t_argumentos_conexiones_clientes;
 
+//---------------------------------------------------------------------------------------------------------------------------
+// Memoria de usuario/datos
+
+typedef struct {
+    t_list* lista_sticks;
+    t_list* lista_cpus;
+
+    t_list* lista_segmentos_libres;
+
+    t_list* lista_pedidos_lectura_io;
+    t_list* lista_pedidos_lectura_swap;
+    t_list* lista_pedidos_lectura_compactacion;
+
+    t_swap* swap;
+
+    int id_lectura_global;
+    int hilos_esperando_compactacion;
+
+    t_tabla_segmentos* tabla_proceso_desuspendiendose;
+
+    pthread_mutex_t mutex_desuspension;
+    
+    sem_t sem_esperar_compactacion;
+    sem_t sem_esperar_segmento_compactacion;
+    sem_t sem_pedidos_lectura_compactacion;
+
+} t_memoria_usuario_datos;
+
+extern t_memoria_usuario_datos* memoria_usuario_datos;
+
+//---------------------------------------------------------------------------------------------------------------------------
+// Segmentacion
+
 typedef struct TABLA_SEGMENTOS {
-    int pid;
     t_list* segmentos;
     t_list* bloques_segmentos;
 } t_tabla_segmentos;
@@ -91,12 +154,8 @@ typedef struct PEDIDO_LECTURA {
     int tam;
     int pid;
     int id_segmento;
+    int bytes_recibidos;
 } t_pedido_lectura;
-
-typedef enum {
-    BEST_FIT,
-    WORST_FIT
-} t_allocation_strategy;
 
 typedef struct {
     int num_bloque;
@@ -104,35 +163,6 @@ typedef struct {
     int id_segmento;
     int tam_segmento_original;
 } t_bloque_segmento;
-
-
-extern t_memoria_instrucciones_contextos* memoria_instrucciones_contextos;
-
-
-// Variables globales
-extern t_log* logger;
-extern t_configuracion* configuracion;
-extern t_log* logger_debug; // Logger para debug.
-extern void* memoria_principal;
-extern t_list* lista_contextos; // Lista de contextos de procesos.
-extern t_list* lista_sticks; // Lista de memory sticks.
-extern t_list* lista_cpus; // Lista de CPUs.
-extern t_kernel_scheduler* kernel_scheduler;
-extern t_list* lista_segmentos_libres;
-extern t_list* lista_tablas_segmentos;
-extern t_list* lista_pedidos_lectura_io;
-extern t_list* lista_pedidos_lectura_swap;
-extern t_list* lista_pedidos_lectura_compactacion;
-extern t_swap* swap;
-extern int id_lectura_global;
-extern t_tabla_segmentos* tabla_procesos_desuspendiendose;
-extern sem_t mutex_desuspension;
-extern sem_t sem_esperar_compactacion;
-extern sem_t sem_esperar_segmento_compactacion;
-extern sem_t sem_pedidos_lectura_compactacion;
-extern int hilos_esperando_compactacion;
-
-
 
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

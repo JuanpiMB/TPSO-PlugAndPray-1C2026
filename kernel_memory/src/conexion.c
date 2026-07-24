@@ -33,7 +33,7 @@ void escuchar_conexiones(void *socket_servidor) {
         if (server_socket == memoria_instrucciones_contextos->socket_servidor) {
             argumentos->funcion_generadora = generar_estructuras_modulos_memoria_instrucciones_contextos;
         } else {
-            argumentos->funcion_generadora = generar_estructura_para_conexion;
+            argumentos->funcion_generadora = generar_estructuras_modulos_memoria_usuario;
         }
 
         pthread_t hilo_cliente;
@@ -53,79 +53,6 @@ void manejar_cliente(void* argumentos_conexiones_clientes) {
     Paquete* paquete = recibir_datos(client_socket, logger);
     funcion_generadora(paquete, client_socket);
     eliminar_paquete(paquete);
-}
-
-
-void generar_estructura_para_conexion(Paquete* paquete, int socket_cliente) {
-    TipoConexion modulo = *(TipoConexion*)paquete->campos[0].dato;
-    if (tipo == NUEVA_CPU) {
-        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
-        nueva_cpu->socket = socket_cliente;
-        nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
-        return nueva_cpu;
-    }
-    if (tipo == NUEVA_KERNEL_SCHEDULER) {
-        kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
-        kernel_scheduler->socket = socket_cliente;
-        return kernel_scheduler;
-    }
-    if (tipo == NUEVA_MEMORY_STICK) {
-        t_memory_stick* nueva_memory_stick = malloc(sizeof(t_memory_stick));
-        nueva_memory_stick->socket = socket_cliente;
-        return nueva_memory_stick;
-    }
-    if (tipo == NUEVA_SWAP) {
-        t_swap* nuevo_swap = malloc(sizeof(t_swap));
-        nuevo_swap->socket = socket_cliente;
-        swap = nuevo_swap;
-        return nuevo_swap;
-    }
-    return;
-}
-
-void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
-    if (tipo == NUEVA_CPU) {
-        t_cpu* cpu = (t_cpu*) estructura_conexion;
-        list_add(lista_cpus, cpu);
-        pthread_t hilo_cpu;
-        if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
-            log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
-            free(cpu);
-            return;
-        }
-        pthread_detach(hilo_cpu);
-    }
-    if (tipo == NUEVA_KERNEL_SCHEDULER) {
-        t_kernel_scheduler* kernel_scheduler = (t_kernel_scheduler*) estructura_conexion;
-        pthread_t hilo_kernel_scheduler;
-        if (pthread_create(&hilo_kernel_scheduler, NULL, (void*) manejar_kernel_scheduler, kernel_scheduler) != 0) {
-            log_error(logger, "Error al crear el hilo para manejar la conexion Kernel Scheduler en socket %d", kernel_scheduler->socket);
-            free(kernel_scheduler);
-            return;
-        }
-        pthread_detach(hilo_kernel_scheduler);
-    }
-    if (tipo == NUEVA_MEMORY_STICK) {
-        t_memory_stick* memory_stick = (t_memory_stick*) estructura_conexion;
-        list_add(lista_sticks, memory_stick);
-        pthread_t hilo_memory_stick;
-        if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_memory_stick, memory_stick) != 0) {
-            log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);
-            free(memory_stick);
-            return;
-        }
-        pthread_detach(hilo_memory_stick);
-    }
-    if (tipo == NUEVA_SWAP) {
-        t_swap* swap = (t_swap*) estructura_conexion;
-        pthread_t hilo_swap;
-        if (pthread_create(&hilo_swap, NULL, (void*) manejar_swap, (void*)swap) != 0) {
-            log_error(logger, "Error al crear el hilo para manejar la conexion Swap en socket %d", swap->socket);
-            free(swap);
-            return;
-        }
-        pthread_detach(hilo_swap);
-    }
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -180,9 +107,71 @@ void generar_hilo_nuevo_kernel_scheduler_memoria_instrucciones_contextos(t_kerne
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
-
+// Funciones de manejo de conexion de la memoria de usuario y datos
 void iniciar_servidor_memoria_usuario() {
     int socket_memoria_usuario = iniciar_servidor_kernel_memory(configuracion->puerto_escucha_memoria_usuario);
     crear_hilo_escucha(socket_memoria_usuario);
 }
 
+void generar_estructuras_modulos_memoria_usuario(Paquete* paquete, int socket_cliente) {
+    TipoConexion modulo = *(TipoConexion*)paquete->campos[0].dato;
+    switch (modulo)
+    {
+    case NUEVA_MEMORY_STICK:
+        t_memory_stick* nueva_memory_stick = malloc(sizeof(t_memory_stick));
+        nueva_memory_stick->socket = socket_cliente;
+        nueva_memory_stick->tam = *(int*)paquete->campos[1].dato;
+        list_add(memoria_usuario_datos->lista_sticks, nueva_memory_stick);
+        generar_hilo_nueva_memory_stick_memoria_usuario(nueva_memory_stick);
+        break;
+    case NUEVA_SWAP:
+        memoria_usuario_datos->swap = malloc(sizeof(t_swap));
+        memoria_usuario_datos->swap->socket = socket_cliente;
+        memoria_usuario_datos->swap->tam_swap = *(int*)paquete->campos[1].dato;
+        memoria_usuario_datos->swap->tam_bloque = *(int*)paquete->campos[2].dato;
+        memoria_usuario_datos->swap->bitmap_data = malloc(memoria_usuario_datos->swap->tam_swap / memoria_usuario_datos->swap->tam_bloque / 8);
+        memoria_usuario_datos->swap->bitmap_bloques = bitarray_create_with_mode(memoria_usuario_datos->swap->bitmap_data, memoria_usuario_datos->swap->tam_swap / memoria_usuario_datos->swap->tam_bloque / 8, MSB_FIRST);
+        generar_hilo_nuevo_swap_memoria_usuario(memoria_usuario_datos->swap);
+        break;
+    case NUEVA_CPU:
+        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
+        nueva_cpu->socket = socket_cliente;
+        nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
+        nueva_cpu->conectada = true;
+        list_add(memoria_usuario_datos->lista_cpus, nueva_cpu);
+        generar_hilo_nueva_cpu_memoria_usuario(nueva_cpu);
+        break;
+    default:
+        break;
+    }
+}
+
+void generar_hilo_nueva_memory_stick_memoria_usuario(t_memory_stick* memory_stick) {
+    pthread_t hilo_memory_stick;
+    if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_memory_stick, memory_stick) != 0) {
+        log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);
+        free(memory_stick);
+        return;
+    }
+    pthread_detach(hilo_memory_stick);
+}
+
+void generar_hilo_nuevo_swap_memoria_usuario(t_swap* swap) {
+    pthread_t hilo_swap;
+    if (pthread_create(&hilo_swap, NULL, (void*) manejar_swap, (void*)swap) != 0) {
+        log_error(logger, "Error al crear el hilo para manejar la conexion Swap en socket %d", swap->socket);
+        free(swap);
+        return;
+    }
+    pthread_detach(hilo_swap);
+}
+
+void generar_hilo_nueva_cpu_memoria_usuario(t_cpu* cpu) {
+    pthread_t hilo_cpu;
+    if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
+        log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
+        free(cpu);
+        return;
+    }
+    pthread_detach(hilo_cpu);
+}

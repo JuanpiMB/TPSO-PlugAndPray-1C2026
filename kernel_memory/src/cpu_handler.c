@@ -89,25 +89,7 @@ void recibir_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
     contexto->registros.di = *(uint32_t*)paquete->campos[12].dato;
 }
 
-void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger) {
-    t_list* datos = list_create();
-    t_list* tipos = list_create();
-    int codigo_operacion = DEVOLVER_DATOS_SEGMENTO;
-    int tipo_codigo_operacion = INT;
-    list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_codigo_operacion);
-    int inicio_segmento = segmento->inicio;
-    int tipo_inicio_segmento = INT;
-    list_add(datos, &inicio_segmento);
-    list_add(tipos, &tipo_inicio_segmento);
-    int tam_segmento = segmento->tam;
-    int tipo_tam_segmento = INT;
-    list_add(datos, &tam_segmento);
-    list_add(tipos, &tipo_tam_segmento);
-    enviar_paquete(socket, logger, datos, tipos);
-    list_destroy(datos);
-    list_destroy(tipos);
-}
+
 
 void enviar_msticks_con_tamaño(int socket){
     t_list* datos = list_create();

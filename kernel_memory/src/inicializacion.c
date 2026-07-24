@@ -1,7 +1,6 @@
 #include <headers/inicializacion.h>
 
 t_log*logger = NULL;
-void* memoria_principal;
 t_list* lista_contextos;
 t_list* lista_sticks;
 t_list* lista_cpus;
