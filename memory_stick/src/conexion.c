@@ -71,7 +71,7 @@ void manejar_cliente(int* pclient_socket) {
     }
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    close(client_socket);
+    //close(client_socket);
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
@@ -91,6 +91,7 @@ void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo) {
         pthread_t hilo_cpu;
         if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
             log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
+            close(cpu->socket);
             free(cpu);
             return;
         }
