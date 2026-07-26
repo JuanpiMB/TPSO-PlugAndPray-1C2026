@@ -36,7 +36,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "Tamaño máximo de bytes para entrada de teclado solicitado por Kernel Scheduler: %d bytes", tam_bytes);
                 char* input = recibir_input_teclado(tam_bytes);
                 enviar_input_teclado(kernel_scheduler->socket, pid, input);
-                free(input);
+                //free(input); Ya se esta liberando en la propia funcion
                 break;
                 }
             case IO_STDOUT:{ 
@@ -45,7 +45,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 char* mensaje_stdout = (char*)paquete->campos[2].dato;
                 log_info(logger, "Mensaje recibido para IO_STDOUT: %s", mensaje_stdout);
                 printf("%s", mensaje_stdout);
-                enviar_fin_stdout(kernel_scheduler->socket);
+                enviar_fin_stdout(kernel_scheduler->socket, pid);
                 break;
                 }
             default:
@@ -79,6 +79,7 @@ char* recibir_input_teclado(int tam_bytes){
 void enviar_input_teclado(int socket, int pid, char* input_teclado){
     int codigo_operacion = IO_STDIN;
     char* input = input_teclado;
+    int tipo_int = INT;
     t_list* datos_respuesta = list_create();
     t_list* tipos_respuesta = list_create();
     list_add(datos_respuesta, &codigo_operacion);
@@ -115,8 +116,8 @@ void enviar_fin_stdout(int socket, int pid){
     list_add(datos_respuesta, &codigo_operacion);
     list_add(tipos_respuesta, &tipo);
 
-    list_add(datos, &pid);
-    list_add(tipos, &tipo);
+    list_add(datos_respuesta, &pid);
+    list_add(tipos_respuesta, &tipo);
 
     enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
 
