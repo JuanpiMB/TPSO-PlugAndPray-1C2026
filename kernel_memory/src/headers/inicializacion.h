@@ -4,7 +4,6 @@
 #include <headers/estructuras.h>
 #include <headers/configuracion.h>
 #include <headers/conexion.h>
-#include <headers/memoria.h>
 
 void validar_argumentos(int argc, char* argv[]);
 

@@ -98,7 +98,7 @@ void generar_hilo_nueva_cpu_memoria_instrucciones_contextos(t_cpu* cpu) {
 
 void generar_hilo_nuevo_kernel_scheduler_memoria_instrucciones_contextos(t_kernel_scheduler* kernel_scheduler) {
     pthread_t hilo_kernel_scheduler;
-    if (pthread_create(&hilo_kernel_scheduler, NULL, (void*) manejar_kernel_scheduler, kernel_scheduler) != 0) {
+    if (pthread_create(&hilo_kernel_scheduler, NULL, (void*) memoria_instrucciones_contextos_peticiones_kernel_scheduler, kernel_scheduler) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Kernel Scheduler en socket %d", kernel_scheduler->socket);
         free(kernel_scheduler);
         return;
@@ -133,14 +133,6 @@ void generar_estructuras_modulos_memoria_usuario(Paquete* paquete, int socket_cl
         memoria_usuario_datos->swap->bitmap_bloques = bitarray_create_with_mode(memoria_usuario_datos->swap->bitmap_data, memoria_usuario_datos->swap->tam_swap / memoria_usuario_datos->swap->tam_bloque / 8, MSB_FIRST);
         generar_hilo_nuevo_swap_memoria_usuario(memoria_usuario_datos->swap);
         break;
-    case NUEVA_CPU:
-        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
-        nueva_cpu->socket = socket_cliente;
-        nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
-        nueva_cpu->conectada = true;
-        list_add(memoria_usuario_datos->lista_cpus, nueva_cpu);
-        generar_hilo_nueva_cpu_memoria_usuario(nueva_cpu);
-        break;
     default:
         break;
     }
@@ -164,14 +156,4 @@ void generar_hilo_nuevo_swap_memoria_usuario(t_swap* swap) {
         return;
     }
     pthread_detach(hilo_swap);
-}
-
-void generar_hilo_nueva_cpu_memoria_usuario(t_cpu* cpu) {
-    pthread_t hilo_cpu;
-    if (pthread_create(&hilo_cpu, NULL, (void*) manejar_cpu, cpu) != 0) {
-        log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
-        free(cpu);
-        return;
-    }
-    pthread_detach(hilo_cpu);
 }

@@ -2,12 +2,14 @@
 
 // Funcion principal para manejar las peticiones de la CPU en la memoria de instrucciones y contextos
 
-void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu){
+void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu) {
 
     Paquete* paquete = NULL;
     int pid = 0;
     char* pid_str = NULL;
     t_contexto_proceso* contexto = NULL;
+    t_segmento* segmento = NULL;
+    int id_segmento = 0;
 
     while(cpu->conectada){
 
@@ -98,9 +100,42 @@ void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu){
 
                 break;
 
+            case PEDIDO_DATOS_SEGMENTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                id_segmento = *(int*)paquete->campos[2].dato;
+
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+                if (contexto == NULL) {
+                    log_error(logger, "No se encontró el contexto para PID %d en la memoria de datos y usuario", pid);
+                    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+                    goto limpieza_paquete;
+                }
+                
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                segmento = obtener_segmento(id_segmento, contexto->tabla_segmentos->segmentos);
+                if (segmento == NULL) {
+                    log_error(logger, "No se encontró el segmento con ID %d para PID %d en la memoria de datos y usuario", id_segmento, pid);
+                    pthread_mutex_unlock(&contexto->mutex_contexto);
+                    goto limpieza_paquete;
+                }
+
+                enviar_datos_segmento(cpu->socket, segmento, logger);
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
+
+                break;
+
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
-                int pid = -1;
+                pid = -1;
                 goto limpieza_paquete;
         }
 
@@ -188,7 +223,7 @@ void memoria_instrucciones_contextos_peticiones_kernel_scheduler(t_kernel_schedu
                 log_info(logger, "Código de operación CREAR_PROCESO recibido del kernel scheduler en socket %d", kernel_scheduler->socket);
 
                 pid = *(int*)paquete->campos[1].dato;
-                char* path_programa = (char*)paquete->campos[2].dato;
+                path_programa = (char*)paquete->campos[2].dato;
                 
                 contexto = crear_contexto_proceso(pid, path_programa);
                 if (contexto == NULL) {
@@ -276,7 +311,7 @@ void inicializar_memoria_instrucciones_contextos() {
 
     memoria_instrucciones_contextos->kernel_scheduler = NULL;
     
-    memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion = pthread_mutex_init(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion, NULL);
+    pthread_mutex_init(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion, NULL);
 
 }
 
@@ -382,25 +417,24 @@ void eliminar_proceso(char* pid_str){
 
     free(contexto->registros);
 
-    t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid_str);
-
-    t_list* segmentos = tabla->segmentos;
+    t_list* segmentos = contexto->tabla_segmentos->segmentos;
 
     while(list_size(segmentos) > 0){
-        t_segmento* segmento = list_get(tabla->segmentos, 0);
-        eliminar_segmento(pid_str, segmento->id);
+        t_segmento* segmento = list_remove(segmentos, 0); 
+        segmento->id = -1;
+        list_add(memoria_usuario_datos->lista_segmentos_libres, segmento);
+        juntar_segmentos_vecinos(segmento);
     }
 
     list_destroy(segmentos);
 
-    for (int i = 0; i < list_size(tabla->bloques_segmentos); i++) {
-        t_bloque_segmento* bloque_segmento = list_get(tabla->bloques_segmentos, i);
+    for (int i = 0; i < list_size(contexto->tabla_segmentos->bloques_segmentos); i++) {
+        t_bloque_segmento* bloque_segmento = list_get(contexto->tabla_segmentos->bloques_segmentos, i);
         marcar_bloque_libre(bloque_segmento->num_bloque);
     }
 
-    list_destroy_and_destroy_elements(tabla->bloques_segmentos, free);
-    list_remove_element(lista_tablas_segmentos, tabla);
-    free(tabla);
+    list_destroy_and_destroy_elements(contexto->tabla_segmentos->bloques_segmentos, free);
+    free(contexto->tabla_segmentos);
 
     pthread_mutex_unlock(&contexto->mutex_contexto);
 
@@ -498,7 +532,7 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
 
-    int codigo_operacion = PEDIR_CONTEXTO;
+    int codigo_operacion = PEDIDO_CONTEXTO;
     int tipo_codigo_operacion = INT;
     int tipo_pid = INT;
     int tipo_registros_i32 = UINT32;
