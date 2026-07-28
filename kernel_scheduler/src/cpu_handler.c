@@ -40,6 +40,16 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_info(logger, "SYSCALL_INIT_PROC recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 crear_proceso(path_programa, prioridad);
                 free(path_programa);
+
+                t_pcb* pcb_llamador = buscar_pcb_activo(pid);
+                if (pcb_llamador != NULL) {
+                    log_info(logger, "## %d - Pasa del estado EXEC al estado READY", pid);
+                    encolar_en_ready(pcb_llamador);
+                } else {
+                    log_error(logger, "SYSCALL_INIT_PROC: no se encontró el PCB del proceso llamador (PID %d)", pid);
+                }
+
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_EXIT: {
@@ -76,7 +86,10 @@ void* manejar_cpu(t_cpu* cpu) {
                 pthread_mutex_lock(&mutex_exec);
                 list_add(estados->lista_exec, pcb);
                 pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_lock(&cpu->mutex_envio);
                 enviar_pcb(pcb, cpu->socket, logger);
+                pthread_mutex_unlock(&cpu->mutex_envio);
+
                 break;
             }
             case SYSCALL_MUTEX_LOCK: {
@@ -85,7 +98,6 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_info(logger, "SYSCALL_MUTEX_LOCK recibido de CPU %d - PID: %d, Mutex: %s", cpu->identificador, pid, nombre_mutex);
 
                 t_pcb* pcb = buscar_y_remover_de_exec(pid);
-                liberar_cpu(cpu);
 
                 if (pcb == NULL) {
                     log_error(logger, "SYSCALL_MUTEX_LOCK: PID %d no encontrado en EXEC", pid);
@@ -100,7 +112,8 @@ void* manejar_cpu(t_cpu* cpu) {
                     encolar_en_ready(pcb); // tomado o inexistente: sigue su curso
                 }
                 // si quedó ENCOLADO, mutex_tomar ya lo guardó en la cola internamente
-
+                
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_MUTEX_UNLOCK: {
@@ -126,7 +139,10 @@ void* manejar_cpu(t_cpu* cpu) {
                 pthread_mutex_lock(&mutex_exec);
                 list_add(estados->lista_exec, pcb);
                 pthread_mutex_unlock(&mutex_exec);
+                pthread_mutex_lock(&cpu->mutex_envio);
                 enviar_pcb(pcb, cpu->socket, logger);
+                pthread_mutex_unlock(&cpu->mutex_envio);
+
                 break;
             }
             case SYSCALL_MEM_ALLOC: {
@@ -153,16 +169,18 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                liberar_cpu(cpu);
-
                 pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
               //  iniciar_timer_sleep(pcb->pid, tiempo);
-                envio_paquete_io_sleep(codigo_operacion, pid, tiempo);
+                bool enviado = envio_paquete_io_sleep(codigo_operacion, pid, tiempo);
+                if (!enviado) {
+                    log_error(logger, "Envio de Syscall Sleep a la IO: %d Fallido", socket_io_sleep);
+                }
 
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_STDOUT: {
@@ -178,8 +196,6 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                liberar_cpu(cpu);
-
                 pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
@@ -188,6 +204,7 @@ void* manejar_cpu(t_cpu* cpu) {
 
 
                 
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_STDIN: {
@@ -307,10 +324,11 @@ void liberar_cpu(t_cpu* cpu) {
     sem_post(&sem_cpus_libres);
 }
 
-void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
+bool envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
+    bool resultado;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
@@ -319,9 +337,10 @@ void envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
     list_add(datos, &tiempo);
     list_add(tipos, &tipo_int);
 
-    enviar_paquete(socket_io_sleep, logger, datos, tipos);
+    resultado = enviar_paquete(socket_io_sleep, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+    return resultado;
 }
 
 void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){

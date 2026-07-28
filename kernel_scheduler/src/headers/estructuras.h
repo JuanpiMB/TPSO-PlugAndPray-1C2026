@@ -41,6 +41,7 @@ typedef struct Cpu {
     int identificador;
     bool ocupado;
     int pid_actual;
+    pthread_mutex_t mutex_envio;//para que se envie solo un paquete a la vez
 } t_cpu;
 
 typedef struct KernelMemory{

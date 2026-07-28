@@ -150,7 +150,9 @@ void* hilo_planificador_corto_plazo(void* args){
                 log_info(logger, "FIFO: Enviando proceso PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
 
                 // 6. Enviar a CPU
+                pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
+                pthread_mutex_unlock(&cpu_libre->mutex_envio);
             }
             break;
 
@@ -197,7 +199,9 @@ void* hilo_planificador_corto_plazo(void* args){
                          proceso->pid, cpu_libre->identificador, configuracion->rr_quantum);
 
                 // 6. Enviar a CPU
+                pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
+                pthread_mutex_unlock(&cpu_libre->mutex_envio);
 
                 // 7. Iniciar temporizador para esta CPU (solo para contar el tiempo)
                 iniciar_timer_quantum(cpu_libre, configuracion->rr_quantum);
@@ -258,7 +262,9 @@ void* hilo_planificador_corto_plazo(void* args){
                 log_info(logger, "MULTINIVEL: Enviando PID %d a CPU ID %d", proceso->pid, cpu_libre->identificador);
 
                 // 6. Enviar a CPU
+                pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
+                pthread_mutex_unlock(&cpu_libre->mutex_envio);
 
                 // Guardamos el pid del proceso en caso de desalojo por prioridades
                 cpu_libre->pid_actual = proceso->pid;
@@ -312,7 +318,8 @@ t_cpu* obtener_cpu_por_id(int id) {
     return NULL;
 }
 
-void enviar_interrupcion(int identificador_cpu, int motivo) {
+bool enviar_interrupcion(int identificador_cpu, int motivo) {
+    bool resultado;
     t_cpu* cpu = obtener_cpu_por_id(identificador_cpu);
     if (cpu == NULL) {
         log_error(logger, "Enviar interrupción: CPU %d no encontrada", identificador_cpu);
@@ -329,9 +336,14 @@ void enviar_interrupcion(int identificador_cpu, int motivo) {
     list_add(datos, &motivo);//envia el motivo de la interrupcion
     list_add(tipos, &tipo_codigo);
 
-    enviar_paquete(cpu->socket, logger, datos, tipos);
+    pthread_mutex_lock(&cpu->mutex_envio);
+    resultado = enviar_paquete(cpu->socket, logger, datos, tipos);
+    pthread_mutex_unlock(&cpu->mutex_envio);
+
     list_destroy(datos);
     list_destroy(tipos);
+
+    return resultado;
 }
 
 t_cpu* obtener_cpu_libre(){
@@ -363,7 +375,7 @@ void encolar_en_ready(t_pcb* pcb) {
         queue_push(colas_multinivel[pcb->prioridad_efectiva]->cola, pcb);
         pthread_mutex_unlock(&mutex_colas_multinivel);
 
-        evaluar_desalojo_prioridad(pcb);
+        evaluar_desalojo_prioridad_ready(pcb);
 
     } else {
         pthread_mutex_lock(&mutex_ready);
@@ -464,34 +476,66 @@ t_cpu* buscar_cpu_menor_prioridad(){
     return peor_cpu;
 }
 
+void evaluar_desalojo_prioridad_ready(t_pcb* nuevo){
+    if (algoritmo_actual != MULTINIVEL) return;
 
-
-void evaluar_desalojo_prioridad(t_pcb* nuevo){
-    if (algoritmo_actual != MULTINIVEL){
-        return;
-    }
-
-    if(!configuracion->queue_preemption){
-        return;
-    }
+    if(!configuracion->queue_preemption) return;
 
     t_cpu* cpu = buscar_cpu_menor_prioridad();
 
-    if(cpu == NULL){
-        return;
-    }
+    if(cpu == NULL) return;
 
     t_pcb* en_ejecucion = buscar_pcb_activo(cpu->pid_actual);
 
-    if(en_ejecucion == NULL){
-        return;
-    }
+    if(en_ejecucion == NULL) return;
 
     if(nuevo->prioridad_efectiva < en_ejecucion->prioridad_efectiva){
-        log_info(logger, " %d, Prioridad : %d - Desalojado por cola mas prioritaria por el proceso %d con prioridad %d",
+        log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %d con prioridad %d",
             en_ejecucion->pid, en_ejecucion->prioridad_efectiva, nuevo->pid, nuevo->prioridad_efectiva);
 
         enviar_interrupcion(cpu->identificador, INTRP_PRIORIDAD);
     }
+}
 
+// Evalúa si un pcb que acaba de bajar su prioridad efectiva (ej. al liberar un mutex y recuperar su prioridad original) debería ceder la CPU a algún 
+// proceso ya esperando en una cola de mejor prioridad. A diferencia de evaluar_desalojo_prioridad (que compara un PCB nuevo contra el peor CPU ocupado),
+// acá el PCB que "empeoró" ya está en EXEC, así que hay que ver si sigue mereciendo quedarse.
+void evaluar_desalojo_por_baja_prioridad_exec(t_pcb* pcb_bajado) {
+    if (algoritmo_actual != MULTINIVEL) return;
+    if (!configuracion->queue_preemption) return;
+
+    // Buscar la CPU donde está corriendo pcb_bajado. Si no está en EXEC (por ejemplo, se bajó la prioridad de un proceso que estaba en otra cola,
+    // no en ejecución), no hay nada que desalojar.
+    t_cpu* cpu = NULL;
+    pthread_mutex_lock(&mutex_cpus);
+    for (int i = 0; i < list_size(lista_cpus); i++) {
+        t_cpu* candidata = list_get(lista_cpus, i);
+        if (candidata->ocupado && candidata->pid_actual == pcb_bajado->pid) {
+            cpu = candidata;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    if (cpu == NULL) return; // no está en EXEC
+
+    pthread_mutex_lock(&mutex_colas_multinivel);
+    bool hay_mejor_candidato = false;
+    t_pcb* candidato_encontrado = NULL;
+    for (int nivel = 0; nivel < pcb_bajado->prioridad_efectiva; nivel++) {
+        t_list* elementos = colas_multinivel[nivel]->cola->elements;
+        if (list_size(elementos) > 0) {
+            hay_mejor_candidato = true;
+            candidato_encontrado = list_get(elementos, 0); // el primero en esa cola, solo para el log
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_colas_multinivel);
+
+    if (!hay_mejor_candidato) return;
+
+    log_info(logger, "## (%d) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %d con prioridad %d",
+        pcb_bajado->pid, pcb_bajado->prioridad_efectiva, candidato_encontrado->pid, candidato_encontrado->prioridad_efectiva);
+    
+    enviar_interrupcion(cpu->identificador, INTRP_PRIORIDAD);
 }

@@ -15,6 +15,6 @@ void manejar_cliente(int* pclient_socket);
 void* generar_estructura_para_conexion(Paquete* paquete, int socket);
 void generar_hilo_para_conexion(void* estructura_conexion, TipoConexion tipo);
 void generar_hilo_kernel_memory();
-void enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger);
+bool enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger);
 
 #endif /* CONEXION_H */
