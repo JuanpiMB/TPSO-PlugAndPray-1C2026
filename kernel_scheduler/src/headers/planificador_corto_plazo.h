@@ -21,4 +21,13 @@ void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva);
 void evaluar_desalojo_prioridad_ready(t_pcb* pcb);
 void evaluar_desalojo_por_baja_prioridad_exec(t_pcb* pcb_bajado);
 
+// ======== IMPLEMENTO TIMER
+
+typedef struct {
+    t_cpu* cpu;                // CPU a la que se le asignó el proceso
+    int quantum_ms;            // quantum en milisegundos
+    pthread_t timer_thread;    // hilo del temporizador
+    bool activo;               // si el timer sigue vigente
+} t_quantum_timer;
+
 #endif /* HEADERS_PLANIFICADOR_CORTO_PLAZO_H_ */

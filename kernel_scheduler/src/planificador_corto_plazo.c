@@ -4,15 +4,6 @@
 #include <unistd.h>
 
 
-// ======== IMPLEMENTO TIMER
-
-typedef struct {
-    t_cpu* cpu;                // CPU a la que se le asignó el proceso
-    int quantum_ms;            // quantum en milisegundos
-    pthread_t timer_thread;    // hilo del temporizador
-    bool activo;               // si el timer sigue vigente
-} t_quantum_timer;
-
 static t_list* timers_activos = NULL;      // lista de timers activos
 static pthread_mutex_t mutex_timers = PTHREAD_MUTEX_INITIALIZER;
 

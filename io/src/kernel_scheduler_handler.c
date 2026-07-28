@@ -19,7 +19,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         int codigo_operacion = *(int*)paquete->campos[0].dato;
         switch (codigo_operacion)
         {
-            case IO_SLEEP:
+            case IO_SLEEP:{
                 int pid = *(int*)paquete->campos[1].dato;
                 log_info(logger, "Kernel Scheduler solicitó operación de IO_SLEEP en socket %d, PID: %d", kernel_scheduler->socket, pid);
                 int tiempo_sleep = *(int*)paquete->campos[2].dato;
@@ -28,23 +28,26 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "Sleep completado para Kernel Scheduler en socket %d", kernel_scheduler->socket);
                 enviar_fin_sleep(kernel_scheduler->socket);
                 break;
-            case IO_STDIN:
+                }
+            case IO_STDIN:{
                 int pid = *(int*)paquete->campos[1].dato;
                 log_info(logger, "Kernel Scheduler solicitó operación de IO_STDIN en socket %d, PID: %d", kernel_scheduler->socket, pid);
                 int tam_bytes = *(int*)paquete->campos[2].dato;
                 log_info(logger, "Tamaño máximo de bytes para entrada de teclado solicitado por Kernel Scheduler: %d bytes", tam_bytes);
                 char* input = recibir_input_teclado(tam_bytes);
-                enviar_input_teclado(kernel_scheduler->socket, input);
-                free(input);
+                enviar_input_teclado(kernel_scheduler->socket, pid, input);
+                //free(input); Ya se esta liberando en la propia funcion
                 break;
-            case IO_STDOUT:
+                }
+            case IO_STDOUT:{ 
                 int pid = *(int*)paquete->campos[1].dato;
                 log_info(logger, "Kernel Scheduler solicitó operación de IO_STDOUT en socket %d, PID: %d", kernel_scheduler->socket, pid);
                 char* mensaje_stdout = (char*)paquete->campos[2].dato;
                 log_info(logger, "Mensaje recibido para IO_STDOUT: %s", mensaje_stdout);
-                printf(mensaje_stdout);
-                enviar_fin_stdout(kernel_scheduler->socket);
+                printf("%s", mensaje_stdout);
+                enviar_fin_stdout(kernel_scheduler->socket, pid);
                 break;
+                }
             default:
                 log_warning(logger, "Código de operación desconocido recibido de Kernel Scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;
@@ -73,13 +76,16 @@ char* recibir_input_teclado(int tam_bytes){
     return input;
 }
 
-void enviar_input_teclado(int socket, char* input_teclado){
+void enviar_input_teclado(int socket, int pid, char* input_teclado){
     int codigo_operacion = IO_STDIN;
     char* input = input_teclado;
+    int tipo_int = INT;
     t_list* datos_respuesta = list_create();
     t_list* tipos_respuesta = list_create();
     list_add(datos_respuesta, &codigo_operacion);
     list_add(tipos_respuesta, (void*)INT);
+    list_add(datos_respuesta, &pid);
+    list_add(tipos_respuesta, &tipo_int);
     list_add(datos_respuesta, input);
     list_add(tipos_respuesta, (void*)CHAR_PTR);
     enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
@@ -99,13 +105,22 @@ void enviar_fin_sleep(int socket){
     list_destroy(tipos_respuesta);
 }
 
-void enviar_fin_stdout(int socket){
+void enviar_fin_stdout(int socket, int pid){
     int codigo_operacion = IO_STDOUT;
+
     t_list* datos_respuesta = list_create();
     t_list* tipos_respuesta = list_create();
+
+    int tipo = INT;
+
     list_add(datos_respuesta, &codigo_operacion);
-    list_add(tipos_respuesta, (void*)INT);
+    list_add(tipos_respuesta, &tipo);
+
+    list_add(datos_respuesta, &pid);
+    list_add(tipos_respuesta, &tipo);
+
     enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
+
     list_destroy(datos_respuesta);
     list_destroy(tipos_respuesta);
 }

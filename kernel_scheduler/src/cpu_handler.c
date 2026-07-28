@@ -1,4 +1,4 @@
-#include "headers/cpu_handler.h"
+#include <headers/cpu_handler.h>
 
 pthread_mutex_t mutex_pid;
 
@@ -129,7 +129,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 }
 
                 bool ok;
-                t_pcb* siguiente = mutex_liberar(nombre_mutex, pid, &ok);
+                t_pcb* siguiente = mutex_liberar(nombre_mutex, pcb, &ok);
                 free(nombre_mutex);
 
                 if (siguiente != NULL) {
@@ -147,14 +147,14 @@ void* manejar_cpu(t_cpu* cpu) {
             }
             case SYSCALL_MEM_ALLOC: {
                 int pid = *(int*)paquete->campos[1].dato;
-                int id_segmento = atoi((char*)paquete->campos[2].dato);
-                int tamano = atoi((char*)paquete->campos[3].dato);
+            //    int id_segmento = atoi((char*)paquete->campos[2].dato);
+            //    int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_MEM_ALLOC recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 break;
             }
             case SYSCALL_MEM_FREE: {
                 int pid = *(int*)paquete->campos[1].dato;
-                int id_segmento = atoi((char*)paquete->campos[2].dato);
+            //    int id_segmento = atoi((char*)paquete->campos[2].dato);
                 log_info(logger, "SYSCALL_MEM_FREE recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 break;
             }
@@ -175,7 +175,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
               //  iniciar_timer_sleep(pcb->pid, tiempo);
-                bool enviado = envio_paquete_io_sleep(codigo_operacion, pid, tiempo);
+                bool enviado = envio_paquete_io_sleep(pid, tiempo);
                 if (!enviado) {
                     log_error(logger, "Envio de Syscall Sleep a la IO: %d Fallido", socket_io_sleep);
                 }
@@ -186,13 +186,13 @@ void* manejar_cpu(t_cpu* cpu) {
             case SYSCALL_STDOUT: {
                 int pid = *(int*)paquete->campos[1].dato;
                 char* direccion_logica = strdup((char*)paquete->campos[2].dato);
-                int tamano = atoi((char*)paquete->campos[3].dato);
+            //    int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_STDOUT recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 free(direccion_logica);
 
                 t_pcb* pcb = buscar_y_remover_de_exec(pid);
                 if (pcb == NULL) {
-                    log_error(logger, "SYSCALL_SLEEP: PID %d no encontrado en EXEC", pid);
+                    log_error(logger, "SYSCALL_STDOUT: PID %d no encontrado en EXEC", pid);
                     break;
                 }
 
@@ -200,9 +200,6 @@ void* manejar_cpu(t_cpu* cpu) {
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
-
-
-
                 
                 liberar_cpu(cpu);
                 break;
@@ -212,7 +209,24 @@ void* manejar_cpu(t_cpu* cpu) {
                 char* direccion_logica = strdup((char*)paquete->campos[2].dato);
                 int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_STDIN recibido de CPU %d - PID: %d", cpu->identificador, pid);
-                free(direccion_logica);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_STDIN: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+                liberar_cpu(cpu);
+
+                pthread_mutex_lock(&mutex_block);
+                list_add(estados->lista_block, pcb);
+                pthread_mutex_unlock(&mutex_block);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+
+                agregar_pedido_stdin(pid, atoi(direccion_logica), tamano);
+                envio_paquete_io_stdin(pid, tamano);
+
+
+
                 break;
             }
             default:
@@ -325,11 +339,12 @@ void liberar_cpu(t_cpu* cpu) {
     sem_post(&sem_cpus_libres);
 }
 
-bool envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
+bool envio_paquete_io_sleep(int pid, int tiempo){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
     bool resultado;
+    int codigo_operacion = IO_SLEEP;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
@@ -344,17 +359,18 @@ bool envio_paquete_io_sleep(int codigo_operacion, int pid, int tiempo){
     return resultado;
 }
 
-void envio_paquete_io_stdout(int codigo_operacion, int pid, char* mensaje){
+void envio_paquete_io_stdout(int pid, char* mensaje){
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int tipo_int = INT;
     int tipo_charptr = CHAR_PTR;
+    int codigo_operacion = IO_STDOUT;
 
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_int);
     list_add(datos, &pid);
     list_add(tipos, &tipo_int);
-    list_add(datos, &mensaje);
+    list_add(datos, mensaje);
     list_add(tipos, &tipo_charptr);
 
     enviar_paquete(socket_io_stdout, logger, datos, tipos);
@@ -380,4 +396,51 @@ void envio_paquete_KM(int pid, int dirFisica, int tamano){
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void envio_paquete_io_stdin(int pid, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+    int codigo_operacion = IO_STDIN;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(socket_io_stdin, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void envio_paquete_escritura_KM(int pid, int dirFisica, int tam, char* texto){
+    t_list* lista_datos = list_create();
+    t_list* lista_tipos = list_create();
+
+    int tipo_int = INT;
+    int tipo_charptr = CHAR_PTR;
+    int codigo_operacion = PEDIDO_ESCRITURA_IO;
+
+    list_add(lista_datos, &codigo_operacion);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &pid);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &dirFisica);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &tam);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &texto);
+    list_add(lista_tipos, &tipo_charptr);
+
+    enviar_paquete(kernel_memory->socket, logger, lista_datos, lista_tipos);
+
+    list_destroy(lista_datos);
+    list_destroy(lista_tipos);
 }

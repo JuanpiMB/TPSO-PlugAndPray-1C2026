@@ -1,6 +1,4 @@
 #include <headers/io_handler.h>
-#include <headers/recursos.h>
-
 
 
 void* manejar_io(t_IO* io) {
@@ -12,7 +10,7 @@ void* manejar_io(t_IO* io) {
     return NULL;
     }
 
-    int codigo_operacion = *(int*)paquete->campos[0].dato;
+    //int codigo_operacion = *(int*)paquete->campos[0].dato;
     char* tipo = (char*)paquete->campos[1].dato;
     eliminar_paquete(paquete);
 
@@ -74,9 +72,20 @@ void* manejar_io(t_IO* io) {
                 }
                 break;
             }
-            case IO_STDIN:
-            //    int pid = *(int*)respuesta->campos[1].dato;
+            case IO_STDIN:{ 
+               int pid = *(int*)respuesta->campos[1].dato;
+               char* texto = (char*) respuesta->campos[2].dato;
+               int tamano = atoi((char*)respuesta->campos[3].dato); 
+               t_pedido_stdin* pedido = buscar_pedido_stdin(pid);
+                if(pedido == NULL){
+                    log_error(logger, "No se ha podido encontrar el proceso (PID: %d) en lista de STDIN", pid);
+                }
+
+                envio_paquete_escritura_KM(pid, pedido->direccion_fisica, tamano, texto);
+                eliminar_pedido_stdin(pid);
+            
             break;
+            }
 
         }
     }

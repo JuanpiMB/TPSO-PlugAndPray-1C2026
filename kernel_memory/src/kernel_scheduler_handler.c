@@ -1,4 +1,5 @@
 #include "headers/kernel_scheduler_handler.h"
+//#include "memoria.c"
 
 void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     while (1) {
@@ -69,6 +70,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 tam = *(int*)paquete->campos[3].dato;
                 char* datos = (char*)paquete->campos[4].dato;
                 escribir_en_memoria(direccion_fisica, datos, tam, pid);
+                avisar_fin_escritura_io(pid);
                 break;
             case PONER_SWAP:
                 pid = *(int*)paquete->campos[1].dato;
@@ -178,6 +180,25 @@ void avisar_fin_de_compactacion_a_scheduler() {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void avisar_fin_escritura_io(int pid){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int codigo = PEDIDO_ESCRITURA_IO;
+    int tipo_int = INT;
+
+    list_add(datos, &codigo);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+
     list_destroy(datos);
     list_destroy(tipos);
 }
