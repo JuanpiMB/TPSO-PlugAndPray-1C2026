@@ -237,6 +237,7 @@ void crear_proceso(char* path_programa, int prioridad) {
     pcb->prioridad = prioridad;
     pcb->prioridad_efectiva = prioridad;
     pcb->path_programa = strdup(path_programa);
+    sem_init(&pcb->contexto_creado, 0, 0);
 
     char* pid = string_itoa(pcb->pid);
     dictionary_put(diccionario_pcb, pid, pcb);

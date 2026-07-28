@@ -387,7 +387,7 @@ void encolar_en_ready(t_pcb* pcb) {
 }
 
 // Busca (sin remover) un pcb por pid en EXEC o en la(s) cola(s) de Ready.
-// Devuelve NULL si no está en ninguna (ej: bloqueado esperando otro mutex, en SLEEP, o ya no existe)
+// Devuelve NULL si no está en ninguna (ej: bloqueado esperando otro mutex, en SLEEP, en NEW, o ya no existe)
 t_pcb* buscar_pcb_activo(int pid) {
     pthread_mutex_lock(&mutex_exec);
     for (int i = 0; i < list_size(estados->lista_exec); i++) {

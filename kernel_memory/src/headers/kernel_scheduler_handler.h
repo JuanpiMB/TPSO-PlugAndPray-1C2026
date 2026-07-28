@@ -18,4 +18,6 @@ void eliminar_proceso(int pid);
 
 void avisar_fin_de_compactacion_a_scheduler();
 
+void enviar_confirmacion_proceso_creado(int socket_scheduler, int pid, bool exito);
+
 #endif /* HEADERS_KERNEL_SCHEDULER_HANDLER_H */

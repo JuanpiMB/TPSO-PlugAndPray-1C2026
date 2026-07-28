@@ -23,11 +23,14 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 t_contexto_proceso* contexto = crear_contexto_proceso(pid, path_programa);
                 if (contexto == NULL) {
                     log_error(logger, "Error al crear contexto para PID %d", pid);
-                    free(path_programa);
+                    enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, false);
                     break;
                 }
                 list_add(lista_contextos, contexto);
                 crear_tabla_segmentos(pid);
+
+                log_info(logger, "## PID: %d - Proceso Creado", pid);
+                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);
                 break;
             case CREAR_SEGMENTO:
                 pid = *(int*)paquete->campos[1].dato;
@@ -175,6 +178,26 @@ void avisar_fin_de_compactacion_a_scheduler() {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_confirmacion_proceso_creado(int socket_scheduler, int pid, bool exito) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int codigo_operacion = CONFIRMACION_CREAR_PROCESO; // nuevo código, agregalo a tu enum compartido
+    TipoDato tipo_int = INT;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    int exito_int = (int) exito;
+    list_add(datos, &exito_int);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(socket_scheduler, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
 }

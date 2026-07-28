@@ -69,6 +69,8 @@ typedef struct {
     int prioridad;
     int prioridad_efectiva;  //la que se usa para decidir la cola; se puede heredar temporalmente
     char* path_programa;
+    sem_t contexto_creado; //avisa que el memory creo el contexto
+    bool confirmacion_contexto_creado; //el resultado de la creacion (exitosa o no)
 } t_pcb;
 
 typedef struct{

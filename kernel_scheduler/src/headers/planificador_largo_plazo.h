@@ -6,7 +6,7 @@
 #include "inicializacion.h"
 
 void* hilo_planificador_largo_plazo (void* args);
-void enviar_pcb_a_memoria(t_pcb* pcb, int socket_fd, t_log* logger);
+bool enviar_pcb_a_memoria(t_pcb* pcb, int socket_fd, t_log* logger);
 void avisar_a_memoria_sacar_de_swap(t_pcb* pcb);
 pthread_t iniciar_hilo_planificador_largo_plazo();
 

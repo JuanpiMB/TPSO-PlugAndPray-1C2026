@@ -11,14 +11,17 @@ void* hilo_planificador_largo_plazo(void* args) {
             log_error(logger, "ERROR: Se esperaba un proceso en NEW, pero estaba vacío");
             continue;
         }
-        enviar_pcb_a_memoria(pcb, kernel_memory->socket, logger);
-
-        log_info(logger, "## %d - Pasa del estado NEW al estado READY", pcb->pid);
-        encolar_en_ready(pcb);
+        bool resultado_envio_pcb = enviar_pcb_a_memoria(pcb, kernel_memory->socket, logger);
+        if (!resultado_envio_pcb) log_error(logger, "No se pudo crear el contexto en Kernel Memory para PID %d", pcb->pid);
+        if (resultado_envio_pcb){
+            log_info(logger, "## %d - Pasa del estado NEW al estado READY", pcb->pid);
+            encolar_en_ready(pcb);
+        }
     }
     return NULL;
 }
-void enviar_pcb_a_memoria( t_pcb* pcb, int socket_fd, t_log* logger) {
+
+bool enviar_pcb_a_memoria( t_pcb* pcb, int socket_fd, t_log* logger) {
     int codigo_operacion = CREAR_PROCESO;
 
     t_list* datos = list_create();
@@ -40,6 +43,8 @@ void enviar_pcb_a_memoria( t_pcb* pcb, int socket_fd, t_log* logger) {
 
     list_destroy(datos);
     list_destroy(tipos);
+    sem_wait(&pcb->contexto_creado);//se bloquea hasta que el memory avisa que creo el contexto
+    return pcb->confirmacion_contexto_creado;//devuelve si la operacion fue exitosa o no
 }
 
 

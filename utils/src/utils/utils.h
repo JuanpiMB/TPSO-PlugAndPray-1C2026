@@ -116,6 +116,7 @@ typedef enum {
     ELIMINAR_SEGMENTO,
     ELIMINAR_PROCESO,
     FIN_COMPACTACION,
+    CONFIRMACION_CREAR_PROCESO,
 } ComSchedulerKernelMemory;
 
 typedef enum {
