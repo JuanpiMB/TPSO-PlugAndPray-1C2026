@@ -147,6 +147,12 @@ typedef enum {
     ENVIO_TAM_SWAP,
 } ComMemorySwap;
 
+typedef enum {
+    FIN_SLEEP,
+    FIN_STDIN,
+    FIN_STDOUT,
+} ComSchedulerIO;
+
 typedef struct {
     uint32_t pc;
 

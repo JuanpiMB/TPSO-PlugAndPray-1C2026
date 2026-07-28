@@ -415,32 +415,3 @@ void envio_paquete_io_stdin(int pid, int tamano){
     list_destroy(datos);
     list_destroy(tipos);
 }
-
-void envio_paquete_escritura_KM(int pid, int dirFisica, int tam, char* texto){
-    t_list* lista_datos = list_create();
-    t_list* lista_tipos = list_create();
-
-    int tipo_int = INT;
-    int tipo_charptr = CHAR_PTR;
-    int codigo_operacion = PEDIDO_ESCRITURA_IO;
-
-    list_add(lista_datos, &codigo_operacion);
-    list_add(lista_tipos, &tipo_int);
-
-    list_add(lista_datos, &pid);
-    list_add(lista_tipos, &tipo_int);
-
-    list_add(lista_datos, &dirFisica);
-    list_add(lista_tipos, &tipo_int);
-
-    list_add(lista_datos, &tam);
-    list_add(lista_tipos, &tipo_int);
-
-    list_add(lista_datos, &texto);
-    list_add(lista_tipos, &tipo_charptr);
-
-    enviar_paquete(kernel_memory->socket, logger, lista_datos, lista_tipos);
-
-    list_destroy(lista_datos);
-    list_destroy(lista_tipos);
-}

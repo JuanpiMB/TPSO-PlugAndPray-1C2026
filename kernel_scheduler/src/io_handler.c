@@ -10,40 +10,10 @@ void* manejar_io(t_IO* io) {
     return NULL;
     }
 
-    //int codigo_operacion = *(int*)paquete->campos[0].dato;
-    char* tipo = (char*)paquete->campos[1].dato;
-    eliminar_paquete(paquete);
-
-    pthread_mutex_lock(&mutex_io_sockets);
-
-    if (strcmp(tipo, "SLEEP") == 0) {
-        socket_io_sleep = io->socket;
-        log_info(logger, "IO SLEEP conectado en socket %d", io->socket);
-    } else if (strcmp(tipo, "STDIN") == 0) {
-        socket_io_stdin = io->socket;
-        log_info(logger, "IO STDIN conectado en socket %d", io->socket);
-    } else if (strcmp(tipo, "STDOUT") == 0) {
-        socket_io_stdout = io->socket;
-        log_info(logger, "IO STDOUT conectado en socket %d", io->socket);
-    } else {
-        log_warning(logger, "Tipo de IO desconocido: %s", tipo);
-        pthread_mutex_unlock(&mutex_io_sockets);
-        close(io->socket);
-        free(io);
-        return NULL;
-    }
-    pthread_mutex_unlock(&mutex_io_sockets);
-
     while(1){
         Paquete* respuesta = recibir_datos(io->socket, logger);
         if (respuesta == NULL) {
-            log_error(logger, "IO %s se desconectó", tipo);
-            // Limpiar socket global
-            pthread_mutex_lock(&mutex_io_sockets);
-            if (strcmp(tipo, "SLEEP") == 0) socket_io_sleep = -1;
-            else if (strcmp(tipo, "STDIN") == 0) socket_io_stdin = -1;
-            else if (strcmp(tipo, "STDOUT") == 0) socket_io_stdout = -1;
-            pthread_mutex_unlock(&mutex_io_sockets);
+            log_error(logger, "IO se desconectó");
             close(io->socket);
             free(io);
             return NULL;
@@ -52,7 +22,7 @@ void* manejar_io(t_IO* io) {
         int codigo_respuesta = *(int*)respuesta->campos[0].dato;
 
         switch (codigo_respuesta){
-            case IO_SLEEP:{
+            case FIN_SLEEP:{
                 int pid = *(int*)respuesta->campos[1].dato;
                 if(despertar_proceso(pid)){
                     log_info(logger, " %d Fin de SLEEP. Pasa a READY.", pid);
@@ -62,7 +32,7 @@ void* manejar_io(t_IO* io) {
                 }
                 break;
             }
-            case IO_STDOUT:{
+            case FIN_STDOUT:{
                 int pid = *(int*)respuesta->campos[1].dato;
                 if(despertar_proceso(pid)){
                     log_info(logger, "## %d - Fin de STDOUT, pasa a READY", pid);
@@ -72,19 +42,20 @@ void* manejar_io(t_IO* io) {
                 }
                 break;
             }
-            case IO_STDIN:{ 
+            case FIN_STDIN:{ 
                int pid = *(int*)respuesta->campos[1].dato;
-               char* texto = (char*) respuesta->campos[2].dato;
-               int tamano = atoi((char*)respuesta->campos[3].dato); 
+               void* buffer = respuesta->campos[2].dato;
+               int tamano = (int)respuesta->campos[2].tamano;
+
                t_pedido_stdin* pedido = buscar_pedido_stdin(pid);
                 if(pedido == NULL){
                     log_error(logger, "No se ha podido encontrar el proceso (PID: %d) en lista de STDIN", pid);
+                    break;
                 }
 
-                envio_paquete_escritura_KM(pid, pedido->direccion_fisica, tamano, texto);
+                envio_paquete_escritura_KM(pid, pedido->direccion_fisica, tamano, buffer);
                 eliminar_pedido_stdin(pid);
-            
-            break;
+                break;
             }
 
         }
@@ -108,6 +79,37 @@ bool despertar_proceso(int pid){
         log_info(logger, "## %d - Pasa del estado BLOCKED al estado READY", pid);
         encolar_en_ready(pcb);
     }
-
     return exito;
+}
+
+void envio_paquete_escritura_KM(int pid, int dirFisica, int tam, char* texto){
+    t_list* lista_datos = list_create();
+    t_list* lista_tipos = list_create();
+    int tipo_int = INT;
+    int tipo_raw = RAW_BUFFER;
+    int codigo_operacion = PEDIDO_ESCRITURA_IO;
+
+    t_raw_buffer raw;
+    raw.buffer = texto;
+    raw.tam = tam;
+
+    list_add(lista_datos, &codigo_operacion);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &pid);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &dirFisica);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &tam);
+    list_add(lista_tipos, &tipo_int);
+
+    list_add(lista_datos, &raw);
+    list_add(lista_tipos, &tipo_raw);
+
+    enviar_paquete(kernel_memory->socket, logger, lista_datos, lista_tipos);
+
+    list_destroy(lista_datos);
+    list_destroy(lista_tipos);
 }

@@ -35,8 +35,8 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 int tam_bytes = *(int*)paquete->campos[2].dato;
                 log_info(logger, "Tamaño máximo de bytes para entrada de teclado solicitado por Kernel Scheduler: %d bytes", tam_bytes);
                 char* input = recibir_input_teclado(tam_bytes);
-                enviar_input_teclado(kernel_scheduler->socket, pid, input);
-                //free(input); Ya se esta liberando en la propia funcion
+                enviar_input_teclado(kernel_scheduler->socket, pid, input, tam_bytes);
+                free(input);
                 break;
                 }
             case IO_STDOUT:{ 
@@ -53,74 +53,4 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
         }
     }
-}
-
-char* recibir_input_teclado(int tam_bytes){
-    char *input = string_new();
-    string_append(&input,readline(">"));
-    int len_input = string_length(input);
-    if(len_input > tam_bytes){
-        log_warning(logger, "El comando ingresado excede el tamaño máximo permitido de %d bytes. Se truncará el comando a %d bytes.", tam_bytes, tam_bytes);
-        input[tam_bytes] = '\0';
-        log_info(logger, "Comando truncado: %s", input);
-    }
-    else if (len_input < tam_bytes) {
-        char* end_string = string_new();
-        for (int i = len_input; i < tam_bytes; i++) {
-            string_append(&end_string, "\0");
-        }
-        log_info(logger, "Comando ingresado: %s", input);
-        free(end_string);
-    }
-
-    return input;
-}
-
-void enviar_input_teclado(int socket, int pid, char* input_teclado){
-    int codigo_operacion = IO_STDIN;
-    char* input = input_teclado;
-    int tipo_int = INT;
-    t_list* datos_respuesta = list_create();
-    t_list* tipos_respuesta = list_create();
-    list_add(datos_respuesta, &codigo_operacion);
-    list_add(tipos_respuesta, (void*)INT);
-    list_add(datos_respuesta, &pid);
-    list_add(tipos_respuesta, &tipo_int);
-    list_add(datos_respuesta, input);
-    list_add(tipos_respuesta, (void*)CHAR_PTR);
-    enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
-    list_destroy(datos_respuesta);
-    list_destroy(tipos_respuesta);
-    free(input);
-}
-
-void enviar_fin_sleep(int socket){
-    int codigo_operacion = IO_SLEEP;
-    t_list* datos_respuesta = list_create();
-    t_list* tipos_respuesta = list_create();
-    list_add(datos_respuesta, &codigo_operacion);
-    list_add(tipos_respuesta, (void*)INT);
-    enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
-    list_destroy(datos_respuesta);
-    list_destroy(tipos_respuesta);
-}
-
-void enviar_fin_stdout(int socket, int pid){
-    int codigo_operacion = IO_STDOUT;
-
-    t_list* datos_respuesta = list_create();
-    t_list* tipos_respuesta = list_create();
-
-    int tipo = INT;
-
-    list_add(datos_respuesta, &codigo_operacion);
-    list_add(tipos_respuesta, &tipo);
-
-    list_add(datos_respuesta, &pid);
-    list_add(tipos_respuesta, &tipo);
-
-    enviar_paquete(socket, logger, datos_respuesta, tipos_respuesta);
-
-    list_destroy(datos_respuesta);
-    list_destroy(tipos_respuesta);
 }
