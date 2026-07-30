@@ -11,11 +11,11 @@ char* recibir_input_teclado(int tam_bytes){
         if (len_input > tam_bytes) log_warning(logger, "El comando ingresado excede el tamaño máximo permitido de %d bytes. Se truncará el comando a %d bytes.", tam_bytes, tam_bytes);
     
         memcpy(input, raw_input, tam_bytes);
-        log_info(logger, "Comando truncado: %s", input);
+        log_info(logger, "Comando truncado: %.*s", tam_bytes, input);
     } else {
         memcpy(input, raw_input, len_input);
         memset(input, '\0', tam_bytes - len_input);
-        log_info(logger, "Comando ingresado: %s", input);
+        log_info(logger, "Comando ingresado: %.*s", tam_bytes, input);
     }
     free(raw_input);
     return input;

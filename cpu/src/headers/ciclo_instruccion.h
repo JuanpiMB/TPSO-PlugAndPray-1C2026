@@ -72,4 +72,8 @@ void actualizar_contexto();
 
 void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada);
 
+void enviar_syscall_stdout(int pid, int dir_fisica, int tamano);
+
+void enviar_syscall_stdin(int pid, int dir_fisica, int tamano);
+
 #endif // CICLO_INSTRUCCION_H_

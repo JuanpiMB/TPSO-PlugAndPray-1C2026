@@ -39,9 +39,10 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
 void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion);
 t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento);
 void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codigo_operacion, int tam_datos_nuevos);
-void enviar_datos_a_scheduler(int pid, char* datos);
+void enviar_datos_a_scheduler(int pid, char* datos, int tam);
 bool chequear_si_hay_suficiente_espacio(int tam);
 void avisar_a_scheduler_de_compactacion();
+void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado);
 void pedir_segmentos_para_mover_a_swap(int pid);
 void pedido_de_segmento_para_swap(t_segmento* segmento, int pid);
 void initialize_bitmap_structs();

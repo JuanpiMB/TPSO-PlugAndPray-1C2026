@@ -45,6 +45,7 @@ t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id){
 int asignar_segmento(int tam, int pid, int id){
     if (tam > configuracion->segment_max_size){
         log_error(logger, "El tamaño solicitado (%d) supera el tamaño máximo de segmento (%d)", tam, configuracion->segment_max_size);
+        avisar_a_scheduler_de_asignacion_segmento(pid, -1);
         return -1;
     }
     t_segmento* segmento_asignable;
@@ -56,6 +57,7 @@ int asignar_segmento(int tam, int pid, int id){
             list_sort(lista_segmentos_libres, _mayor_tam);
             break;
         default:
+            avisar_a_scheduler_de_asignacion_segmento(pid, -1);
             return -1;   
     }
     segmento_asignable = encontrar_segmento_asignable(tam, lista_segmentos_libres);
@@ -68,9 +70,11 @@ int asignar_segmento(int tam, int pid, int id){
         else{
             log_error(logger, "No hay suficiente espacio libre en memoria para el tamaño solicitado: %d", tam);
         }
+        avisar_a_scheduler_de_asignacion_segmento(pid, -1);
         return -1;
     }
     list_add(obtener_segmentos_de_pid(pid), ocupar_segmento_libre(segmento_asignable, tam, id));
+    avisar_a_scheduler_de_asignacion_segmento(pid, 1);
     return 1;
 }
 
@@ -241,12 +245,12 @@ bool no_es_null(void* ptr){
 }
 
 void agregar_segmento_libre(int tam){
-    t_segmento segmento;
-    segmento.id = -1;
-    segmento.inicio = tam_maximo_memoria() - tam;
-    segmento.tam = tam;
-    list_add(lista_segmentos_libres, &segmento);
-    juntar_segmentos_vecinos(&segmento);
+    t_segmento* segmento = malloc(sizeof(t_segmento));//para que persista por fuera de esta funcion
+    segmento->id = -1;
+    segmento->inicio = tam_maximo_memoria() - tam;
+    segmento->tam = tam;
+    list_add(lista_segmentos_libres, segmento);//ahora es una lista de punteros
+    juntar_segmentos_vecinos(segmento);
 }
 
 int obtener_inicio_direccion_logica(t_direccion_logica* direccion_logica, int pid){
@@ -431,13 +435,15 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codig
 
     pedido->bytes_recibidos += tam_datos_nuevos;
 
+    log_info(logger, "DEBUG: pedido id=%d, pid=%d, bytes_recibidos=%d, tam_esperado=%d, tam_datos_nuevos_recibidos=%d", 
+         pedido->id, pedido->pid, pedido->bytes_recibidos, pedido->tam, tam_datos_nuevos);//temporal, demostro un error: DEBUG: pedido id=0, pid=0, bytes_recibidos=16, tam_esperado=8, tam_datos_nuevos_recibidos=8
 
     if (pedido->bytes_recibidos == pedido->tam){
         log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
         switch (codigo_operacion)
         {
         case LEER_DE_MEMORIA_IO:
-            enviar_datos_a_scheduler(id_pedido, pedido->datos);
+            enviar_datos_a_scheduler(pedido->pid, pedido->datos, pedido->tam);
             break;
         case LEER_DE_MEMORIA_SWAP:
             asignar_bloques_de_swap(id_pedido);
@@ -456,19 +462,25 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codig
     }
 }
 
-void enviar_datos_a_scheduler(int pid, char* datos){
+void enviar_datos_a_scheduler(int pid, char* datos, int tam){
     t_list* datos_a_enviar = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = PEDIDO_LECTURA_IO;
+    int codigo_operacion = RESPUESTA_LECTURA_IO;
     int tipo_codigo = INT;
     int tipo_pid = INT;
-    int tipo_datos = CHAR_PTR;
+    int tipo_raw = RAW_BUFFER;
+
+    t_raw_buffer buffer_datos;
+    buffer_datos.buffer = datos;
+    buffer_datos.tam = tam;
+
     list_add(datos_a_enviar, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
     list_add(datos_a_enviar, &pid);
     list_add(tipos, &tipo_pid);
-    list_add(datos_a_enviar, datos);
-    list_add(tipos, &tipo_datos);
+    list_add(datos_a_enviar, &buffer_datos);
+    list_add(tipos, &tipo_raw);
+
     enviar_paquete(kernel_scheduler->socket, logger, datos_a_enviar, tipos);
     list_destroy(datos_a_enviar);
     list_destroy(tipos);
@@ -495,6 +507,23 @@ void avisar_a_scheduler_de_compactacion(){
     list_destroy(datos_a_enviar);
     list_destroy(tipos);
 }
+
+void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = ASIGNACION_SEGMENTO;
+    int tipo_int = INT;
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos_a_enviar, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos_a_enviar, &resultado);
+    list_add(tipos, &tipo_int);
+    enviar_paquete(kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}
+
 
 void pedir_segmentos_para_mover_a_swap(int pid){
     t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);

@@ -188,7 +188,7 @@ void avisar_fin_escritura_io(int pid){
     t_list* datos = list_create();
     t_list* tipos = list_create();
 
-    int codigo = PEDIDO_ESCRITURA_IO;
+    int codigo = RESPUESTA_ESCRITURA_IO;
     int tipo_int = INT;
 
     list_add(datos, &codigo);
