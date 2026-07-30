@@ -22,19 +22,22 @@ void* manejar_memory_stick(t_memory_stick* memory_stick) {
             case LEER_DE_MEMORIA_IO:
                 char* datos = (char*)paquete->campos[1].dato;
                 int id_pedido = *(int*)paquete->campos[2].dato;
-                agregar_datos_a_pedido_lectura(id_pedido, datos, LEER_DE_MEMORIA_IO);
+                int tam_datos_io = *(int*)paquete->campos[3].dato;
+                agregar_datos_a_pedido_lectura(id_pedido, datos, LEER_DE_MEMORIA_IO, tam_datos_io);
                 log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido);
                 break;
             case LEER_DE_MEMORIA_SWAP:
                 char* datos_swap = (char*)paquete->campos[1].dato;
                 int id_pedido_swap = *(int*)paquete->campos[2].dato;
-                agregar_datos_a_pedido_lectura(id_pedido_swap, datos_swap, LEER_DE_MEMORIA_SWAP);
+                int tam_datos_swap = *(int*)paquete->campos[3].dato;
+                agregar_datos_a_pedido_lectura(id_pedido_swap, datos_swap, LEER_DE_MEMORIA_SWAP, tam_datos_swap);
                 log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_swap);
                 break;
             case LEER_DE_MEMORIA_COMPACTACION:
                 char* datos_compactacion = (char*)paquete->campos[1].dato;
                 int id_pedido_compactacion = *(int*)paquete->campos[2].dato;
-                agregar_datos_a_pedido_lectura(id_pedido_compactacion, datos_compactacion, LEER_DE_MEMORIA_COMPACTACION);
+                int tam_datos_compactacion = *(int*)paquete->campos[3].dato;
+                agregar_datos_a_pedido_lectura(id_pedido_compactacion, datos_compactacion, LEER_DE_MEMORIA_COMPACTACION, tam_datos_compactacion);
                 log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_compactacion);
                 break;
             default:

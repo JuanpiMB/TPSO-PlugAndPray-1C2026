@@ -2,7 +2,7 @@
 
 t_log* logger = NULL;
 void* memoria = NULL;
-int tam_segmento;
+int tam_memoria = 0;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -28,8 +28,12 @@ void inicializar_memory_stick(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Memory Stick iniciado correctamente");
-    tam_segmento = atoi(argv[2]);
-    memoria = malloc(tam_segmento);
+    tam_memoria = atoi(argv[2]);
+    memoria = malloc(tam_memoria);
+    if (memoria == NULL) {
+        fprintf(stderr, "Error al asignar memoria\n");
+        exit(EXIT_FAILURE);
+    }
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     iniciar_servidor_memory_stick();

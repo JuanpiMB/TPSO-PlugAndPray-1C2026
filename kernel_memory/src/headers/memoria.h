@@ -38,7 +38,7 @@ int obtener_inicio_stick(t_memory_stick* stick);
 void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int tam);
 void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion);
 t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento);
-void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_operacion);
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codigo_operacion, int tam_datos_nuevos);
 void enviar_datos_a_scheduler(int pid, char* datos);
 bool chequear_si_hay_suficiente_espacio(int tam);
 void avisar_a_scheduler_de_compactacion();

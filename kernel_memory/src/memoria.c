@@ -363,8 +363,10 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
     list_add(tipos, &tipo_direccion);
     list_add(datos, datos_a_enviar);
     list_add(tipos, &tipo_dato);
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_direccion);
     enviar_paquete(socket, logger, datos, tipos);
-    free(datos_a_enviar);//aca habia un memory leak
+    free(datos_a_enviar);
     list_destroy(datos);
     list_destroy(tipos);
 }
@@ -400,7 +402,7 @@ t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento){
     return pedido;
 }
 
-void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_operacion){
+void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codigo_operacion, int tam_datos_nuevos){
     bool _es_pedido(void* ptr){
         t_pedido_lectura* pedido = (t_pedido_lectura*) ptr;
         return pedido->id == id_pedido;
@@ -424,8 +426,13 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos, int codigo_opera
         log_error(logger, "Error al encontrar el pedido de lectura con ID %d", id_pedido);
         return;
     }
-    string_append(&pedido->datos, datos);
-    if (string_length(pedido->datos) == pedido->tam){
+
+    memcpy(pedido->datos + pedido->bytes_recibidos, datos_nuevos, tam_datos_nuevos);
+
+    pedido->bytes_recibidos += tam_datos_nuevos;
+
+
+    if (pedido->bytes_recibidos == pedido->tam){
         log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
         switch (codigo_operacion)
         {

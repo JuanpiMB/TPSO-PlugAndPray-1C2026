@@ -76,6 +76,7 @@ typedef struct PEDIDO_LECTURA {
     int tam;
     int pid;
     int id_segmento;
+    int bytes_recibidos;
 } t_pedido_lectura;
 
 typedef enum {
