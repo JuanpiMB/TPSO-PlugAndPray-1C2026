@@ -21,7 +21,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 int pid = *(int*)paquete->campos[1].dato;
                 log_info(logger, "Kernel Scheduler solicitó operación de IO_SLEEP en socket %d, PID: %d", kernel_scheduler->socket, pid);
                 int tiempo_sleep = *(int*)paquete->campos[2].dato;
-                log_info(logger, "Duración del sleep solicitada por Kernel Scheduler: %d segundos", tiempo_sleep);
+                log_info(logger, "Duración del sleep solicitada por Kernel Scheduler: %d milisegundos", tiempo_sleep);
                 usleep(tiempo_sleep*1000);
                 log_info(logger, "Sleep completado para Kernel Scheduler en socket %d", kernel_scheduler->socket);
                 enviar_fin_sleep(kernel_scheduler->socket, pid);

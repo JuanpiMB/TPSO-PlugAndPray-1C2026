@@ -440,7 +440,7 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int codig
          pedido->id, pedido->pid, pedido->bytes_recibidos, pedido->tam, tam_datos_nuevos);//temporal, demostro un error: DEBUG: pedido id=0, pid=0, bytes_recibidos=16, tam_esperado=8, tam_datos_nuevos_recibidos=8
 
     if (pedido->bytes_recibidos == pedido->tam){
-        log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
+        log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %.*s", id_pedido, pedido->bytes_recibidos,pedido->datos);
         switch (codigo_operacion)
         {
         case LEER_DE_MEMORIA_IO:
