@@ -818,7 +818,6 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int tam_d
 
     if (pedido->bytes_recibidos == pedido->tam){
 
-        log_info(logger, "Pedido de lectura con ID %d completado. Datos recibidos: %s", id_pedido, pedido->datos);
 
         switch (codigo_operacion)
         {
@@ -841,10 +840,10 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int tam_d
 
             sem_wait(&memoria_usuario_datos->sem_pedidos_lectura_compactacion);
 
-            break;
+            return;
             
         default:
-            break;
+            return;
         }
         
         list_remove_element(lista_pedidos, pedido);
@@ -1324,6 +1323,7 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
     int tipo_codigo = INT;
     int tipo_dato = RAW_BUFFER;
     int tipo_direccion = INT;
+    int tipo_tam = INT;
 
     t_raw_buffer* datos_a_enviar = malloc(sizeof(t_raw_buffer));
     datos_a_enviar->tam = tam;
@@ -1335,6 +1335,8 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
     list_add(tipos, &tipo_direccion);
     list_add(datos, datos_a_enviar);
     list_add(tipos, &tipo_dato);
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_tam);
 
     enviar_paquete(socket, logger, datos, tipos);
 
