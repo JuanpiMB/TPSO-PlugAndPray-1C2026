@@ -33,7 +33,7 @@ typedef struct CONFIGURACION{
 
 typedef struct IO {
     int socket;
-    char* tipo;
+    TipoIO tipo;
 } t_IO;
 
 typedef struct Cpu {
@@ -41,6 +41,7 @@ typedef struct Cpu {
     int identificador;
     bool ocupado;
     int pid_actual;
+    pthread_mutex_t mutex_envio;//para que se envie solo un paquete a la vez
 } t_cpu;
 
 typedef struct KernelMemory{
@@ -68,6 +69,8 @@ typedef struct {
     int prioridad;
     int prioridad_efectiva;  //la que se usa para decidir la cola; se puede heredar temporalmente
     char* path_programa;
+    sem_t contexto_creado; //avisa que el memory creo el contexto
+    bool confirmacion_contexto_creado; //el resultado de la creacion (exitosa o no)
 } t_pcb;
 
 typedef struct{
@@ -90,13 +93,14 @@ extern int cantidad_prioridades;
 extern t_log* logger; // Logger del proceso storage.
 extern t_configuracion* configuracion; // Configuracion del proceso storage.
 extern t_log* logger_debug; // Logger para debug.}
-
 extern t_dictionary* diccionario_pcb;
-
 extern t_estados* estados;
 extern t_list* lista_cpus; // Lista de CPUs conectadas al kernel.
 extern t_kernel_memory* kernel_memory; // Estructura para la conexión con Kernel Memory.
 extern int proximo_pid; // Variable para asignar el próximo PID disponible.
+extern t_IO* io_sleep;
+extern t_IO* io_stdin;
+extern t_IO* io_stdout;
 
 //semaforos
 extern sem_t sem_planificador_listo; //semaforo para indicar que el planificador corto plazo leyo el algoritmo de planificacion y esta listo
@@ -111,5 +115,6 @@ extern pthread_mutex_t mutex_block; // Mutex para proteger el acceso a la lista 
 extern pthread_mutex_t mutex_suspended_ready; // Mutex para proteger el acceso a la lista de SUSPENDED
 extern pthread_mutex_t mutex_suspended_block; // Mutex para proteger el acceso a la lista de SUSPENDED_BLOCK
 extern pthread_mutex_t mutex_pid; //mutex para indicar que se va a escribir el pid
+extern pthread_mutex_t mutex_ios; // Mutex para proteger el acceso a las IOs
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

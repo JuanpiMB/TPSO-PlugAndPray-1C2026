@@ -56,7 +56,7 @@ t_resultado_lock mutex_tomar(char* nombre, t_pcb* pcb) {
     if (mutex->pid_propietario == -1) {
         mutex->pid_propietario = pcb->pid;
         pthread_mutex_unlock(&mutex_lista_mutex);
-        log_info(logger, "## %d - Toma el mutex '%s'", pcb->pid, mutex->nombre);
+        log_info(logger, "## %d - Toma el mutex '%s'", pcb->pid, nombre);
         return MUTEX_TOMADO;
     } else {
         t_pcb* owner = buscar_pcb_por_pid(mutex->pid_propietario);
@@ -68,7 +68,7 @@ t_resultado_lock mutex_tomar(char* nombre, t_pcb* pcb) {
 
         queue_push(mutex->cola_bloqueados, pcb);
         pthread_mutex_unlock(&mutex_lista_mutex);
-        log_info(logger, "## %d - Bloqueado esperando el mutex '%s'", pcb->pid, mutex->nombre);
+        log_info(logger, "## %d - Bloqueado esperando el mutex '%s'", pcb->pid, nombre);
         return MUTEX_ENCOLADO;
     }
 }
@@ -95,14 +95,17 @@ t_pcb* mutex_liberar(char* nombre, t_pcb* pcb_liberador, bool* ok) {
     pthread_mutex_unlock(&mutex_lista_mutex);
 
     log_info(logger, "## %d - Libera el mutex '%s'", pcb_liberador->pid, nombre);
-    if (siguiente != NULL)
-        log_info(logger, "## %d - Toma el mutex '%s' (liberado por %d)", siguiente->pid, nombre, pcb_liberador->pid);
-
+    if (siguiente != NULL) {
+        log_info(logger, "## %d - Toma el mutex '%s' (liberado por finalización de %d)", siguiente->pid, nombre, pcb_liberador->pid);
+        log_info(logger, "## %d - Pasa del estado BLOCKED al estado READY", siguiente->pid);
+        encolar_en_ready(siguiente);   //lo manda a READY
+    }
     // Recupera su prioridad original si la tenía heredada
     if (pcb_liberador->prioridad_efectiva != pcb_liberador->prioridad) {
         log_info(logger, "## %d - Recupera su prioridad original %d (tenía heredada %d)",
                  pcb_liberador->pid, pcb_liberador->prioridad, pcb_liberador->prioridad_efectiva);
         reubicar_por_prioridad(pcb_liberador, pcb_liberador->prioridad);
+        evaluar_desalojo_por_baja_prioridad_exec(pcb_liberador);
     }
 
     *ok = true;

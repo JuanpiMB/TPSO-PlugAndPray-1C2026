@@ -2,11 +2,35 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "run",
+      "name": "run stick 1",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["configs/memory_stick.config", "2"],
+      "args": ["configs/memory_stick1.config", "16"],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": false,
+      "linux": {
+        "MIMode": "gdb"
+      },
+      "osx": {
+        "MIMode": "lldb"
+      },
+      "setupCommands": [
+        {
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "build"
+    },
+    {
+      "name": "run stick 2",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
+      "args": ["configs/memory_stick2.config", "32"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

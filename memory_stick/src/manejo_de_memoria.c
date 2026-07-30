@@ -11,7 +11,7 @@ char* leer_memoria(int inicio, int bytes) {
 }
 
 bool escribir_memoria(int inicio, void* datos, int tamano) {
-    if (inicio + tamano > tam_segmento) return false;
+    if (inicio + tamano > tam_memoria) return false;
 
     memcpy(memoria + inicio, datos, tamano);
     return true;
@@ -45,9 +45,10 @@ void manejo_comunicacion(int socket){
                 case LEER_DE_MEMORIA_CPU:
                     int inicio_lectura = *(int*)paquete->campos[1].dato;
                     int bytes = *(int*)paquete->campos[2].dato;
+                    int id_pedido = *(int*)paquete->campos[3].dato;
                     usleep(configuracion->memory_delay * 1000);
                     char* datos_leidos = leer_memoria(inicio_lectura, bytes);
-                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos, bytes);
+                    enviar_datos_lectura(socket, codigo_operacion, datos_leidos, bytes, id_pedido);
                     free(datos_leidos);
                     break;
                 default:
@@ -58,21 +59,35 @@ void manejo_comunicacion(int socket){
         }
 }
 
-void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam) {
+void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam, int id_pedido) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
+    
     int tipo_codigo_operacion = INT;
+    int tipo_datos_leidos = RAW_BUFFER;
+    int tipo_id = INT;
+    int tipo_tam = INT;
+
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
-    int tipo_datos_leidos = RAW_BUFFER;
+    
     t_raw_buffer* buffer_datos = malloc(sizeof(t_raw_buffer));
     buffer_datos->buffer = datos_leidos;
     buffer_datos->tam = tam;
     list_add(datos, buffer_datos);
     list_add(tipos, &tipo_datos_leidos);
+
+    list_add(datos, &id_pedido);
+    list_add(tipos, &tipo_id);
+    
+    list_add(datos, &tam);
+    list_add(tipos, &tipo_tam);
+
     if (!enviar_paquete(socket, logger, datos, tipos)) {
-        log_error(logger, "Error al enviar datos leídos a Kernel Memory en socket %d", socket);
+        log_error(logger, "Error al enviar datos leídos");
     }
+
+    free(buffer_datos); // <-- ¡Sin esto la RAM explota!
     list_destroy(datos);
     list_destroy(tipos);
 }

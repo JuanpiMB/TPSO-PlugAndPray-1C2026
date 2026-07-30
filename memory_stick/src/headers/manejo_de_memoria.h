@@ -10,6 +10,6 @@ bool escribir_memoria(int inicio, void* datos, int tamano);
 
 void manejo_comunicacion(int socket);
 
-void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam);
+void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, int tam, int id_pedido);
 
 #endif // HEADERS_MANEJO_DE_MEMORIA_H

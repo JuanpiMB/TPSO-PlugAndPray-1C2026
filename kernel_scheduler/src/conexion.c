@@ -77,13 +77,32 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
     if (tipo == NUEVA_IO) {
         t_IO* nueva_io = malloc(sizeof(t_IO));
         nueva_io->socket = socket;
-        nueva_io->tipo = strdup((char*)paquete->campos[1].dato);
+        nueva_io->tipo = *(int*)paquete->campos[1].dato;
+
+        //registra la io
+        pthread_mutex_lock(&mutex_ios);
+        switch(nueva_io->tipo){
+            case IO_STDIN: 
+                io_stdin = nueva_io;
+                break;
+            case IO_STDOUT:
+                io_stdout = nueva_io;
+                break;
+            case IO_SLEEP:
+                io_sleep = nueva_io;
+                break;
+        }
+        pthread_mutex_unlock(&mutex_ios);
+
         return nueva_io;
-    } else if (tipo == NUEVA_CPU) {
+    }
+    else if (tipo == NUEVA_CPU) {
         t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
         nueva_cpu->ocupado = false;   // inicialmente libre
+        nueva_cpu->pid_actual = -1;
+        pthread_mutex_init(&nueva_cpu->mutex_envio, NULL);
         
         //REGISTRAR LA CPU INMEDIATAMENTE
         pthread_mutex_lock(&mutex_cpus);
@@ -130,7 +149,8 @@ void generar_hilo_kernel_memory() {
     pthread_detach(hilo_kernel_memory);
 }
 
-void enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger) {
+bool enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger) {
+    bool resultado;
     t_list* datos = list_create();
     t_list* tipos = list_create();
     int codigo_operacion = ENVIO_PCB;
@@ -140,6 +160,11 @@ void enviar_pcb(t_pcb* pcb, int socket_fd, t_log* logger) {
     // Agregar datos al paquete
     list_add(datos, &pcb->pid); //1
     TipoDato tipo_pid = INT;
-    list_add(tipos, &tipo_pid); 
-    enviar_paquete(socket_fd, logger, datos, tipos);
+    list_add(tipos, &tipo_pid);
+
+    resultado = enviar_paquete(socket_fd, logger, datos, tipos);
+
+    list_destroy(datos);
+    list_destroy(tipos);
+    return resultado;
 }

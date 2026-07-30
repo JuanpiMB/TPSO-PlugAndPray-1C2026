@@ -4,7 +4,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
     enviar_identificacion_modulo(kernel_memory->socket, NUEVA_MEMORY_STICK, logger, NULL);
     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
     sleep(1);
-    enviar_tam(tam_segmento, kernel_memory);
+    enviar_tam(tam_memoria, kernel_memory);
     manejo_comunicacion(kernel_memory->socket);
     return NULL;
 }

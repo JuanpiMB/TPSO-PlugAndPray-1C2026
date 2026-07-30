@@ -115,6 +115,7 @@ typedef enum {
     ELIMINAR_SEGMENTO,
     ELIMINAR_PROCESO,
     FIN_COMPACTACION,
+    CONFIRMACION_CREAR_PROCESO,
 } ComSchedulerKernelMemory;
 
 typedef enum {
@@ -147,6 +148,12 @@ typedef enum {
     PEDIDO_ESCRITURA_SWAP,
     ENVIO_TAM_SWAP,
 } ComMemorySwap;
+
+typedef enum {
+    FIN_SLEEP,
+    FIN_STDIN,
+    FIN_STDOUT,
+} ComSchedulerIO;
 
 typedef struct {
     uint32_t pc;

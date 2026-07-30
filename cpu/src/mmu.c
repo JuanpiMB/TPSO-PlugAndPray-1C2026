@@ -5,21 +5,25 @@ int tam_max_segmento;
 
 static t_list* memory_sticks = NULL;// en orden de conexión; índice == id
 static pthread_mutex_t mutex_memory_sticks = PTHREAD_MUTEX_INITIALIZER;
+static int siguiente_indice_stick = 0;
+static pthread_mutex_t mutex_indice_stick = PTHREAD_MUTEX_INITIALIZER;
 
 void inicializar_memory_sticks() {
     memory_sticks = list_create();
 }
 
 void conectar_siguiente_memory_stick(int tam) {
-    pthread_mutex_lock(&mutex_memory_sticks);
-    int indice = list_size(memory_sticks);
-    pthread_mutex_unlock(&mutex_memory_sticks);
+    pthread_mutex_lock(&mutex_indice_stick);
+    int indice = siguiente_indice_stick;
 
     if (indice >= list_size(configuracion->ip_memory_sticks)) {
         log_error(logger, "Kernel Memory avisó una stick #%d, pero cpu.config solo tiene %d configuradas",
                   indice, list_size(configuracion->ip_memory_sticks));
         return;
     }
+
+    siguiente_indice_stick++;
+    pthread_mutex_unlock(&mutex_indice_stick);
 
     char* ip = list_get(configuracion->ip_memory_sticks, indice);
     char* puerto = list_get(configuracion->puerto_memory_sticks, indice);

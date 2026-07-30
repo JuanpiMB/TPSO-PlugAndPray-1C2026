@@ -447,9 +447,9 @@ void enviar_identificacion_modulo(int socket, TipoConexion tipo, t_log* logger, 
                 break;
             }
             case NUEVA_IO:
-                char* tipo_io = (char*)dato_adicional;
+                int* tipo_io = (int*)dato_adicional;
                 list_add(datos, tipo_io);
-                TipoDato tipo_tipo_io = CHAR_PTR;
+                TipoDato tipo_tipo_io = INT;
                 list_add(tipos, &tipo_tipo_io);
             default:
                 break;
