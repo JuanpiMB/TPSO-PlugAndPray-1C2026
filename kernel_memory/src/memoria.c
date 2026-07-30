@@ -398,9 +398,10 @@ void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido
 t_pedido_lectura* crear_pedido_lectura(int tam, int pid, int id_segmento){
     t_pedido_lectura* pedido = malloc(sizeof(t_pedido_lectura));
     pedido->id = id_lectura_global++;
-    pedido->datos = string_new();
+    pedido->datos = malloc(tam);
     pedido->tam = tam;
     pedido->pid = pid;
+    pedido->bytes_recibidos = 0;
     pedido->id_segmento = id_segmento;
     list_add(lista_pedidos_lectura_io, pedido);
     return pedido;
