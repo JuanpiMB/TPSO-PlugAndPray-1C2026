@@ -9,6 +9,7 @@ t_kernel_scheduler* kernel_scheduler;
 sem_t sem_instruccion_recibida;
 sem_t sem_pcb_disponible;
 sem_t sem_contexto_listo;
+sem_t sem_cpu_libre;
 
 sem_t escritura_devuelta;
 sem_t lectura_devuelta;
@@ -72,4 +73,5 @@ void inicializar_semaforos() {
     sem_init(&lectura_devuelta, 0, 0);
     sem_init(&traduccion_devuelta, 0, 0);
     sem_init(&sem_tam_max_segmento_listo, 0, 0);
+    sem_init(&sem_cpu_libre, 0, 1);//arranca en 1 porque esta libre
 }
