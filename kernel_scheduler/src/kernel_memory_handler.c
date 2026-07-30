@@ -8,7 +8,6 @@ void* manejar_kernel_memory() {
     // HARDCODEADO PORQUE SINO A VECES FUNCIONA Y A VECES RECIBE 0
     enviar_identificacion_modulo(kernel_memory->socket, 5, logger, NULL);
     
-    
     while (1) {
     Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
     if (paquete == NULL) {
@@ -17,14 +16,16 @@ void* manejar_kernel_memory() {
         free(kernel_memory);
         return NULL;
     }
+
     int codigo_operacion = *(int*)paquete->campos[0].dato;
     switch (codigo_operacion)
     {
             case PEDIDO_LECTURA_IO:{
                 int pid = *(int*)paquete->campos[1].dato;
-                char* datos = (char*)paquete->campos[2].dato;
+                void* datos = paquete->campos[2].dato;
+                int tamano = (int)paquete->campos[2].tamano;
 
-                envio_paquete_io_stdout(pid, datos);
+                envio_paquete_io_stdout(pid, datos, tamano);
                 break;
             }
 

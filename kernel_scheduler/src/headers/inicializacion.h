@@ -18,11 +18,6 @@ void inicializar_listas();
 
 void inicializar_semaforos();
 
-extern int socket_io_sleep;
-extern int socket_io_stdin;
-extern int socket_io_stdout;
-extern pthread_mutex_t mutex_io_sockets;
-
 void inicializar_diccionario();
 
 void inicializar_pedidos_stdin();

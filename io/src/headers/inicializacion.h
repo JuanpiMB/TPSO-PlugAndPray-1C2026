@@ -9,4 +9,8 @@ void validar_argumentos(int argc, char* argv[]);
 
 void inicializar_io(int argc, char* argv[]);
 
+static TipoIO parsear_tipo_io(char* tipo_str);
+
+//bool enviar_tipo_io_kernel_scheduler(int socket, char* tipo);
+
 #endif // HEADERS_INICIALIZACION_H

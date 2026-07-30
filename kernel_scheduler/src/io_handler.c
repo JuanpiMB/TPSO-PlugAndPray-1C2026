@@ -2,17 +2,32 @@
 
 
 void* manejar_io(t_IO* io) {
-    Paquete* paquete = recibir_datos(io->socket, logger);
-    if (paquete == NULL || paquete->campos[0].dato == NULL) {
-    log_error(logger, "No se pudo identificar el IO en socket %d", io->socket);
-    close(io->socket);
-    free(io);
-    return NULL;
-    }
+    log_info(logger, "Manejando conexión con IO en socket %d", io->socket);    
+
+    char* tipo_impr;
+    if (io->tipo == IO_STDIN) tipo_impr = "IO STDIN";
+    else if (io->tipo == IO_STDOUT) tipo_impr = "IO STDOUT";
+    else if (io->tipo == IO_SLEEP) tipo_impr = "IO SLEEP";
+    else tipo_impr = "Desconocido";
+    log_info(logger, "Nueva IO conectada, de tipo: %s", tipo_impr);
 
     while(1){
         Paquete* respuesta = recibir_datos(io->socket, logger);
         if (respuesta == NULL) {
+            pthread_mutex_lock(&mutex_ios);
+            switch (io->tipo) {//para cerrar la io que se desconecto
+                case IO_STDIN:  
+                    if (io_stdin == io) io_stdin = NULL;
+                    break;
+                case IO_STDOUT:
+                    if (io_stdout == io) io_stdout = NULL;
+                    break;
+                case IO_SLEEP:
+                    if (io_sleep == io) io_sleep = NULL;
+                    break;
+            }
+            pthread_mutex_unlock(&mutex_ios);
+
             log_error(logger, "IO se desconectó");
             close(io->socket);
             free(io);
@@ -59,8 +74,9 @@ void* manejar_io(t_IO* io) {
             }
 
         }
+        eliminar_paquete(respuesta);
     }
-
+    return NULL;
 }
 
 bool despertar_proceso(int pid){

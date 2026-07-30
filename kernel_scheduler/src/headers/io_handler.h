@@ -12,9 +12,6 @@ bool despertar_proceso(int pid);
 
 void envio_paquete_escritura_KM(int pid, int dirFisica, int tam, char* texto);
 
-extern int socket_io_sleep;
-extern int socket_io_stdin;
-extern int socket_io_stdout;
 extern pthread_mutex_t mutex_io_sockets;
 
 #endif /* HEADERS_IO_HANDLER_H */

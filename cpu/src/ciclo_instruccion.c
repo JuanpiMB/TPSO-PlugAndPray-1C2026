@@ -141,7 +141,6 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
     int codigo_instruccion = *(int*) list_get(instruccion_decodificada, 0);
     t_registros* reg = &pcb->registros;
 
-
     switch (codigo_instruccion) {
         case NOOP:
             log_info(logger, "## PID: %d - Ejecutando: NOOP", pcb->pid);
@@ -266,25 +265,65 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
             break;
         }
         case STDOUT:{
-            char* direccion_logica = list_get(instruccion_decodificada, 1);
-            char* tamano_direccion = list_get(instruccion_decodificada, 2);
-            log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", pcb->pid, direccion_logica, tamano_direccion);
+            char* registro_direccion = list_get(instruccion_decodificada, 1);
+            char* registro_tamano = list_get(instruccion_decodificada, 2);
+
+            uint32_t dir_logica = leer_registro(reg, registro_direccion);
+            uint32_t tamano = leer_registro(reg, registro_tamano);
+
+            log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", pcb->pid, registro_direccion, registro_tamano);
+
+            uint32_t num_segmento;
+            uint32_t desplazamiento;
+            traducir_direccion(dir_logica, &num_segmento, &desplazamiento);
+
+            uint32_t dir_fisica;
+
+            if(!pedir_traduccion(pcb->pid, num_segmento, desplazamiento, tamano, &dir_fisica)){
+                log_error(logger, "SEG_FAULT: segmento %u, desplazamiento %u, tamano %u", num_segmento, desplazamiento, tamano);
+                motivo_desalojo = MOTIVO_SEG_FAULT;
+                desalojar_cpu = true;
+                break;
+            }
+
             escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
             pc_modificado = true;
             actualizar_contexto();
-            enviar_syscall(SYSCALL_STDOUT, instruccion_decodificada);
+
+            enviar_syscall_stdout(pcb->pid, dir_fisica, tamano);
+
             motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
         }
         case STDIN:{
-            char* direccion_logica = list_get(instruccion_decodificada, 1);
-            char* tamano_direccion = list_get(instruccion_decodificada, 2);
-            log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", pcb->pid, direccion_logica, tamano_direccion);
+            char* registro_direccion = list_get(instruccion_decodificada, 1);
+            char* registro_tamano = list_get(instruccion_decodificada, 2);
+
+            uint32_t dir_logica = leer_registro(reg, registro_direccion);
+            uint32_t tamano = leer_registro(reg, registro_tamano);
+
+            log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", pcb->pid, registro_direccion, registro_tamano);
+
+            uint32_t num_segmento;
+            uint32_t desplazamiento;
+            traducir_direccion(dir_logica, &num_segmento, &desplazamiento);
+
+            uint32_t dir_fisica;
+
+            if(!pedir_traduccion(pcb->pid, num_segmento, desplazamiento, tamano, &dir_fisica)){
+                log_error(logger, "SEG_FAULT: segmento %u, desplazamiento %u, tamano %u", num_segmento, desplazamiento, tamano);
+                motivo_desalojo = MOTIVO_SEG_FAULT;
+                desalojar_cpu = true;
+                break;
+            }
+
             escribir_registro(reg, "PC", leer_registro(reg, "PC") + 1);
             pc_modificado = true;
             actualizar_contexto();
-            enviar_syscall(SYSCALL_STDIN, instruccion_decodificada);
+
+            enviar_syscall_stdin(pcb->pid, dir_fisica, tamano);
+            
             motivo_desalojo = MOTIVO_SYSCALL;
             desalojar_cpu = true;
             break;
@@ -356,6 +395,7 @@ void pedir_instruccion() {
     list_destroy(tipos);
 }
 
+//no funciona para stdin ni para stdout
 void enviar_syscall(int codigo_syscall, t_list* instruccion_decodificada){
     t_list* datos = list_create();
     t_list* tipos = list_create();
@@ -422,4 +462,44 @@ void actualizar_contexto(){
     enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void enviar_syscall_stdout(int pid, int dir_fisica, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    TipoDato tipo_int = INT;
+    int codigo_syscall = SYSCALL_STDOUT;
+
+    list_add(datos, &codigo_syscall);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &dir_fisica);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos); 
+}
+
+void enviar_syscall_stdin(int pid, int dir_fisica, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    TipoDato tipo_int = INT;
+    int codigo_syscall = SYSCALL_STDIN;
+
+    list_add(datos, &codigo_syscall);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &dir_fisica);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos); 
 }

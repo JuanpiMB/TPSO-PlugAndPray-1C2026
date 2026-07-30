@@ -384,7 +384,6 @@ void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido
     list_add(tipos, &tipo_tam);
     list_add(datos, &id_pedido);
     list_add(tipos, &tipo_id);
-    list_add(tipos, &tipo_tam);
     enviar_paquete(socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);

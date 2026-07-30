@@ -4,6 +4,6 @@
 #include <headers/estructuras.h>
 #include <readline/readline.h>
 
-void enviar_fin_sleep(int socket);
+void enviar_fin_sleep(int socket, int pid);
 
 #endif /* HEADERS_SLEEP_H */

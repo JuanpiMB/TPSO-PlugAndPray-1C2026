@@ -1,13 +1,11 @@
 #include <headers/kernel_scheduler_handler.h>
 
-int socket_io_sleep = -1;
-int socket_io_stdin = -1;
-int socket_io_stdout = -1;
 pthread_mutex_t mutex_io_sockets = PTHREAD_MUTEX_INITIALIZER;
 
 void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
      log_info(logger, "Manejando conexión con Kernel Scheduler en socket %d", kernel_scheduler->socket);
-     enviar_identificacion_modulo(kernel_scheduler->socket, NUEVA_IO, logger, tipo);
+     enviar_identificacion_modulo(kernel_scheduler->socket, NUEVA_IO, logger, &tipo);
+
      while (1) {
         Paquete* paquete = recibir_datos(kernel_scheduler->socket, logger);
         if (paquete == NULL) {
@@ -26,7 +24,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "Duración del sleep solicitada por Kernel Scheduler: %d segundos", tiempo_sleep);
                 usleep(tiempo_sleep*1000);
                 log_info(logger, "Sleep completado para Kernel Scheduler en socket %d", kernel_scheduler->socket);
-                enviar_fin_sleep(kernel_scheduler->socket);
+                enviar_fin_sleep(kernel_scheduler->socket, pid);
                 break;
                 }
             case IO_STDIN:{
@@ -42,9 +40,10 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
             case IO_STDOUT:{ 
                 int pid = *(int*)paquete->campos[1].dato;
                 log_info(logger, "Kernel Scheduler solicitó operación de IO_STDOUT en socket %d, PID: %d", kernel_scheduler->socket, pid);
-                char* mensaje_stdout = (char*)paquete->campos[2].dato;
-                log_info(logger, "Mensaje recibido para IO_STDOUT: %s", mensaje_stdout);
-                printf("%s", mensaje_stdout);
+                void* mensaje_stdout = paquete->campos[2].dato;
+                int tam = (int)paquete->campos[2].tamano;
+                log_info(logger, "Mensaje recibido para IO_STDOUT: %.*s", tam, (char*)mensaje_stdout);
+                printf("%.*s",tam , (char*)mensaje_stdout);
                 enviar_fin_stdout(kernel_scheduler->socket, pid);
                 break;
                 }
