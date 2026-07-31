@@ -140,3 +140,30 @@ void generar_hilo_nuevo_swap(t_swap* swap) {
     }
     pthread_detach(hilo_swap);
 }
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------
+// Funciones de desconexión y manejo de errores
+
+void desconectar_cpu(t_cpu* cpu) {
+    list_remove_element(memoria_instrucciones_contextos->lista_cpus, cpu);
+    log_info(logger, "CPU desconectada en socket %d", cpu->socket);
+    close(cpu->socket);
+    free(cpu);
+}
+
+void desconectar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
+    log_error(logger, "Desconectando kernel scheduler en socket %d", kernel_scheduler->socket);
+    close(kernel_scheduler->socket);
+    free(kernel_scheduler);
+}
+
+void abortar_proceso_memoria(int pid, char* pid_str, int socket_cpu) {
+   
+    avisar_error_cpu(socket_cpu, pid);
+    avisar_error_scheduler(pid);
+    
+   
+    if (pid_str != NULL) {
+        eliminar_proceso(pid_str);
+    }
+}

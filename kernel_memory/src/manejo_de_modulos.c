@@ -17,7 +17,7 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
         paquete = recibir_datos(cpu->socket, logger);
         if(paquete == NULL){
-            goto desconexion_de_cpu;
+            desconectar_cpu(cpu);
         }
 
         int codigo_operacion = *(int*)paquete->campos[0].dato;
@@ -35,7 +35,10 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
                 if (contexto == NULL) {
-                    goto error_de_contexto;
+                    log_error(logger, "Error de contexto para proceso con PID %d en CPU socket %d", pid, cpu->socket);
+                    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
 
                 pthread_mutex_lock(&contexto->mutex_contexto);
@@ -46,7 +49,8 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
                 if(instruccion == NULL){
                     log_error(logger, "Instrucción no encontrada para proceso con PID %d en CPU socket %d", pid, cpu->socket);
                     pthread_mutex_unlock(&contexto->mutex_contexto);
-                    goto limpieza_paquete;
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
 
                 pthread_mutex_unlock(&contexto->mutex_contexto);
@@ -65,7 +69,10 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
                 if (contexto == NULL) {
-                    goto error_de_contexto;
+                    log_error(logger, "Error de contexto para proceso con PID %d", pid);
+                    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
 
                 pthread_mutex_lock(&contexto->mutex_contexto);
@@ -87,7 +94,10 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
                 if (contexto == NULL) {
-                    goto error_de_contexto;
+                    log_error(logger, "Error de contexto para proceso con PID %d", pid);
+                    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
 
                 pthread_mutex_lock(&contexto->mutex_contexto);
@@ -113,9 +123,10 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
                 if (contexto == NULL) {
-                    log_error(logger, "No se encontró el contexto para PID %d en la memoria de datos y usuario", pid);
+                    log_error(logger, "Error de contexto para proceso con PID %d", pid);
                     pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
-                    goto limpieza_paquete;
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
                 
                 pthread_mutex_lock(&contexto->mutex_contexto);
@@ -126,7 +137,8 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
                 if (segmento == NULL) {
                     log_error(logger, "No se encontró el segmento con ID %d para PID %d en la memoria de datos y usuario", id_segmento, pid);
                     pthread_mutex_unlock(&contexto->mutex_contexto);
-                    goto limpieza_paquete;
+                    abortar_proceso_memoria(pid, pid_str, cpu->socket);
+                    break;
                 }
 
                 enviar_datos_segmento(cpu->socket, segmento, logger);
@@ -137,62 +149,17 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
-                pid = -1;
-                goto limpieza_paquete;
         }
 
-        free(pid_str);
-        pid_str = NULL;
-
-        eliminar_paquete(paquete);
-        paquete = NULL;
-    }
-
-    return;
-
-    desconexion_de_cpu:
-
-        list_remove_element(memoria_instrucciones_contextos->lista_cpus, cpu);
-
-        log_info(logger, "CPU desconectada en socket %d", cpu->socket);
-
-        close(cpu->socket);
-        free(cpu);
-
-        return;
-
-    error_de_contexto:
-
-        log_error(logger, "Error de contexto para proceso con PID %d en CPU socket %d", pid, cpu->socket);
-        pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
-
-    limpieza_paquete:
-
-        eliminar_paquete(paquete);
-
-    avisar_error_cpu:
-
-        avisar_error_cpu(cpu->socket, pid);
-
-    avisar_error_scheduler:
-
-        avisar_error_scheduler(pid);
-
-    limpiar_contexto:
-
-        if (contexto != NULL) {
-            eliminar_proceso(pid_str);
-
+        if (pid_str != NULL) {
             free(pid_str);
-
-            return;
+            pid_str = NULL;
         }
-        
-        free(pid_str);
-    generar_nuevo_hilo_cpu:
-
-
-        return;
+        if (paquete != NULL) {
+            eliminar_paquete(paquete);
+            paquete = NULL;
+        }
+    }
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -214,6 +181,7 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
         paquete = recibir_datos(kernel_scheduler->socket, logger);
         if(paquete == NULL){
+            desconectar_kernel_scheduler(kernel_scheduler);
             log_error(logger, "Error al recibir datos del Kernel Scheduler en socket %d", kernel_scheduler->socket);
         }
 
@@ -230,6 +198,9 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 
                 contexto = crear_contexto_proceso(pid, path_programa);
                 if (contexto == NULL) {
+                    log_error(logger, "Error al crear contexto para PID %d", pid);
+                    enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, false);
+                    break;
                 }
 
                 pid_str = string_itoa(pid);
@@ -240,7 +211,9 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
+                log_info(logger, "## PID: %d - Proceso Creado", pid);
 
+                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);                
 
                 break;
 
@@ -338,11 +311,14 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 break;
         }
 
-    free(pid_str);
-    pid_str = NULL;
-
-    eliminar_paquete(paquete);
-    paquete = NULL;
+        if (pid_str != NULL) {
+            free(pid_str);
+            pid_str = NULL;
+        }
+        if (paquete != NULL) {
+            eliminar_paquete(paquete);
+            paquete = NULL;
+        }
 
     }
 
@@ -530,3 +506,4 @@ void* manejar_peticiones_swap(t_swap* swap) {
         }
     }
 }
+

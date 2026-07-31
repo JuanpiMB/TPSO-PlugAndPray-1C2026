@@ -17,4 +17,8 @@ void generar_hilo_nuevo_kernel_scheduler(t_kernel_scheduler* kernel_scheduler);
 void generar_hilo_nuevo_memory_stick(t_memory_stick* memory_stick);
 void generar_hilo_nuevo_swap(t_swap* swap);
 
+void desconectar_cpu(t_cpu* cpu);
+void desconectar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler);
+void abortar_proceso_memoria(int pid, char* pid_str, int socket_cpu);
+
 #endif /* CONEXION_H */

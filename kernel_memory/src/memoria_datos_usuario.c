@@ -388,12 +388,15 @@ void escribir_en_memoria(int direccion_fisica, char* datos, int tam, int pid){
 
         enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, tam_a_escribir);
 
+        esperar_respuesta_de_stick(stick->socket, logger, CONFIRMACION_ESCRITURA);
+
         free(datos_a_enviar);
         
         direccion_fisica += tam_a_escribir;
         datos += tam_a_escribir;
         tam -= tam_a_escribir;
     }
+    
 }
 
 void leer_en_memoria(int direccion_fisica, int pid, int tam, int codigo_operacion, int tipo_lectura){
@@ -1103,6 +1106,19 @@ void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido
 
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void esperar_respuesta_de_stick(int socket, t_log* logger, int codigo_esperado){
+    Paquete* paquete = recibir_datos(socket, logger);
+    if (paquete == NULL){
+        log_error(logger, "Error al recibir datos del Stick de memoria");
+        return;
+    }
+    int codigo_operacion = *(int*)paquete->campos[0].dato;
+    if (codigo_operacion != codigo_esperado){
+        log_error(logger, "Error: se esperaba el código de operación %d pero se recibió %d", codigo_esperado, codigo_operacion);
+    }
+    return;
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
