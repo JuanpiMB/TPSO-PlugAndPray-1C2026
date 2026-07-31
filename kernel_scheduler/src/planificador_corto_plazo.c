@@ -114,8 +114,22 @@ void* hilo_planificador_corto_plazo(void* args){
 
                 // 4. Buscar CPU libre
                 pthread_mutex_lock(&mutex_cpus);
+
+                pthread_mutex_lock(&mutex_compactando);
+                bool hay_compactacion = compactando;
+                pthread_mutex_unlock(&mutex_compactando);
+
+                if (hay_compactacion) {
+                    pthread_mutex_unlock(&mutex_cpus);
+                    pthread_mutex_lock(&mutex_ready);
+                    list_add_in_index(estados->lista_ready, 0, proceso);
+                    pthread_mutex_unlock(&mutex_ready);
+                    sem_post(&sem_ready);
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
                 t_cpu* cpu_libre = obtener_cpu_libre();
-                pthread_mutex_unlock(&mutex_cpus);
 
                 if (cpu_libre == NULL) {
                     log_error(logger, "ERROR: Semáforo permitió planificar pero no hay CPU libre");
@@ -144,6 +158,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
                 pthread_mutex_unlock(&cpu_libre->mutex_envio);
+                pthread_mutex_unlock(&mutex_cpus);
             }
             break;
 
@@ -168,8 +183,22 @@ void* hilo_planificador_corto_plazo(void* args){
 
                 // 4. Buscar CPU libre
                 pthread_mutex_lock(&mutex_cpus);
+
+                pthread_mutex_lock(&mutex_compactando);
+                bool hay_compactacion = compactando;
+                pthread_mutex_unlock(&mutex_compactando);
+
+                if (hay_compactacion) {
+                    pthread_mutex_unlock(&mutex_cpus);
+                    pthread_mutex_lock(&mutex_ready);
+                    list_add_in_index(estados->lista_ready, 0, proceso);
+                    pthread_mutex_unlock(&mutex_ready);
+                    sem_post(&sem_ready);
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
                 t_cpu* cpu_libre = obtener_cpu_libre();
-                pthread_mutex_unlock(&mutex_cpus);
 
                 if (cpu_libre == NULL) {
                     log_error(logger, "ERROR: Semáforo permitió planificar pero no hay CPU libre");
@@ -193,6 +222,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
                 pthread_mutex_unlock(&cpu_libre->mutex_envio);
+                pthread_mutex_unlock(&mutex_cpus);
 
                 // 7. Iniciar temporizador para esta CPU (solo para contar el tiempo)
                 iniciar_timer_quantum(cpu_libre, configuracion->rr_quantum);
@@ -228,8 +258,22 @@ void* hilo_planificador_corto_plazo(void* args){
 
                 // 4. Buscar CPU libre
                 pthread_mutex_lock(&mutex_cpus);
+
+                pthread_mutex_lock(&mutex_compactando);
+                bool hay_compactacion = compactando;
+                pthread_mutex_unlock(&mutex_compactando);
+
+                if (hay_compactacion) {
+                    pthread_mutex_unlock(&mutex_cpus);
+                    pthread_mutex_lock(&mutex_ready);
+                    list_add_in_index(estados->lista_ready, 0, proceso);
+                    pthread_mutex_unlock(&mutex_ready);
+                    sem_post(&sem_ready);
+                    sem_post(&sem_cpus_libres);
+                    continue;
+                }
+
                 t_cpu* cpu_libre = obtener_cpu_libre();
-                pthread_mutex_unlock(&mutex_cpus);
 
                 if (cpu_libre == NULL) {
                     log_error(logger, "ERROR: No hay CPU libre. Devolviendo proceso a Ready.");
@@ -256,6 +300,7 @@ void* hilo_planificador_corto_plazo(void* args){
                 pthread_mutex_lock(&cpu_libre->mutex_envio);
                 enviar_pcb(proceso, cpu_libre->socket, logger);
                 pthread_mutex_unlock(&cpu_libre->mutex_envio);
+                pthread_mutex_unlock(&mutex_cpus);
 
                 // Guardamos el pid del proceso en caso de desalojo por prioridades
                 cpu_libre->pid_actual = proceso->pid;
@@ -314,7 +359,7 @@ bool enviar_interrupcion(int identificador_cpu, int motivo) {
     t_cpu* cpu = obtener_cpu_por_id(identificador_cpu);
     if (cpu == NULL) {
         log_error(logger, "Enviar interrupción: CPU %d no encontrada", identificador_cpu);
-        return;
+        return false;
     }
     t_list* datos = list_create();
     t_list* tipos = list_create();
@@ -375,6 +420,26 @@ void encolar_en_ready(t_pcb* pcb) {
     }
     log_info(logger, "## %d - Pasa a READY", pcb->pid);
     sem_post(&sem_ready);
+}
+
+void encolar_en_ready_al_principio(t_pcb* pcb) {
+    if (algoritmo_actual == MULTINIVEL) {
+        if (pcb->prioridad_efectiva < 0 || pcb->prioridad_efectiva >= cantidad_niveles) {
+            log_error(logger, "## %d - prioridad_efectiva (%d) fuera de rango, hay %d colas configuradas",
+                      pcb->pid, pcb->prioridad_efectiva, cantidad_niveles);
+            // Ajuste defensivo para no crashear; revisar la config si esto aparece en los logs
+            pcb->prioridad_efectiva = cantidad_niveles - 1;
+        }
+        pthread_mutex_lock(&mutex_colas_multinivel);
+        list_add_in_index(colas_multinivel[pcb->prioridad_efectiva]->cola->elements, 0, pcb);
+        pthread_mutex_unlock(&mutex_colas_multinivel);
+
+    } else {
+        pthread_mutex_lock(&mutex_ready);
+        list_add_in_index(estados->lista_ready, 0, pcb);
+        pthread_mutex_unlock(&mutex_ready);
+    }
+    log_info(logger, "## %d - Pasa a READY", pcb->pid);
 }
 
 // Busca (sin remover) un pcb por pid en EXEC o en la(s) cola(s) de Ready.
