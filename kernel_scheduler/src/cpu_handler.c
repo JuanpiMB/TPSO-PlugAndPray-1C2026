@@ -298,9 +298,7 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         break;
     }
 
-    cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
     liberar_cpu(cpu);
-    sem_post(&sem_cpus_libres);
 }
 
 void enviar_eliminar_proceso(int pid){
