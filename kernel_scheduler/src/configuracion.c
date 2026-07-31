@@ -29,6 +29,7 @@ void leer_configuracion(char* path_config) {
     configuracion->rr_quantum = config_get_int_value(config, "RR_QUANTUM");
     configuracion->queue_preemption = config_get_int_value(config, "QUEUE_PREEMPTION");
     configuracion->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    configuracion->suspension_timeout = config_get_int_value(config, "SUSPENSION_TIMEOUT");
     char** array_queues_algorithms = config_get_array_value(config, "QUEUES_ALGORITHMS");
     configuracion->queues_algorithms = list_create();
     for (int i = 0; array_queues_algorithms[i] != NULL; i++) {
@@ -76,6 +77,9 @@ bool chequear_configuracion(t_config* config, t_log* logger_debug) {
         log_error(logger_debug, "No se encontro la propiedad LOG_LEVEL en el archivo de configuracion");
         return false;
     }
+    if (config_has_property(config, "SUSPENSION_TIMEOUT") == false) {
+        log_error(logger_debug, "No se encontro la propiedad SUSPENSION_TIMEOUT en el archivo de configuracion");
+        return false;
     return true;
 }
 
@@ -93,6 +97,9 @@ bool chequear_validez_configuracion(t_log* logger_debug) {
         return false;
     }
     if (configuracion->log_level < LOG_LEVEL_TRACE || configuracion->log_level > LOG_LEVEL_ERROR) {
+        return false;
+    }
+    if (configuracion->suspension_timeout < 0) {
         return false;
     }
     return true;

@@ -152,6 +152,11 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 break;
 
+            case AVISO_NUEVA_MEMORY_STICK:
+                // Confirmación de recepción de stick (ya no se espera)
+                log_info(logger, "Confirmación de memory stick recibida de CPU");
+                break;
+
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
         }

@@ -7,6 +7,7 @@ t_kernel_memory* kernel_memory = NULL; // Estructura para la conexión con Kerne
 int proximo_pid = 0; // Variable para asignar el próximo PID disponible.
 sem_t sem_cpus_libres;
 sem_t sem_planificador_listo;
+sem_t sem_desuspension;
 sem_t sem_ready;
 sem_t sem_new;
 pthread_mutex_t mutex_ready;
@@ -89,6 +90,7 @@ void inicializar_semaforos(){
     sem_init(&sem_ready, 0, 0);
     sem_init(&sem_new, 0, 0);
     sem_init(&sem_planificador_listo, 0, 0);
+    sem_init(&sem_desuspension, 0, 0);
     pthread_mutex_init(&mutex_ready, NULL);
     pthread_mutex_init(&mutex_exec, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);

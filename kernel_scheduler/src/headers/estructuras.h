@@ -71,6 +71,8 @@ typedef struct {
     char* path_programa;
     sem_t contexto_creado; //avisa que el memory creo el contexto
     bool confirmacion_contexto_creado; //el resultado de la creacion (exitosa o no)
+    struct timespec entra_a_block; // en el instante que entra a block
+    struct timespec inicio_susp; 
 } t_pcb;
 
 typedef struct{

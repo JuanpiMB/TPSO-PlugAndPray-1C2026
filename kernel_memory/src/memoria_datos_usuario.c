@@ -996,7 +996,7 @@ void enviar_msticks_a_cpu(t_cpu* cpu){
         enviar_mstick_con_tamaño(cpu->socket, stick->tam);
         log_info(logger, "Envio de memory stick a cpu realizado");
         log_info(logger, "Espero respuesta de cpu de envio de memory stick");
-        esperar_respuesta_de_cpu(cpu->socket, logger, AVISO_NUEVA_MEMORY_STICK);
+        //esperar_respuesta_de_cpu(cpu->socket, logger, AVISO_NUEVA_MEMORY_STICK);
         log_info(logger, "Recibida respuesta de cpu de envio de memory stick");
     }
 }

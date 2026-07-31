@@ -15,28 +15,14 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         {
             case ENVIO_PCB: {
                 int pid = *(int*)paquete->campos[1].dato;
-                int semaforo;
-                sem_getvalue(&sem_cpu_libre, &semaforo);
-                log_info(logger, "Antes del wait: %i - CPU Libre", semaforo);
-
                 sem_wait(&sem_cpu_libre);
-
-                sem_getvalue(&sem_cpu_libre, &semaforo);
-                log_info(logger, "DEspues de wait: %i - CPU Libre", semaforo);
 
                 pcb_en_ejecucion = malloc(sizeof(t_pcb));
                 pcb_en_ejecucion->pid = pid;
                 memset(&pcb_en_ejecucion->registros, 0, sizeof(t_registros));
 
                 pedir_contexto_pcb(pid, kernel_memory->socket, logger);
-
-                //pruebas de espera activa
-                int valor; //-
-                sem_getvalue(&sem_pcb_disponible, &valor); //-
-                log_info(logger, "Antes del POST: %i - PCB Disponible", valor); //-
                 sem_post(&sem_pcb_disponible);
-                sem_getvalue(&sem_pcb_disponible, &valor); //-
-                log_info(logger, "Despues del POST: %i - PCB Disponible", valor); //-
                 break;
             }
             case INTERRUPCION: {

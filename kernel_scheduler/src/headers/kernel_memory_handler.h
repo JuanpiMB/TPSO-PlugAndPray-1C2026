@@ -7,7 +7,7 @@
 #include <headers/manejo_mutex.h>
 #include <headers/pedidos_mem_alloc.h>
 #include "headers/planificador_corto_plazo.h"
-
+#include "headers/planificador_largo_plazo.h"
 
 
 

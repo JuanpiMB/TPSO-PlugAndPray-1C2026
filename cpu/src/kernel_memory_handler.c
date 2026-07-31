@@ -55,6 +55,13 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 sem_post(&sem_tam_max_segmento_listo);
                 break;
             }
+            case ERROR_CPU:{
+                log_error(logger, "Contexto NULL del proceso (co_op: ERROR_CPU)");
+                break;
+            }
+            case ERROR_SCHEDULER:{
+                log_error(logger, "Contexto NULL del proceso (cod_op: ERROR_SCHEDULER)");
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;

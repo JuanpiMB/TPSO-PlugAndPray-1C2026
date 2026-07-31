@@ -1,5 +1,6 @@
 #include <headers/kernel_memory_handler.h>
 
+
 void* manejar_kernel_memory() {
     log_info(logger, "Valor de NUEVA_KERNEL_SCHEDULER: %d", NUEVA_KERNEL_SCHEDULER); // debugging
     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
@@ -55,23 +56,17 @@ void* manejar_kernel_memory() {
 
                 log_info(logger, "## Inicio de compactación");
 
-                int cpus_a_desalojar = 0;
-                pthread_mutex_lock(&mutex_cpus);
-                int cantidad = list_size(lista_cpus);
-                for (int i = 0; i < cantidad; i++) {
-                    t_cpu* cpu = list_get(lista_cpus, i);
-                    if (cpu->ocupado) {
-                        enviar_interrupcion(cpu->identificador, MOTIVO_COMPACTACION);
-                        cpus_a_desalojar++;
-                    }
-                }
-                pthread_mutex_unlock(&mutex_cpus);
+                int cpus_a_desalojar = list_size(lista_cpus);
+            
+                bool ya_todas_listas = false;
 
                 pthread_mutex_lock(&mutex_compactacion_pendiente);
-                cpus_pendientes_compactacion = cpus_a_desalojar;
-                bool ya_todas_listas = (cpus_a_desalojar == 0);
-                pthread_mutex_unlock(&mutex_compactacion_pendiente);
 
+                pthread_mutex_lock(&mutex_cpus);
+                ya_todas_listas = finalizar_todos_los_procesos(MOTIVO_COMPACTACION, cpus_a_desalojar);
+                pthread_mutex_unlock(&mutex_cpus);
+
+                pthread_mutex_unlock(&mutex_compactacion_pendiente);
                 if (ya_todas_listas) {
                     avisar_a_kernel_memory_de_compactacion();
                 }
@@ -114,6 +109,11 @@ void* manejar_kernel_memory() {
 
                 eliminar_pedido_mem_alloc(pid);
                 break;
+            }
+            case DESCONEXION_MEMORY_STICK:{
+                log_error(logger, "Se detecto una CORRUPCION DE MEMORIA. BSOD...");
+                
+
             }
             default:
                 log_warning(logger, "Código de operación desconocido recibido de Kernel Memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
