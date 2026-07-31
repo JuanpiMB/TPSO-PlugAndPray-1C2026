@@ -1199,8 +1199,10 @@ void enviar_tam_a_scheduler(int tam) {
 
     list_add(datos, &tam);
     list_add(tipos, &tipo_codigo_operacion);
+    //log_info(logger, "Socker: %i, Codigo operacion: %i, Datos: %s, Tipos: %s", memoria_usuario_datos->kernel_scheduler->socket, codigo_operacion, datos, tipos);
+    log_info(logger, "Hola");
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
 
     list_destroy(datos);
     list_destroy(tipos);
