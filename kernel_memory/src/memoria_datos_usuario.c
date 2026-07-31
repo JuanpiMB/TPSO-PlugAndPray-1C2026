@@ -990,10 +990,14 @@ void envio_mstick_a_cpus(int tam){
 
 void enviar_msticks_a_cpu(t_cpu* cpu){
     int cant_sticks = list_size(memoria_usuario_datos->lista_sticks);
+    log_info(logger, "Cantidad de sticks conectados: %i", cant_sticks);
     for(int i = 0; i < cant_sticks; i++){
         t_memory_stick* stick = list_get(memoria_usuario_datos->lista_sticks, i);
         enviar_mstick_con_tamaño(cpu->socket, stick->tam);
+        log_info(logger, "Envio de memory stick a cpu realizado");
+        log_info(logger, "Espero respuesta de cpu de envio de memory stick");
         esperar_respuesta_de_cpu(cpu->socket, logger, AVISO_NUEVA_MEMORY_STICK);
+        log_info(logger, "Recibida respuesta de cpu de envio de memory stick");
     }
 }
 
@@ -1027,6 +1031,7 @@ void esperar_respuesta_de_cpu(int socket, t_log* logger, int codigo_esperado){
     if (codigo_operacion != codigo_esperado){
         log_error(logger, "Error: se esperaba el código de operación %d pero se recibió %d", codigo_esperado, codigo_operacion);
     }
+    eliminar_paquete(paquete);
     return;
 }
 

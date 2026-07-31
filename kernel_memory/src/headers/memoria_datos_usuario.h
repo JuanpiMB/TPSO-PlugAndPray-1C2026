@@ -76,6 +76,8 @@ void envio_mstick_a_cpus(int tam);
 
 void enviar_msticks_a_cpu(t_cpu* cpu);
 
+void enviar_tam_max_segmento(int socket);
+
 void enviar_mstick_con_tamaño(int socket, int tam_stick);
 
 void esperar_respuesta_de_cpu(int socket, t_log* logger, int codigo_esperado);

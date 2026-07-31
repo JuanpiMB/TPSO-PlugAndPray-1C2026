@@ -2,10 +2,18 @@
 
 int main(int argc, char* argv[]) {
     inicializar_cpu(argc, argv);
+    log_info(logger, "Espero el semaforo de tamaño maximo de segmento");
     sem_wait(&sem_tam_max_segmento_listo);//para saber que el kernel memory mando el tamaño maximo del segmento
+    log_info(logger, "Recibido el semaforo de tamaño maximo de segmento");
+
     while (1) {
+        log_info(logger, "Espero el semaforo de pcb disponible");
         sem_wait(&sem_pcb_disponible);
+        log_info(logger, "Recibido el semaforo de pcb disponible");
+        log_info(logger, "Espero el semaforo de contexto listo");
         sem_wait(&sem_contexto_listo);
+        log_info(logger, "Recibido el semaforo de contexto listo");
+
         t_pcb* pcb_actualizado = ciclo_de_instrucciones();
         if (pcb_actualizado == NULL) {
             log_error(logger, "Error al ejecutar el ciclo de instrucciones");
