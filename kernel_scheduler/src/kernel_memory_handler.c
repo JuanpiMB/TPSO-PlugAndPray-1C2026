@@ -6,7 +6,7 @@ void* manejar_kernel_memory() {
     
     
     // HARDCODEADO PORQUE SINO A VECES FUNCIONA Y A VECES RECIBE 0
-    enviar_identificacion_modulo(kernel_memory->socket, 5, logger, NULL);
+    enviar_identificacion_modulo(kernel_memory->socket, NUEVA_KERNEL_SCHEDULER, logger, NULL);
     
     while (1) {
         Paquete* paquete = recibir_datos(kernel_memory->socket, logger);

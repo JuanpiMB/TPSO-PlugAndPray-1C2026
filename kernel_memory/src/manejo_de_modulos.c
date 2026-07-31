@@ -343,7 +343,7 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 memory_stick->tam = tam;
 
                 agregar_segmento_libre(tam);
-
+                log_info(logger, "Tamaño stick: %i", tam);
                 enviar_tam_a_scheduler(tam);
                 
                 envio_mstick_a_cpus(memory_stick->tam);

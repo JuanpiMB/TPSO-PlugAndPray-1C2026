@@ -43,6 +43,7 @@ void manejar_cliente(void *socket_cliente) {
 
 void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
     TipoConexion modulo = *(TipoConexion*)paquete->campos[0].dato;
+    log_info(logger, "modulo: %i", modulo);
     switch (modulo)
     {
     case NUEVA_CPU:
@@ -59,7 +60,7 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
 
         break;
     case NUEVA_KERNEL_SCHEDULER:
-
+        log_info(logger, "Nueva scheduler");
         memoria_instrucciones_contextos->kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
         memoria_instrucciones_contextos->kernel_scheduler->socket = socket_cliente;
 
@@ -71,7 +72,7 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
         t_memory_stick* nueva_memory_stick = malloc(sizeof(t_memory_stick));
 
         nueva_memory_stick->socket = socket_cliente;
-        nueva_memory_stick->tam = *(int*)paquete->campos[1].dato;
+        nueva_memory_stick->tam = 0;
 
         list_add(memoria_usuario_datos->lista_sticks, nueva_memory_stick);
 
@@ -83,8 +84,8 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
         memoria_usuario_datos->swap = malloc(sizeof(t_swap));
 
         memoria_usuario_datos->swap->socket = socket_cliente;
-        memoria_usuario_datos->swap->tam_swap = *(int*)paquete->campos[1].dato;
-        memoria_usuario_datos->swap->tam_bloque = *(int*)paquete->campos[2].dato;
+        memoria_usuario_datos->swap->tam_swap = 1;//si se inicia en 0 hay error aritmetico en bitmap data
+        memoria_usuario_datos->swap->tam_bloque = 1;//si se inicia en 0 hay error aritmetico en bitmap data
         memoria_usuario_datos->swap->bitmap_data = malloc(memoria_usuario_datos->swap->tam_swap / memoria_usuario_datos->swap->tam_bloque / 8);
         memoria_usuario_datos->swap->bitmap_bloques = bitarray_create_with_mode(memoria_usuario_datos->swap->bitmap_data, memoria_usuario_datos->swap->tam_swap / memoria_usuario_datos->swap->tam_bloque / 8, MSB_FIRST);
         
