@@ -18,6 +18,7 @@ t_kernel_memory* conectarse_a_kernel_memory() {
     }
     t_kernel_memory* nueva_kernel_memory = malloc(sizeof(t_kernel_memory));
     nueva_kernel_memory->socket = kernel_memory_socket;
+    log_info(logger, "## Conectado a Kernel Memory");
     return nueva_kernel_memory;
 }
 
@@ -71,7 +72,6 @@ void manejar_cliente(int* pclient_socket) {
     }
     generar_hilo_para_conexion(estructura_conexion, *(TipoConexion*)paquete->campos[0].dato);
     eliminar_paquete(paquete);
-    //close(client_socket);
 }
 
 void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
@@ -80,6 +80,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
+        log_info(logger, "## CPU %d Conectada", nueva_cpu->identificador);
         return nueva_cpu;
     }
     return NULL;

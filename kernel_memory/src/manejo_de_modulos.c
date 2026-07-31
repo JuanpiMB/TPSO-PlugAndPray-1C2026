@@ -55,6 +55,8 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
 
                 pthread_mutex_unlock(&contexto->mutex_contexto);
 
+                log_info(logger, "## PID: %d - Obtener instruccion: %d - Instruccion: %s", pid, pc, instruccion);
+
                 enviar_instruccion(cpu->socket, instruccion);
 
                 break;
@@ -223,8 +225,6 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 pid_str = string_itoa(pid);
 
-                log_info(logger, "Código de operación ELIMINAR_PROCESO recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
-
                 eliminar_proceso(pid_str);
 
                 break;
@@ -235,8 +235,7 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 id_segmento = *(int*)paquete->campos[2].dato;
                 tam_segmento = *(int*)paquete->campos[3].dato;
 
-                log_info(logger, "Código de operación CREAR_SEGMENTO recibido del kernel scheduler en socket %d: pid=%d, id_segmento=%d, tam_segmento=%d", kernel_scheduler->socket, pid, id_segmento, tam_segmento);
-
+                log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tam_segmento);
                 asignar_segmento(tam_segmento, pid, id_segmento);
 
                 break;
@@ -246,8 +245,6 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 pid = *(int*)paquete->campos[1].dato;
                 id_segmento = *(int*)paquete->campos[2].dato;
 
-                log_info(logger, "Código de operación ELIMINAR_SEGMENTO recibido del kernel scheduler en socket %d: pid=%d, id_segmento=%d", kernel_scheduler->socket, pid, id_segmento);
-
                 eliminar_segmento(pid, id_segmento);
 
                 break;
@@ -255,8 +252,6 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
             case PONER_SWAP:
 
                 pid = *(int*)paquete->campos[1].dato;
-
-                log_info(logger, "Código de operación PONER_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
 
                 pedir_segmentos_para_mover_a_swap(pid_str);
 

@@ -26,10 +26,12 @@ bool escribir_archivo_swap(int num_bloque, char* datos){
     if (msync(inicio_bloque, configuracion->block_size, MS_SYNC) == -1) {
         return false;
     }
+    log_info(logger, "## Escritura del bloque: %d", num_bloque);
     return true;
 }
 
 void leer_archivo_swap(int num_bloque, char* buffer){
     char* inicio_bloque = (char*)mapeo_swap + (num_bloque * configuracion->block_size);
     memcpy(buffer, inicio_bloque, configuracion->block_size);
+    log_info(logger, "## Lectura del bloque: %d", num_bloque);
 }

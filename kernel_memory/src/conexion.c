@@ -99,6 +99,7 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
 // Funciones de manejo de conexion de la memoria de instrucciones y contextos
 
 void generar_hilo_nueva_cpu(t_cpu* cpu) {
+    log_info(logger, "## CPU %d Conectada", cpu->identificador);
     pthread_t hilo_cpu;
     if (pthread_create(&hilo_cpu, NULL, (void*) manejar_peticiones_cpu, cpu) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion CPU en socket %d", cpu->socket);
@@ -109,6 +110,7 @@ void generar_hilo_nueva_cpu(t_cpu* cpu) {
 }
 
 void generar_hilo_nuevo_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
+    log_info(logger, "## Kernel Scheduler Conectado - FD de socket: %d", kernel_scheduler->socket);
     pthread_t hilo_kernel_scheduler;
     if (pthread_create(&hilo_kernel_scheduler, NULL, (void*) manejar_peticiones_kernel_scheduler, kernel_scheduler) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Kernel Scheduler en socket %d", kernel_scheduler->socket);
@@ -122,6 +124,7 @@ void generar_hilo_nuevo_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 // Funciones de manejo de conexion de la memoria de usuario y datos
 
 void generar_hilo_nuevo_memory_stick(t_memory_stick* memory_stick) {
+    log_info(logger, "## Memory Stick de tamaño %d Conectada", memory_stick->tam);
     pthread_t hilo_memory_stick;
     if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_peticiones_memory_stick, memory_stick) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);
