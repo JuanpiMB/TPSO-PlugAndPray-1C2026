@@ -23,8 +23,7 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     log_info(logger, "Kernel memory iniciado correctamente");
-    iniciar_servidor_memoria_instrucciones_contextos();
-    iniciar_servidor_memoria_usuario();
+    iniciar_servidor_kernel_memory(configuracion->puerto_escucha);
     //pruebas();
     return;
 }

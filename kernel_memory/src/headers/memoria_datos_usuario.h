@@ -5,15 +5,6 @@
 #include <headers/memoria_instrucciones_contextos.h>
 #include <headers/conexion.h>
 
-// Funcion principal para manejar las peticiones del Kernel Scheduler en la memoria de datos y usuario
-void manejar_kernel_scheduler_memoria_usuario(t_kernel_scheduler* kernel_scheduler);
-
-// Funcion principal para manejar las peticiones de las memory sticks en la memoria de datos y usuario
-void* manejar_memory_stick(t_memory_stick* memory_stick);
-
-// Funcion principal para manejar las peticiones de la swap en la memoria de datos y usuario
-void* manejar_swap(t_swap* swap);
-
 // Funciones de inicialización y manejo de estructuras de memoria de datos y usuario
 void inicializar_memoria_usuario_datos();
 

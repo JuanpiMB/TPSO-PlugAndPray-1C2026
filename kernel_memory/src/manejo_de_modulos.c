@@ -1,0 +1,520 @@
+#include <headers/manejo_de_modulos.h>
+
+// Funcion principal para manejar las peticiones de la CPU en la memoria de instrucciones y contextos
+
+void manejar_peticiones_cpu(t_cpu* cpu) {
+
+    Paquete* paquete = NULL;
+    int pid = 0;
+    char* pid_str = NULL;
+    t_contexto_proceso* contexto = NULL;
+    t_segmento* segmento = NULL;
+    int id_segmento = 0;
+
+    while(cpu->conectada){
+
+        paquete = recibir_datos(cpu->socket, logger);
+        if(paquete == NULL){
+            goto desconexion_de_cpu;
+        }
+
+        int codigo_operacion = *(int*)paquete->campos[0].dato;
+
+        switch (codigo_operacion)
+        {
+            case PEDIDO_INSTRUCCION:
+
+                pid = *(int*)paquete->campos[1].dato;
+                int pc = *(int*)paquete->campos[2].dato;
+
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+                if (contexto == NULL) {
+                    goto error_de_contexto;
+                }
+
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                char* instruccion = obtener_instruccion(contexto, pc);
+                if(instruccion == NULL){
+                    log_error(logger, "Instrucción no encontrada para proceso con PID %d en CPU socket %d", pid, cpu->socket);
+                    pthread_mutex_unlock(&contexto->mutex_contexto);
+                    goto limpieza_paquete;
+                }
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
+
+                enviar_instruccion(cpu->socket, instruccion);
+
+                break;
+            
+            case PEDIDO_CONTEXTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+                if (contexto == NULL) {
+                    goto error_de_contexto;
+                }
+
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                enviar_contexto(contexto, cpu->socket, logger);
+            
+                pthread_mutex_unlock(&contexto->mutex_contexto);
+
+                break;
+
+            case ACTUALIZAR_CONTEXTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+                if (contexto == NULL) {
+                    goto error_de_contexto;
+                }
+
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                actualizar_contexto(paquete, contexto);
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
+
+                log_info(logger, "Contexto de proceso con PID %d actualizado desde CPU socket %d", pid, cpu->socket);
+
+                break;
+
+            case PEDIDO_DATOS_SEGMENTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                id_segmento = *(int*)paquete->campos[2].dato;
+
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+                if (contexto == NULL) {
+                    log_error(logger, "No se encontró el contexto para PID %d en la memoria de datos y usuario", pid);
+                    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+                    goto limpieza_paquete;
+                }
+                
+                pthread_mutex_lock(&contexto->mutex_contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                segmento = obtener_segmento(id_segmento, contexto->tabla_segmentos->segmentos);
+                if (segmento == NULL) {
+                    log_error(logger, "No se encontró el segmento con ID %d para PID %d en la memoria de datos y usuario", id_segmento, pid);
+                    pthread_mutex_unlock(&contexto->mutex_contexto);
+                    goto limpieza_paquete;
+                }
+
+                enviar_datos_segmento(cpu->socket, segmento, logger);
+
+                pthread_mutex_unlock(&contexto->mutex_contexto);
+
+                break;
+
+            default:
+                log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
+                pid = -1;
+                goto limpieza_paquete;
+        }
+
+        free(pid_str);
+        pid_str = NULL;
+
+        eliminar_paquete(paquete);
+        paquete = NULL;
+    }
+
+    return;
+
+    desconexion_de_cpu:
+
+        list_remove_element(memoria_instrucciones_contextos->lista_cpus, cpu);
+
+        log_info(logger, "CPU desconectada en socket %d", cpu->socket);
+
+        close(cpu->socket);
+        free(cpu);
+
+        return;
+
+    error_de_contexto:
+
+        log_error(logger, "Error de contexto para proceso con PID %d en CPU socket %d", pid, cpu->socket);
+        pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+    limpieza_paquete:
+
+        eliminar_paquete(paquete);
+
+    avisar_error_cpu:
+
+        avisar_error_cpu(cpu->socket, pid);
+
+    avisar_error_scheduler:
+
+        avisar_error_scheduler(pid);
+
+    limpiar_contexto:
+
+        if (contexto != NULL) {
+            eliminar_proceso(pid_str);
+
+            free(pid_str);
+
+            return;
+        }
+        
+        free(pid_str);
+    generar_nuevo_hilo_cpu:
+
+
+        return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------
+// Funcion principal para manejar las peticiones del Kernel Scheduler en la memoria de datos y usuario
+
+void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
+
+    Paquete* paquete = NULL;
+    int codigo_operacion = 0;
+    int pid = 0;
+    char* pid_str = NULL;
+    int tam_segmento = 0;
+    int direccion_fisica = 0;
+    int id_segmento = 0;
+    char* path_programa = NULL;
+    t_contexto_proceso* contexto = NULL;
+
+    while(true){
+
+        paquete = recibir_datos(kernel_scheduler->socket, logger);
+        if(paquete == NULL){
+            log_error(logger, "Error al recibir datos del Kernel Scheduler en socket %d", kernel_scheduler->socket);
+        }
+
+        codigo_operacion = *(int*)paquete->campos[0].dato;
+
+        switch (codigo_operacion)
+        {
+            case CREAR_PROCESO:
+
+                log_info(logger, "Código de operación CREAR_PROCESO recibido del kernel scheduler en socket %d", kernel_scheduler->socket);
+
+                pid = *(int*)paquete->campos[1].dato;
+                path_programa = (char*)paquete->campos[2].dato;
+                
+                contexto = crear_contexto_proceso(pid, path_programa);
+                if (contexto == NULL) {
+                }
+
+                pid_str = string_itoa(pid);
+
+                pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                dictionary_put(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str, contexto);
+
+                pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+                break;
+
+            case ELIMINAR_PROCESO:
+
+                pid = *(int*)paquete->campos[1].dato;
+
+                pid_str = string_itoa(pid);
+
+                log_info(logger, "Código de operación ELIMINAR_PROCESO recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
+
+                eliminar_proceso(pid_str);
+
+                break;
+
+            case CREAR_SEGMENTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                id_segmento = *(int*)paquete->campos[2].dato;
+                tam_segmento = *(int*)paquete->campos[3].dato;
+
+                log_info(logger, "Código de operación CREAR_SEGMENTO recibido del kernel scheduler en socket %d: pid=%d, id_segmento=%d, tam_segmento=%d", kernel_scheduler->socket, pid, id_segmento, tam_segmento);
+
+                asignar_segmento(tam_segmento, pid, id_segmento);
+
+                break;
+
+            case ELIMINAR_SEGMENTO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                id_segmento = *(int*)paquete->campos[2].dato;
+
+                log_info(logger, "Código de operación ELIMINAR_SEGMENTO recibido del kernel scheduler en socket %d: pid=%d, id_segmento=%d", kernel_scheduler->socket, pid, id_segmento);
+
+                eliminar_segmento(pid, id_segmento);
+
+                break;
+
+            case PONER_SWAP:
+
+                pid = *(int*)paquete->campos[1].dato;
+
+                log_info(logger, "Código de operación PONER_SWAP recibido del kernel scheduler en socket %d: pid=%d", kernel_scheduler->socket, pid);
+
+                pedir_segmentos_para_mover_a_swap(pid_str);
+
+                break;
+
+            case SACAR_SWAP:
+
+                pid = *(int*)paquete->campos[1].dato;
+
+                crear_hilo_desuspension(pid);
+
+                break;
+
+
+            case PEDIDO_LECTURA_IO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                direccion_fisica = *(int*)paquete->campos[2].dato;
+                int tam = *(int*)paquete->campos[3].dato;
+
+                leer_en_memoria(direccion_fisica, pid, tam, LEER_DE_MEMORIA_IO, PEDIDO_LECTURA_IO);
+
+                break;
+
+            case PEDIDO_ESCRITURA_IO:
+
+                pid = *(int*)paquete->campos[1].dato;
+                direccion_fisica = *(int*)paquete->campos[2].dato;
+                tam = *(int*)paquete->campos[3].dato;
+                char* datos = (char*)paquete->campos[4].dato;
+
+                escribir_en_memoria(direccion_fisica, datos, tam, pid);
+
+                break;
+            
+            case COMPACTACION:
+
+                compactacion();
+                
+                if (memoria_usuario_datos->hilos_esperando_compactacion > 0) {
+                    sem_post(&memoria_usuario_datos->sem_esperar_compactacion);
+                }
+
+                avisar_fin_de_compactacion_a_scheduler();
+
+                break;
+
+            default:
+                log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
+                break;
+        }
+
+    free(pid_str);
+    pid_str = NULL;
+
+    eliminar_paquete(paquete);
+    paquete = NULL;
+
+    }
+
+    return;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------
+// Funcion principal para manejar las peticiones de las memory sticks en la memoria de datos y usuario
+
+void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
+    
+    while (1) {
+        Paquete* paquete = recibir_datos(memory_stick->socket, logger);
+        if (paquete == NULL) {
+            protocolo_desconexion_memory_stick(memory_stick);
+            return NULL;
+        }
+
+        int codigo_operacion = *(int*)paquete->campos[0].dato;
+
+        switch (codigo_operacion)
+        {
+            case ENVIO_TAM:
+
+                int tam = *(int*)paquete->campos[1].dato;
+
+                memory_stick->tam = tam;
+
+                agregar_segmento_libre(tam);
+
+                enviar_tam_a_scheduler(tam);
+                envio_mstick_a_cpus(memory_stick->tam);
+
+                log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
+
+                break;
+
+            case LEER_DE_MEMORIA_IO:
+
+                char* datos = (char*)paquete->campos[1].dato;
+                int id_pedido = *(int*)paquete->campos[2].dato;
+                int tam_datos = *(int*)paquete->campos[3].dato;
+
+                agregar_datos_a_pedido_lectura(id_pedido, datos, tam_datos, LEER_DE_MEMORIA_IO);
+
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido);
+
+                break;
+
+            case LEER_DE_MEMORIA_SWAP:
+
+                char* datos_swap = (char*)paquete->campos[1].dato;
+                int id_pedido_swap = *(int*)paquete->campos[2].dato;
+                int tam_datos_swap = *(int*)paquete->campos[3].dato;
+
+                agregar_datos_a_pedido_lectura(id_pedido_swap, datos_swap, tam_datos_swap, LEER_DE_MEMORIA_SWAP);
+
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_swap);
+
+                break;
+
+            case LEER_DE_MEMORIA_COMPACTACION:
+
+                char* datos_compactacion = (char*)paquete->campos[1].dato;
+                int id_pedido_compactacion = *(int*)paquete->campos[2].dato;
+                int tam_datos_compactacion = *(int*)paquete->campos[3].dato;
+
+                agregar_datos_a_pedido_lectura(id_pedido_compactacion, datos_compactacion, tam_datos_compactacion, LEER_DE_MEMORIA_COMPACTACION);
+
+                log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_compactacion);
+
+                break;
+
+            default:
+                log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);
+                break;
+        }
+        eliminar_paquete(paquete);
+    }
+}
+
+
+//----------------------------------------------------------------------------------------------------------------------------------------------------------
+// Funcion principal para manejar las peticiones de la swap en la memoria de datos y usuario
+
+void* manejar_peticiones_swap(t_swap* swap) {
+    while (1) {
+        Paquete* paquete = recibir_datos(swap->socket, logger);
+        if (paquete == NULL) {
+            log_error(logger, "Error al recibir datos de la swap en socket %d", swap->socket);
+            close(swap->socket);
+            free(swap);
+            return NULL;
+        }
+
+        int codigo_operacion = *(int*)paquete->campos[0].dato;
+
+        switch (codigo_operacion)
+        {
+            case ENVIO_TAM_SWAP:
+
+                swap->tam_swap = *(int*)paquete->campos[1].dato;
+                swap->tam_bloque = *(int*)paquete->campos[2].dato;
+
+                initialize_bitmap_structs();
+
+                log_info(logger, "Recibido tamaño de swap: %d bytes y tamaño de bloque: %d bytes en socket %d", swap->tam_swap, swap->tam_bloque, swap->socket);
+
+                break;
+            case PEDIDO_LECTURA_SWAP:
+
+                int num_bloque = *(int*)paquete->campos[1].dato;
+                char* datos_bloque = (char*)paquete->campos[2].dato;
+
+                t_bloque_segmento* bloque_segmento = obtener_bloque_segmento_segun_num_bloque(num_bloque, memoria_usuario_datos->tabla_proceso_desuspendiendose->bloques_segmentos);
+                if (bloque_segmento == NULL){
+                    break;
+                }
+
+                int pid = bloque_segmento->pid;
+                int id_segmento = bloque_segmento->id_segmento;
+                int tam_segmento_original = bloque_segmento->tam_segmento_original;
+                
+                t_list* bloques_del_segmento = obtener_bloques_de_segmento(pid, id_segmento);
+
+                int indice = obtener_index_lista(bloques_del_segmento, bloque_segmento);
+
+                list_destroy(bloques_del_segmento);
+
+                if (indice == -1){
+                    log_error(logger, "Error al encontrar el bloque de segmento con número de bloque %d en la lista de bloques del segmento con ID %d del PID %d", num_bloque, id_segmento, pid);
+                    break;
+                }
+
+                int offset = indice * swap->tam_bloque;
+                int bytes_restantes = tam_segmento_original - offset;
+                int tam_a_escribir = (bytes_restantes > swap->tam_bloque) ? swap->tam_bloque : bytes_restantes;
+
+                char* pid_str_swap = string_itoa(pid);
+
+                t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str_swap);
+                if (contexto == NULL) {
+                    log_error(logger, "No se encontró el contexto para PID %d en la memoria de datos y usuario", pid);
+                    free(pid_str_swap);
+                    break;
+                }
+                
+                t_segmento* segmento = obtener_segmento(id_segmento, contexto->tabla_segmentos->segmentos);
+                if (segmento == NULL){
+                    log_error(logger, "Error al encontrar el segmento con ID %d para el PID %d", id_segmento, pid);
+                    break;
+                }
+
+                int direccion_fisica = segmento->inicio + offset;
+
+                escribir_en_memoria(direccion_fisica, datos_bloque, tam_a_escribir, pid);
+
+                marcar_bloque_libre(num_bloque);
+
+                int ultimo_indice = list_size(memoria_usuario_datos->tabla_proceso_desuspendiendose->bloques_segmentos) - 1;
+
+                t_bloque_segmento* ultimo_bloque = list_get(memoria_usuario_datos->tabla_proceso_desuspendiendose->bloques_segmentos, ultimo_indice);
+                if (ultimo_bloque->num_bloque == num_bloque){
+                    log_info(logger, "Todos los bloques del segmento con ID %d del PID %d han sido recibidos desde swap y escritos en memoria", id_segmento, pid);
+
+                    list_clean_and_destroy_elements(memoria_usuario_datos->tabla_proceso_desuspendiendose->bloques_segmentos, free);
+                    memoria_usuario_datos->tabla_proceso_desuspendiendose = NULL;
+
+                    pthread_mutex_unlock(&memoria_usuario_datos->mutex_desuspension);
+                }
+
+                log_info(logger, "Bloque %d del segmento con ID %d del PID %d recibido desde swap y escrito en memoria en la dirección física %d", num_bloque, id_segmento, pid, direccion_fisica);
+
+                break;
+
+            default:
+                log_warning(logger, "Código de operación desconocido recibido de la swap en socket %d: %d", swap->socket, codigo_operacion);
+                break;
+        }
+    }
+}

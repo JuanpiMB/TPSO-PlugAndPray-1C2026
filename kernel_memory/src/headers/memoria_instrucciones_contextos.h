@@ -5,12 +5,6 @@
 #include <headers/memoria_datos_usuario.h>
 #include <headers/conexion.h>
 
-// Funcion principal para manejar las peticiones de la CPU en la memoria de instrucciones y contextos
-void memoria_instrucciones_contextos_peticiones_cpu(t_cpu* cpu);
-
-// Funcion principal para manejar las peticiones del kernel scheduler en la memoria de instrucciones y contextos
-void memoria_instrucciones_contextos_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler);
-
 // Funciones de inicialización y manejo de estructuras de memoria de instrucciones y contextos
 void inicializar_memoria_instrucciones_contextos();
 

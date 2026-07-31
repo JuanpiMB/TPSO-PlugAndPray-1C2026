@@ -48,8 +48,7 @@ typedef struct Swap {
  * log_level: Nivel de logueo.
  */
 typedef struct CONFIGURACION{
-    char* puerto_escucha_memoria_contextos_ejecucion;
-    char* puerto_escucha_memoria_usuario;
+    char* puerto_escucha;
     t_log_level log_level;
     int segment_max_size;
     int allocation_strategy;
@@ -115,11 +114,6 @@ typedef struct {
     t_contexto_proceso* contexto;
     t_segmento* segmento;
 } t_info_busqueda;
-
-typedef struct {
-    int client_socket;
-    void (*funcion_generadora)(Paquete*, int);
-} t_argumentos_conexiones_clientes;
 
 
 
