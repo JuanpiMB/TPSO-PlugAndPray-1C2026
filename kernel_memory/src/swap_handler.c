@@ -6,6 +6,14 @@ void* manejar_swap(t_swap* swap) {
         if (paquete == NULL) {
             log_error(logger, "Error al recibir datos de la swap en socket %d", swap->socket);
             close(swap->socket);
+            if(swap->bitmap_bloques != NULL){
+                bitarray_destroy(swap->bitmap_bloques);
+                swap->bitmap_bloques = NULL;
+            }
+            if (swap->bitmap_data != NULL) {
+                free(swap->bitmap_data);
+                swap->bitmap_data = NULL;
+            }
             free(swap);
             return NULL;
         }
@@ -64,6 +72,7 @@ void* manejar_swap(t_swap* swap) {
                 log_warning(logger, "Código de operación desconocido recibido de la swap en socket %d: %d", swap->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 

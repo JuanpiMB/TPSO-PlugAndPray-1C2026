@@ -462,4 +462,6 @@ void enviar_identificacion_modulo(int socket, TipoConexion tipo, t_log* logger, 
     } else {
         log_info(logger, "Identificación del módulo enviada correctamente");
     }
+    //free(datos);
+    //free(tipos);
 }

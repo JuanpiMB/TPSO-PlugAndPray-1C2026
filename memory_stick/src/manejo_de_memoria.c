@@ -87,7 +87,7 @@ void enviar_datos_lectura(int socket, int codigo_operacion, char* datos_leidos, 
         log_error(logger, "Error al enviar datos leídos");
     }
 
-    free(buffer_datos); // <-- ¡Sin esto la RAM explota!
+    free(buffer_datos); 
     list_destroy(datos);
     list_destroy(tipos);
 }

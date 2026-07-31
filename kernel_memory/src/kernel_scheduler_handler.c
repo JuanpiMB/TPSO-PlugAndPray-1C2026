@@ -1,5 +1,4 @@
 #include "headers/kernel_scheduler_handler.h"
-//#include "memoria.c"
 
 void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     while (1) {
@@ -92,21 +91,23 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
 t_list* obtener_programa(char* path){
     t_list* programa = list_create();
-    char* linea_codigo = malloc(sizeof(char)*100);
+    char* linea_codigo = NULL;
     char* path_carpeta = configuracion->scripts_basepath;
     char* path_completo = string_new();
     string_append(&path_completo, path_carpeta);
     string_append(&path_completo, path);
     FILE* archivo = fopen(path_completo, "r");
+    free(path_completo);
     size_t len = 0;
     ssize_t read;
     while((read = getline(&linea_codigo, &len, archivo)) != -1){
         list_add(programa,linea_codigo);
-        linea_codigo = malloc(sizeof(char)*100);
+        linea_codigo = NULL;
+        len = 0;
     }
-    free(linea_codigo);
+    //free(linea_codigo); No es necesario liberarlo porque estaria vacio (=NULL)
     fclose(archivo);
-    free(path_completo);
+    //free(path_completo);
     return programa;
 }
 
@@ -152,11 +153,11 @@ t_contexto_proceso* obtener_contexto_proceso(int pid) {
 void eliminar_proceso(int pid){
     t_contexto_proceso* contexto = obtener_contexto_proceso(pid);
     list_remove_element(lista_contextos, contexto);
-    list_destroy(contexto->programa);
+    list_destroy_and_destroy_elements(contexto->programa, free);
     free(contexto);
     t_tabla_segmentos* tabla = obtener_tabla_segmentos(pid);
     t_list* segmentos = tabla->segmentos;
-    while(list_size(segmentos) < 0){
+    while(list_size(segmentos) > 0){
         t_segmento* segmento = list_get(tabla->segmentos, 0);
         eliminar_segmento(pid, segmento->id);
     }

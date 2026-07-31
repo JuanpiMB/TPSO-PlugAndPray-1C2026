@@ -65,6 +65,14 @@ void enviar_tam_a_scheduler(int tam) {
     list_add(tipos, &tipo_codigo_operacion);
     list_add(datos, &tam);
     list_add(tipos, &tipo_codigo_operacion);
+    if (kernel_scheduler == NULL) {
+        log_error(logger, "kernel_scheduler es NULL");
+        return;
+    }
+    if (kernel_scheduler->socket < 0) {
+        log_error(logger, "socket inválido: %d", kernel_scheduler->socket);
+        return;
+    }
     enviar_paquete(kernel_scheduler->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
