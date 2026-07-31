@@ -24,7 +24,6 @@ t_pcb* ciclo_de_instrucciones() {
     if (flag_interrupt && !desalojar_cpu){//flag == true, cuando hay interrupcion
         actualizar_contexto();
         flag_interrupt = false;
-        motivo_desalojo = MOTIVO_INTERRUPCION;
     }
 
     desalojar_cpu = false;

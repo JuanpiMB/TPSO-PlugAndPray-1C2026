@@ -191,6 +191,7 @@ typedef enum {
     MOTIVO_INTERRUPCION,   // fin de quantum, vuelve a READY
     MOTIVO_SEG_FAULT,      // para la MMU
     MOTIVO_DESALOJO_POR_PRIORIDAD,
+    MOTIVO_COMPACTACION,
 } MotivoDesalojo;          //offset para no confundir con otros enums
 
 typedef enum {

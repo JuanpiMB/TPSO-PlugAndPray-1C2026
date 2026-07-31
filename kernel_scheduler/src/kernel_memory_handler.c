@@ -49,7 +49,42 @@ void* manejar_kernel_memory() {
                 break;
             }
             case COMPACTACION:{
-                log_info(logger, "Compactacion");
+                pthread_mutex_lock(&mutex_compactando);
+                compactando = true;
+                pthread_mutex_unlock(&mutex_compactando);
+
+                log_info(logger, "## Inicio de compactación");
+
+                int cpus_a_desalojar = 0;
+                pthread_mutex_lock(&mutex_cpus);
+                int cantidad = list_size(lista_cpus);
+                for (int i = 0; i < cantidad; i++) {
+                    t_cpu* cpu = list_get(lista_cpus, i);
+                    if (cpu->ocupado) {
+                        enviar_interrupcion(cpu->identificador, MOTIVO_COMPACTACION);
+                        cpus_a_desalojar++;
+                    }
+                }
+                pthread_mutex_unlock(&mutex_cpus);
+
+                pthread_mutex_lock(&mutex_compactacion_pendiente);
+                cpus_pendientes_compactacion = cpus_a_desalojar;
+                bool ya_todas_listas = (cpus_a_desalojar == 0);
+                pthread_mutex_unlock(&mutex_compactacion_pendiente);
+
+                if (ya_todas_listas) {
+                    avisar_a_kernel_memory_de_compactacion();
+                }
+                break;
+            }
+            case FIN_COMPACTACION:{
+                pthread_mutex_lock(&mutex_compactando);
+                compactando = false;
+                pthread_mutex_unlock(&mutex_compactando);
+
+                log_info(logger, "## Fin de compactación");
+                //no hace nada mas porque todos los procesos estan en ready y las cpus libres, entonces ya entrarian de vuelta a ejecutarse en el 
+                //planificador de corto plazo
                 break;
             }
             case ASIGNACION_SEGMENTO:{
@@ -89,3 +124,14 @@ void* manejar_kernel_memory() {
 
 }
 
+void avisar_a_kernel_memory_de_compactacion(){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = COMPACTACION;
+    int tipo_codigo = INT;
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_codigo);
+    enviar_paquete(kernel_memory->socket, logger, datos_a_enviar, tipos);
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}

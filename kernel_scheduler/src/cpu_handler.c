@@ -293,6 +293,20 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         log_info(logger, "## %d - Pasa del estado EXEC al estado READY (Desalojo por prioridad)", pcb->pid);
         encolar_en_ready(pcb);
         break;
+    case MOTIVO_COMPACTACION: {
+        log_info(logger, "## %d - Pasa del estado EXEC al estado READY (Desalojo por compactación)", pcb->pid);
+        encolar_en_ready_al_principio(pcb);
+
+        pthread_mutex_lock(&mutex_compactacion_pendiente);
+        cpus_pendientes_compactacion--;
+        bool todas_confirmadas = (cpus_pendientes_compactacion == 0);
+        pthread_mutex_unlock(&mutex_compactacion_pendiente);
+
+        if (todas_confirmadas) {
+            avisar_a_kernel_memory_de_compactacion();
+        }
+        break;
+    }
     default:
         log_error(logger, "recibir_pcb: motivo desconocido (%d) para PID %d", motivo, pcb->pid);
         break;

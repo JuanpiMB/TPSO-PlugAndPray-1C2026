@@ -16,6 +16,7 @@ t_cpu* buscar_cpu_menor_prioridad();
 void iniciar_timer_sleep(int pid, int tiempo_ms);
 void cancelar_timer_sleep(int pid);
 void encolar_en_ready(t_pcb* pcb);
+void encolar_en_ready_al_principio(t_pcb* pcb);
 t_pcb* buscar_pcb_activo(int pid);
 void reubicar_por_prioridad(t_pcb* pcb, int nueva_prioridad_efectiva);
 void evaluar_desalojo_prioridad_ready(t_pcb* pcb);
