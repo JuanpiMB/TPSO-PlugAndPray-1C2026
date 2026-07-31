@@ -164,7 +164,7 @@ void* manejar_cpu(t_cpu* cpu) {
             }
             case SYSCALL_MEM_FREE: {
                 int pid = *(int*)paquete->campos[1].dato;
-                int id_segmento = atoi((char*)paquete->campos[2].dato);
+                //int id_segmento = atoi((char*)paquete->campos[2].dato);
                 log_info(logger, "SYSCALL_MEM_FREE recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 break;
             }
