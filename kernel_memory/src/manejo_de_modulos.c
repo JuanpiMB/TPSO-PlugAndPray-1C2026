@@ -10,10 +10,13 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
     t_contexto_proceso* contexto = NULL;
     t_segmento* segmento = NULL;
     int id_segmento = 0;
-
+    log_info(logger, "Envio de memory sticks a cpu");
     enviar_msticks_a_cpu(cpu);
+    enviar_tam_max_segmento(cpu->socket);
 
     while(cpu->conectada){
+
+        log_info(logger, "Conectada la cpu");       
 
         paquete = recibir_datos(cpu->socket, logger);
         if(paquete == NULL){

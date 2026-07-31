@@ -46,6 +46,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
             case AVISO_NUEVA_MEMORY_STICK: {
                 int tam = *(int*)paquete->campos[1].dato;
                 conectar_siguiente_memory_stick(tam);
+                enviar_respuesta_mstick_con_tamaño(kernel_memory->socket);
                 break;
             }
             case ENVIAR_TAM_MAX_SEGMENTO: {
@@ -58,6 +59,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 log_warning(logger, "Código de operación desconocido recibido del kernel memory en socket %d: %d", kernel_memory->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 
@@ -87,4 +89,20 @@ void guardar_contexto(Paquete* paquete) {
 
     log_info(logger, "Contexto del proceso con PID %d recibido y guardado", pid);
     sem_post(&sem_contexto_listo);
+}
+
+void enviar_respuesta_mstick_con_tamaño(int socket){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int codigo_operacion = AVISO_NUEVA_MEMORY_STICK;
+    int tipo_codigo_operacion = INT;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_codigo_operacion);
+
+    enviar_paquete(socket, logger, datos, tipos);
+
+    list_destroy(datos);
+    list_destroy(tipos);
 }
