@@ -85,7 +85,7 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
                 enviar_contexto(contexto, cpu->socket, logger);
-            
+                log_info(logger, "Contexto enviado");
                 pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 break;
@@ -151,7 +151,9 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
                 pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 break;
-
+            case AVISO_NUEVA_MEMORY_STICK:
+                log_info(logger, "Recibida respuesta de cpu de envio de memory stick");
+                break;
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la CPU en socket %d: %d", cpu->socket, codigo_operacion);
         }

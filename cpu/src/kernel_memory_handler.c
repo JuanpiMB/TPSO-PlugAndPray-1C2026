@@ -19,6 +19,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 sem_post(&sem_instruccion_recibida);
                 break;
             case PEDIDO_CONTEXTO:
+                log_info(logger, "PEDIDO_CONTEXTO recibido");
                 guardar_contexto(paquete);
                 break;
             case DEVOLVER_DATOS_SEGMENTO:{

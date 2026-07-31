@@ -19,6 +19,7 @@ void conectar_siguiente_memory_stick(int tam) {
     if (indice >= list_size(configuracion->ip_memory_sticks)) {
         log_error(logger, "Kernel Memory avisó una stick #%d, pero cpu.config solo tiene %d configuradas",
                   indice, list_size(configuracion->ip_memory_sticks));
+        pthread_mutex_unlock(&mutex_indice_stick);
         return;
     }
 
