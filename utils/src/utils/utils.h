@@ -80,15 +80,14 @@ typedef struct {
     CampoDato* campos;
     size_t num_campos;
 } Paquete;
-
-// si no le doy valores por alguna razon los modulos los ven en otro orden
+    
 typedef enum {
-    NUEVA_IO = 1,
-    NUEVA_CPU = 2,
-    NUEVA_MEMORY_STICK = 3,
-    NUEVA_SWAP = 4,
-    NUEVA_KERNEL_SCHEDULER = 5,
-    NUEVA_KERNEL_MEMORY = 6,
+    NUEVA_IO,
+    NUEVA_CPU,
+    NUEVA_MEMORY_STICK,
+    NUEVA_SWAP,
+    NUEVA_KERNEL_SCHEDULER,
+    NUEVA_KERNEL_MEMORY,
 } TipoConexion;
 
 typedef enum {
@@ -124,13 +123,16 @@ typedef enum {
 
 typedef enum {
     PEDIDO_INSTRUCCION,
-    PEDIR_CONTEXTO,
+    PEDIDO_CONTEXTO,
     ACTUALIZAR_CONTEXTO,
     PEDIDO_DATOS_SEGMENTO,
     DEVOLVER_DATOS_SEGMENTO,
     ENVIAR_LISTA_STICKS,
     AVISO_NUEVA_MEMORY_STICK,
     ENVIAR_TAM_MAX_SEGMENTO,
+    ERROR_CPU,
+    ERROR_SCHEDULER,
+    PEDIDO_TRADUCCION_LOGICA,
 } ComCpuMemory;
 
 typedef enum {

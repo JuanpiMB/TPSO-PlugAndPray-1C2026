@@ -9,7 +9,7 @@ t_kernel_memory* conectarse_a_kernel_memory() {
     }
     t_kernel_memory* nueva_kernel_memory = malloc(sizeof(t_kernel_memory));
     nueva_kernel_memory->socket = kernel_memory_socket;
-    log_info(logger, "Socket de Kernel Memory: %d", nueva_kernel_memory->socket);
+    log_info(logger, "## Conectado a Kernel Memory");
     return nueva_kernel_memory;
 }
 

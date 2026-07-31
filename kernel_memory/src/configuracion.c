@@ -45,7 +45,7 @@ void leer_configuracion(char* path_config) {
 
 bool chequear_configuracion(t_config* config, t_log* logger_debug) {
     if (config_has_property(config, "PUERTO_ESCUCHA") == false) {
-        log_error(logger_debug, "No se encontro la propiedad PUERTO_ESCUCHA en el archivo de configuracion");
+        log_error(logger_debug, "No se encontro la propiedad PUERTO_ESCUCHA_MEMORIA_USUARIO en el archivo de configuracion");
         return false;
     }
     if (config_has_property(config, "LOG_LEVEL") == false) {

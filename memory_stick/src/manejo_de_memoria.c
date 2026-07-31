@@ -7,6 +7,9 @@ char* leer_memoria(int inicio, int bytes) {
         return NULL;
     }
     memcpy(buffer, memoria + inicio, bytes);
+
+    log_info(logger, "## Lectura de %d bytes", bytes);
+
     return buffer;
 }
 
@@ -14,6 +17,9 @@ bool escribir_memoria(int inicio, void* datos, int tamano) {
     if (inicio + tamano > tam_memoria) return false;
 
     memcpy(memoria + inicio, datos, tamano);
+
+    log_info(logger, "## Escritura de %d bytes", tamano);
+
     return true;
 }
 

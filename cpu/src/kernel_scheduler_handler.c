@@ -47,7 +47,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 void pedir_contexto_pcb(int pid, int socket_fd, t_log* logger) {
     t_list* datos = list_create();
     t_list* tipos = list_create();
-    int codigo_operacion = PEDIR_CONTEXTO;
+    int codigo_operacion = PEDIDO_CONTEXTO;
     list_add(datos, &codigo_operacion);
     TipoDato tipo_codigo = INT;
     list_add(tipos, &tipo_codigo);

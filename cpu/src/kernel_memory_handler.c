@@ -18,7 +18,7 @@ void* manejar_kernel_memory(t_kernel_memory* kernel_memory) {
                 instruccion_actual = strdup(instruccion);
                 sem_post(&sem_instruccion_recibida);
                 break;
-            case PEDIR_CONTEXTO:
+            case PEDIDO_CONTEXTO:
                 guardar_contexto(paquete);
                 break;
             case DEVOLVER_DATOS_SEGMENTO:{
