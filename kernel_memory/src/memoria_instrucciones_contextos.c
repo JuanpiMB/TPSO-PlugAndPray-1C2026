@@ -23,7 +23,7 @@ t_list* obtener_programa(char* path){
 
     t_list* programa = list_create();
 
-    char* linea_codigo = malloc(sizeof(char)*100);
+    char* linea_codigo = NULL;
     char* path_carpeta = configuracion->scripts_basepath;
     char* path_completo = string_new();
 
@@ -35,8 +35,7 @@ t_list* obtener_programa(char* path){
     ssize_t read;
 
     while((read = getline(&linea_codigo, &len, archivo)) != -1){
-        list_add(programa,linea_codigo);
-        linea_codigo = malloc(sizeof(char)*100);
+        list_add(programa,string_duplicate(linea_codigo));
     }
 
     free(linea_codigo);

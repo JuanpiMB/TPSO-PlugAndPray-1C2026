@@ -461,9 +461,11 @@ void* manejar_peticiones_swap(t_swap* swap) {
                 char* pid_str_swap = string_itoa(pid);
 
                 t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str_swap);
+
+                free(pid_str_swap);
+
                 if (contexto == NULL) {
                     log_error(logger, "No se encontró el contexto para PID %d en la memoria de datos y usuario", pid);
-                    free(pid_str_swap);
                     break;
                 }
                 

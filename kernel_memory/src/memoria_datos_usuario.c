@@ -223,9 +223,9 @@ void eliminar_segmento(int pid, int id_segmento){
     char* pid_str = string_itoa(pid);
 
     t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+    free(pid_str);
     if (contexto == NULL){
         log_error(logger, "Error al encontrar el contexto del PID %d", pid);
-        free(pid_str);
         return;
     }
 
@@ -436,6 +436,7 @@ int obtener_id_segmento_por_direccion_fisica(int pid, int direccion_fisica){
     char* pid_str = string_itoa(pid);
 
     t_contexto_proceso* contexto = dictionary_get(memoria_instrucciones_contextos->diccionario_contextos_ejecucion, pid_str);
+    free(pid_str);
     if (contexto == NULL){
         log_error(logger, "Error al encontrar el contexto del PID %d", pid);
         return -1;
@@ -756,6 +757,8 @@ void enviar_parte_segmento_a_swap(char* datos, int num_bloque, int tam){
     list_add(tipos, &tipo_datos);
 
     enviar_paquete(memoria_usuario_datos->swap->socket, logger, datos_a_enviar, tipos);
+
+    free(datos_segmento);
 
     list_destroy(datos_a_enviar);
     list_destroy(tipos);

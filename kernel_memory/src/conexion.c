@@ -20,9 +20,11 @@ void crear_hilo_escucha(int server_socket) {
 }
 
 void escuchar_conexiones(void *socket_servidor) {
-    int* socket_cliente = malloc(sizeof(int));
+    int server_socket = *(int*)socket_servidor;
+    free(socket_servidor);
     while(1){
-        *socket_cliente = esperar_cliente(*(int*)socket_servidor, logger);
+        int* socket_cliente = malloc(sizeof(int));
+        *socket_cliente = esperar_cliente(server_socket, logger);
 
         pthread_t hilo_cliente;
         pthread_create(&hilo_cliente, NULL, (void*) manejar_cliente, (void*)socket_cliente);
