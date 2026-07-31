@@ -15,6 +15,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         {
             case ENVIO_PCB: {
                 int pid = *(int*)paquete->campos[1].dato;
+                sem_wait(&sem_cpu_libre);
 
                 pcb_en_ejecucion = malloc(sizeof(t_pcb));
                 pcb_en_ejecucion->pid = pid;
@@ -37,6 +38,7 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;
         }
+        eliminar_paquete(paquete);
     }
 }
 

@@ -101,7 +101,7 @@ extern bool resultado_traduccion_memoria;
 extern uint32_t dirfisica_resultado_compartido;  //donde se guardan la direccion fisica de memoria
 extern int tam_max_segmento; //tamaño maximo del segmento. lo envia el kernel memory cuando el cpu se conecte a este
 extern sem_t sem_tam_max_segmento_listo;
-
+extern sem_t sem_cpu_libre;//indica que el cpu esta libre
 
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

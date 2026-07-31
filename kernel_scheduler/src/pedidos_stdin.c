@@ -18,8 +18,6 @@ void agregar_pedido_stdin(int pid, int direccion_fisica, int tamano){
     pthread_mutex_lock(&mutex_pedidos_stdin);
     list_add(lista_pedidos_stdin, pedido);
     pthread_mutex_unlock(&mutex_pedidos_stdin);
-
-//   free(pedido); //CHEQUEAR
 }
 
 t_pedido_stdin* buscar_pedido_stdin(int pid){

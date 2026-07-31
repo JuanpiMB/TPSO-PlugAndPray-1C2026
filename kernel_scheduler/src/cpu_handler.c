@@ -147,14 +147,24 @@ void* manejar_cpu(t_cpu* cpu) {
             }
             case SYSCALL_MEM_ALLOC: {
                 int pid = *(int*)paquete->campos[1].dato;
-            //    int id_segmento = atoi((char*)paquete->campos[2].dato);
-            //    int tamano = atoi((char*)paquete->campos[3].dato);
+                int id_segmento = atoi((char*)paquete->campos[2].dato);
+                int tamano = atoi((char*)paquete->campos[3].dato);
                 log_info(logger, "SYSCALL_MEM_ALLOC recibido de CPU %d - PID: %d", cpu->identificador, pid);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_MEM_ALLOC: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+
+                agregar_pedido_mem_alloc(pid, pcb, cpu);
+                enviar_mem_alloc_km(pid, id_segmento, tamano);
+                liberar_cpu(cpu);
                 break;
             }
             case SYSCALL_MEM_FREE: {
                 int pid = *(int*)paquete->campos[1].dato;
-            //    int id_segmento = atoi((char*)paquete->campos[2].dato);
+                int id_segmento = atoi((char*)paquete->campos[2].dato);
                 log_info(logger, "SYSCALL_MEM_FREE recibido de CPU %d - PID: %d", cpu->identificador, pid);
                 break;
             }
@@ -221,7 +231,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
 
-                agregar_pedido_stdin(pid, atoi(direccion_fisica), tamano);
+                agregar_pedido_stdin(pid, direccion_fisica, tamano);
                 envio_paquete_io_stdin(pid, tamano);
 
                 liberar_cpu(cpu);
@@ -288,9 +298,7 @@ void recibir_pcb(int pid, int motivo, t_cpu* cpu){
         break;
     }
 
-    cancelar_timer_quantum(cpu);//para cancelar el efecto del quantum sin desalojar
     liberar_cpu(cpu);
-    sem_post(&sem_cpus_libres);
 }
 
 void enviar_eliminar_proceso(int pid){
@@ -414,6 +422,26 @@ void envio_paquete_io_stdin(int pid, int tamano){
     list_add(tipos, &tipo_int);
 
     enviar_paquete(io_stdin->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void enviar_mem_alloc_km(int pid, int id_segmento, int tamano){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int tipo_int = INT;
+    int codigo_operacion = CREAR_SEGMENTO;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &id_segmento);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &tamano);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
 }

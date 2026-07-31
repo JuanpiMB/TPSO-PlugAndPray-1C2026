@@ -15,8 +15,8 @@ int main(int argc, char* argv[]) {
         int pid_devuelto = pcb_actualizado->pid;
 
         pcb_en_ejecucion = NULL;
-        
         free(pcb_actualizado);
+        sem_post(&sem_cpu_libre);
         
         log_info(logger, "Recursos del PCB liberados");
 

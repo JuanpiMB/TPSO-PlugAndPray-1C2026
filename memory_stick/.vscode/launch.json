@@ -30,7 +30,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["configs/memory_stick2.config", "32"],
+      "args": ["configs/memory_stick2.config", "16"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

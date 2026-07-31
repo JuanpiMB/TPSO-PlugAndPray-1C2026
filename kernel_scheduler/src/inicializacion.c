@@ -75,6 +75,8 @@ void inicializar_listas(){
     estados->lista_suspended_block = list_create();
 
     lista_cpus = list_create();
+    inicializar_pedidos_stdin();
+    inicializar_pedidos_mem_alloc();
 }
 
 void inicializar_semaforos(){
@@ -94,5 +96,3 @@ void inicializar_semaforos(){
 void inicializar_diccionario(){
     diccionario_pcb = dictionary_create();
 }
-
-void inicializar_pedidos_stdin();
