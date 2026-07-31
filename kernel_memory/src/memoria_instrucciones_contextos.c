@@ -310,3 +310,23 @@ void avisar_error_scheduler(int pid) {
     list_destroy(datos);
     list_destroy(tipos);
 }
+
+void enviar_confirmacion_proceso_creado(int socket_scheduler, int pid, bool exito) {
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int codigo_operacion = CONFIRMACION_CREAR_PROCESO;
+    TipoDato tipo_int = INT;
+
+    list_add(datos, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+    int exito_int = (int) exito;
+    list_add(datos, &exito_int);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(socket_scheduler, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}

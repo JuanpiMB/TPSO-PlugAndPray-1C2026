@@ -35,4 +35,6 @@ void enviar_contexto(t_contexto_proceso* contexto, int socket, t_log* logger);
 // Funciones de envio y recepcion de datos entre la memoria de instrucciones y contextos y el kernel scheduler
 void avisar_error_scheduler(int pid);
 
+void enviar_confirmacion_proceso_creado(int socket_scheduler, int pid, bool exito);
+
 #endif /* HEADERS_MEMORIA_INSTRUCCIONES_CONTEXTOS_H */

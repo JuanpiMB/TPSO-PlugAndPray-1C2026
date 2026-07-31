@@ -11,6 +11,8 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
     t_segmento* segmento = NULL;
     int id_segmento = 0;
 
+    enviar_msticks_a_cpu(cpu);
+
     while(cpu->conectada){
 
         paquete = recibir_datos(cpu->socket, logger);
@@ -238,6 +240,8 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
+
+
                 break;
 
             case ELIMINAR_PROCESO:
@@ -313,6 +317,8 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 escribir_en_memoria(direccion_fisica, datos, tam, pid);
 
+                avisar_fin_escritura_io(pid);
+
                 break;
             
             case COMPACTACION:
@@ -368,6 +374,7 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 agregar_segmento_libre(tam);
 
                 enviar_tam_a_scheduler(tam);
+                
                 envio_mstick_a_cpus(memory_stick->tam);
 
                 log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
@@ -409,6 +416,11 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 log_info(logger, "Recibidos datos de lectura de memory stick en socket %d para el pedido con ID %d", memory_stick->socket, id_pedido_compactacion);
 
                 break;
+                
+            case CONFIRMACION_ESCRITURA:{
+                log_info(logger, "Recibida confirmacion de escritura de memory stick en socket %d", memory_stick->socket);
+                break;
+            }
 
             default:
                 log_warning(logger, "Código de operación desconocido recibido de la memory stick en socket %d: %d", memory_stick->socket, codigo_operacion);

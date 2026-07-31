@@ -978,6 +978,15 @@ void envio_mstick_a_cpus(int tam){
     }
 }
 
+void enviar_msticks_a_cpu(t_cpu* cpu){
+    int cant_sticks = list_size(memoria_usuario_datos->lista_sticks);
+    for(int i = 0; i < cant_sticks; i++){
+        t_memory_stick* stick = list_get(memoria_usuario_datos->lista_sticks, i);
+        enviar_mstick_con_tamaño(cpu->socket, stick->tam);
+        esperar_respuesta_de_cpu(cpu->socket, logger, AVISO_NUEVA_MEMORY_STICK);
+    }
+}
+
 void enviar_mstick_con_tamaño(int socket, int tam_stick){
     t_list* datos = list_create();
     t_list* tipos = list_create();
@@ -996,6 +1005,19 @@ void enviar_mstick_con_tamaño(int socket, int tam_stick){
 
     list_destroy(datos);
     list_destroy(tipos);
+}
+
+void esperar_respuesta_de_cpu(int socket, t_log* logger, int codigo_esperado){
+    Paquete* paquete = recibir_datos(socket, logger);
+    if (paquete == NULL){
+        log_error(logger, "Error al recibir datos de la CPU");
+        return;
+    }
+    int codigo_operacion = *(int*)paquete->campos[0].dato;
+    if (codigo_operacion != codigo_esperado){
+        log_error(logger, "Error: se esperaba el código de operación %d pero se recibió %d", codigo_esperado, codigo_operacion);
+    }
+    return;
 }
 
 void enviar_tam_max_segmento(int socket){
@@ -1179,6 +1201,25 @@ void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
 
     enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos, tipos);
     
+    list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void avisar_fin_escritura_io(int pid){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+
+    int codigo = RESPUESTA_ESCRITURA_IO;
+    int tipo_int = INT;
+
+    list_add(datos, &codigo);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos, &pid);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
+
     list_destroy(datos);
     list_destroy(tipos);
 }

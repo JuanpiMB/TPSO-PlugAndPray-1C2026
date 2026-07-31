@@ -74,7 +74,11 @@ void enviar_datos_segmento(int socket, t_segmento* segmento, t_log* logger);
 
 void envio_mstick_a_cpus(int tam);
 
+void enviar_msticks_a_cpu(t_cpu* cpu);
+
 void enviar_mstick_con_tamaño(int socket, int tam_stick);
+
+void esperar_respuesta_de_cpu(int socket, t_log* logger, int codigo_esperado);
 
 // Funciones de envio y recepcion de datos entre la memoria de datos y usuario y los Sticks de memoria
 void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, int tam);
@@ -91,6 +95,8 @@ void avisar_fin_de_compactacion_a_scheduler();
 void enviar_tam_a_scheduler(int tam);
 
 void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick);
+
+void avisar_fin_escritura_io(int pid);
 
 // Funciones de swap
 void pedir_segmentos_para_mover_a_swap(char* pid);
