@@ -101,6 +101,8 @@ extern int proximo_pid; // Variable para asignar el próximo PID disponible.
 extern t_IO* io_sleep;
 extern t_IO* io_stdin;
 extern t_IO* io_stdout;
+extern bool compactando;
+extern int cpus_pendientes_compactacion;
 
 //semaforos
 extern sem_t sem_planificador_listo; //semaforo para indicar que el planificador corto plazo leyo el algoritmo de planificacion y esta listo
@@ -116,5 +118,7 @@ extern pthread_mutex_t mutex_suspended_ready; // Mutex para proteger el acceso a
 extern pthread_mutex_t mutex_suspended_block; // Mutex para proteger el acceso a la lista de SUSPENDED_BLOCK
 extern pthread_mutex_t mutex_pid; //mutex para indicar que se va a escribir el pid
 extern pthread_mutex_t mutex_ios; // Mutex para proteger el acceso a las IOs
+extern pthread_mutex_t mutex_compactando;//mutex para proteger el bool de compactacion
+extern pthread_mutex_t mutex_compactacion_pendiente;//mutex para proteger la cantidad de cpus pendientes de compactacion
 
 #endif /* HEADERS_ESTRUCTURAS_H_ */

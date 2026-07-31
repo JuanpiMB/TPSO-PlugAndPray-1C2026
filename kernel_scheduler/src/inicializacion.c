@@ -26,6 +26,11 @@ pthread_mutex_t mutex_ios = PTHREAD_MUTEX_INITIALIZER;
 
 t_dictionary* diccionario_pcb;
 
+pthread_mutex_t mutex_compactando = PTHREAD_MUTEX_INITIALIZER;
+bool compactando = false;
+pthread_mutex_t mutex_compactacion_pendiente = PTHREAD_MUTEX_INITIALIZER;
+int cpus_pendientes_compactacion = 0;
+
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
         fprintf(stderr, "Uso: %s <archivo_configuracion> <path_proceso_inicial>\n", argv[0]);

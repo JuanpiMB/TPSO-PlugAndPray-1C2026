@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["configs/kernel_scheduler.config", "PHP.prc"],
+      "args": ["configs/kernel_scheduler.config", "PMP.prc"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

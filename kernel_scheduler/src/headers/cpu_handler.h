@@ -6,6 +6,8 @@
 #include <headers/manejo_mutex.h>
 #include <headers/pedidos_stdin.h>
 #include <headers/pedidos_mem_alloc.h>
+#include <headers/kernel_memory_handler.h>
+
 
 void* manejar_cpu(t_cpu* cpu);
 void crear_proceso(char* path_programa, int prioridad);

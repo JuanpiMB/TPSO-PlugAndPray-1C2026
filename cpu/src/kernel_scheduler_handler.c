@@ -25,15 +25,17 @@ void* manejar_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 sem_post(&sem_pcb_disponible);
                 break;
             }
-            case INTERRUPCION:
+            case INTERRUPCION: {
                 int motivo = *(int*)paquete->campos[1].dato;
                 if (pcb_en_ejecucion == NULL){
                     log_info(logger, "## Error: no hay pcb ejecutandose. Interrupcion %d descartada", motivo);
                     break;
                 }
                 log_info(logger, "## Interrupcion recibida");
+                motivo_desalojo = motivo;
                 flag_interrupt = true;
                 break;
+            }
             default:
                 log_warning(logger, "Código de operación desconocido recibido del kernel scheduler en socket %d: %d", kernel_scheduler->socket, codigo_operacion);
                 break;
