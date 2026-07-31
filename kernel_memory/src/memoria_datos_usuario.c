@@ -201,7 +201,7 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
 
     list_sort(lista_segmentos_vecinos, _menor_inicio);
 
-    int tam_acum;
+    int tam_acum = 0;
     tam_acum = *(int*)list_fold(lista_segmentos_vecinos, &tam_acum, _sum_tam_segmento);
 
     if (segmento->inicio > ((t_segmento*)list_get(lista_segmentos_vecinos,0))->inicio){
@@ -330,6 +330,56 @@ void compactacion(){
     pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 }
 
+void loggear_estado_de_memoria() {
+    // 1. Obtenemos los tamaños globales usando tus funciones auxiliares
+    int max_mem = tam_maximo_memoria();
+    int libre_mem = tam_libre_memoria();
+
+    log_info(logger, "========== ESTADO DE LA MEMORIA ==========");
+    log_info(logger, "Tamaño Total: %d bytes | Tamaño Libre: %d bytes", max_mem, libre_mem);
+    log_info(logger, "------------------------------------------");
+
+    // 2. Creamos una lista temporal para unificar todos los segmentos
+    t_list* todos_los_segmentos = list_create();
+
+    // Agregamos los segmentos libres
+    list_add_all(todos_los_segmentos, memoria_usuario_datos->lista_segmentos_libres);
+
+    // 3. Extraemos los segmentos ocupados de los procesos
+    pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+    t_list* contextos = dictionary_elements(memoria_instrucciones_contextos->diccionario_contextos_ejecucion);
+    
+    for (int i = 0; i < list_size(contextos); i++) {
+        t_contexto_proceso* contexto_actual = list_get(contextos, i);
+        
+        // Bloqueamos el contexto individual para lectura segura
+        pthread_mutex_lock(&contexto_actual->mutex_contexto);
+        list_add_all(todos_los_segmentos, contexto_actual->tabla_segmentos->segmentos);
+        pthread_mutex_unlock(&contexto_actual->mutex_contexto);
+    }
+    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+    // 4. Ordenamos la lista unificada físicamente por su dirección de inicio
+    list_sort(todos_los_segmentos, _menor_inicio);
+
+    // 5. Imprimimos el mapa ordenado
+    for (int i = 0; i < list_size(todos_los_segmentos); i++) {
+        t_segmento* seg = list_get(todos_los_segmentos, i);
+        
+        // Sabemos que es libre porque le asignaste ID -1 al crearlos
+        if (seg->id == -1) {
+            log_info(logger, "[Base: %4d] | Estado: LIBRE   | Tamaño: %4d", seg->inicio, seg->tam);
+        } else {
+            log_info(logger, "[Base: %4d] | Estado: OCUPADO | Tamaño: %4d | ID Seg: %d", seg->inicio, seg->tam, seg->id);
+        }
+    }
+
+    log_info(logger, "==========================================");
+
+    // Limpiamos las estructuras temporales (sin hacer free de los elementos internos)
+    list_destroy(contextos);
+    list_destroy(todos_los_segmentos);
+}
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
 // Funciones sobre memoria fisica de los sticks
@@ -1204,7 +1254,6 @@ void enviar_tam_a_scheduler(int tam) {
     list_add(datos, &tam);
     list_add(tipos, &tipo_codigo_operacion);
     //log_info(logger, "Socker: %i, Codigo operacion: %i, Datos: %s, Tipos: %s", memoria_usuario_datos->kernel_scheduler->socket, codigo_operacion, datos, tipos);
-    log_info(logger, "Hola");
 
     enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
 

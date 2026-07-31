@@ -220,7 +220,9 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 log_info(logger, "## PID: %d - Proceso Creado", pid);
 
-                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);                
+                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);
+                
+                loggear_estado_contextos();
 
                 break;
 
@@ -231,6 +233,10 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 pid_str = string_itoa(pid);
 
                 eliminar_proceso(pid_str);
+
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
 
                 break;
 
@@ -243,6 +249,10 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tam_segmento);
                 asignar_segmento(tam_segmento, pid, id_segmento);
 
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
+
                 break;
 
             case ELIMINAR_SEGMENTO:
@@ -251,6 +261,10 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 id_segmento = *(int*)paquete->campos[2].dato;
 
                 eliminar_segmento(pid, id_segmento);
+                
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
 
                 break;
 
@@ -304,6 +318,8 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 avisar_fin_de_compactacion_a_scheduler();
 
+                loggear_estado_de_memoria();
+
                 break;
 
             default:
@@ -348,12 +364,12 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 memory_stick->tam = tam;
 
                 agregar_segmento_libre(tam);
-                log_info(logger, "Tamaño stick: %i", tam);
+                log_info(logger, "## Memory Stick de tamaño %d Conectada", memory_stick->tam);
                 enviar_tam_a_scheduler(tam);
                 
                 envio_mstick_a_cpus(memory_stick->tam);
 
-                log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
+                loggear_estado_de_memoria();
 
                 break;
 

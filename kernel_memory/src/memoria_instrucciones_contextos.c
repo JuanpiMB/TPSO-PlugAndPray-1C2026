@@ -165,6 +165,43 @@ void actualizar_contexto(Paquete* paquete, t_contexto_proceso* contexto) {
 
 }
 
+void loggear_estado_contextos() {
+    log_info(logger, "========== ESTADO DE LOS CONTEXTOS ==========");
+
+    // 1. Bloqueamos el diccionario global para que nadie agregue/borre procesos mientras leemos
+    pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+    // 2. Extraemos todos los contextos a una lista temporal
+    t_list* contextos = dictionary_elements(memoria_instrucciones_contextos->diccionario_contextos_ejecucion);
+
+    if (list_size(contextos) == 0) {
+        log_info(logger, "No hay procesos en memoria actualmente.");
+    }
+
+    // 3. Recorremos la lista e imprimimos los datos
+    for (int i = 0; i < list_size(contextos); i++) {
+        t_contexto_proceso* contexto_actual = list_get(contextos, i);
+
+        // Bloqueamos el contexto individual por si una CPU justo le está actualizando los registros
+        pthread_mutex_lock(&contexto_actual->mutex_contexto);
+
+        int pid = contexto_actual->pid;
+        int cant_instrucciones = list_size(contexto_actual->instrucciones);
+        int cant_segmentos = list_size(contexto_actual->tabla_segmentos->segmentos);
+
+        log_info(logger, "PID: %4d | Instrucciones: %4d | Segmentos asignados: %4d", 
+                 pid, cant_instrucciones, cant_segmentos);
+
+        pthread_mutex_unlock(&contexto_actual->mutex_contexto);
+    }
+
+    // 4. Limpiamos la lista temporal y soltamos el candado global
+    list_destroy(contextos);
+    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+    log_info(logger, "=============================================");
+}
+
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
 // Funciones de manejo de instrucciones
 

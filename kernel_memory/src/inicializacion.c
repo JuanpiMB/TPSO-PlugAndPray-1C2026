@@ -17,15 +17,15 @@ void inicializar_kernel_memory(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
     logger = log_create("kernel_memory.log", "Kernel Memory", true, configuracion->log_level);
-    log_info(logger, "Logger creado correctamente");
     if (logger == NULL) {
         fprintf(stderr, "Error al crear el logger\n");
         exit(EXIT_FAILURE);
     }
-    log_info(logger, "Kernel memory iniciado correctamente");
     inicializar_memoria_usuario_datos();
     inicializar_memoria_instrucciones_contextos();
+    log_info(logger, "Kernel Memory inicializado correctamente");
     iniciar_servidor_kernel_memory(configuracion->puerto_escucha);
+
     //pruebas();
     return;
 }

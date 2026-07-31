@@ -35,6 +35,8 @@ t_info_busqueda obtener_info_por_inicio(int inicio);
 
 void compactacion();
 
+void loggear_estado_de_memoria();
+
 // Funciones sobre memoria fisica de los sticks
 int obtener_inicio_stick(t_memory_stick* stick);
 
