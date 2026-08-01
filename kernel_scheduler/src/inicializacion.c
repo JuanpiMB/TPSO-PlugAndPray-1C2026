@@ -90,6 +90,7 @@ void inicializar_semaforos(){
     sem_init(&sem_ready, 0, 0);
     sem_init(&sem_new, 0, 0);
     sem_init(&sem_planificador_listo, 0, 0);
+    sem_init(&sem_fin_compactacion, 0, 0);
     pthread_mutex_init(&mutex_ready, NULL);
     pthread_mutex_init(&mutex_exec, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
