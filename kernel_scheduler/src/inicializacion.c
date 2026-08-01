@@ -9,6 +9,7 @@ sem_t sem_cpus_libres;
 sem_t sem_planificador_listo;
 sem_t sem_ready;
 sem_t sem_new;
+sem_t sem_fin_compactacion;
 pthread_mutex_t mutex_ready;
 pthread_mutex_t mutex_exec;
 pthread_mutex_t mutex_cpus;

@@ -83,6 +83,7 @@ void* manejar_kernel_memory() {
                 pthread_mutex_unlock(&mutex_compactando);
 
                 log_info(logger, "## Fin de compactación");
+                sem_post(&sem_fin_compactacion);
                 //no hace nada mas porque todos los procesos estan en ready y las cpus libres, entonces ya entrarian de vuelta a ejecutarse en el 
                 //planificador de corto plazo
                 break;

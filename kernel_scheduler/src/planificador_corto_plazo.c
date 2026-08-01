@@ -126,6 +126,17 @@ void* hilo_planificador_corto_plazo(void* args){
                     pthread_mutex_unlock(&mutex_ready);
                     sem_post(&sem_ready);
                     sem_post(&sem_cpus_libres);
+
+                    // Espera real, sin polling — pero revalidando el flag por si el post
+                    // que nos despertó pertenecía a una compactación anterior ya resuelta.
+                    bool sigue_compactando;
+                    do {
+                        sem_wait(&sem_fin_compactacion);
+                        pthread_mutex_lock(&mutex_compactando);
+                        sigue_compactando = compactando;
+                        pthread_mutex_unlock(&mutex_compactando);
+                    } while (sigue_compactando);
+
                     continue;
                 }
 
@@ -195,6 +206,17 @@ void* hilo_planificador_corto_plazo(void* args){
                     pthread_mutex_unlock(&mutex_ready);
                     sem_post(&sem_ready);
                     sem_post(&sem_cpus_libres);
+
+                    // Espera real, sin polling — pero revalidando el flag por si el post
+                    // que nos despertó pertenecía a una compactación anterior ya resuelta.
+                    bool sigue_compactando;
+                    do {
+                        sem_wait(&sem_fin_compactacion);
+                        pthread_mutex_lock(&mutex_compactando);
+                        sigue_compactando = compactando;
+                        pthread_mutex_unlock(&mutex_compactando);
+                    } while (sigue_compactando);
+
                     continue;
                 }
 
@@ -270,6 +292,17 @@ void* hilo_planificador_corto_plazo(void* args){
                     pthread_mutex_unlock(&mutex_ready);
                     sem_post(&sem_ready);
                     sem_post(&sem_cpus_libres);
+
+                    // Espera real, sin polling — pero revalidando el flag por si el post
+                    // que nos despertó pertenecía a una compactación anterior ya resuelta.
+                    bool sigue_compactando;
+                    do {
+                        sem_wait(&sem_fin_compactacion);
+                        pthread_mutex_lock(&mutex_compactando);
+                        sigue_compactando = compactando;
+                        pthread_mutex_unlock(&mutex_compactando);
+                    } while (sigue_compactando);
+
                     continue;
                 }
 

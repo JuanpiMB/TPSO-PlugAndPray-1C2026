@@ -109,6 +109,7 @@ extern sem_t sem_planificador_listo; //semaforo para indicar que el planificador
 extern sem_t sem_cpus_libres; // Semáforo para indicar la cantidad de CPUs libres
 extern sem_t sem_ready; // Semáforo para indicar la cantidad de procesos en READY
 extern sem_t sem_new; // Semáforo para indicar la cantidad de procesos en NEW
+extern sem_t sem_fin_compactacion;//semaforo que indica el fin de la compactacion
 extern pthread_mutex_t mutex_ready; // Mutex para proteger el acceso a la lista de READY
 extern pthread_mutex_t mutex_exec; // Mutex para proteger el acceso a la lista de EXEC
 extern pthread_mutex_t mutex_cpus; // Mutex para proteger el acceso a la lista de CPUs
