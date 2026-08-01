@@ -125,7 +125,9 @@ void eliminar_proceso(char* pid_str){
     while(list_size(segmentos) > 0){
         t_segmento* segmento = list_remove(segmentos, 0); 
         segmento->id = -1;
+        pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
         list_add(memoria_usuario_datos->lista_segmentos_libres, segmento);
+        pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
         juntar_segmentos_vecinos(segmento);
     }
 

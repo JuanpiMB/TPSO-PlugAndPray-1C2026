@@ -3,6 +3,7 @@
 t_log* logger = NULL;
 void* memoria = NULL;
 int tam_memoria = 0;
+pthread_mutex_t mutex_memoria;
 
 void validar_argumentos(int argc, char* argv[]) {
     if (argc != 3) {
@@ -34,6 +35,7 @@ void inicializar_memory_stick(int argc, char* argv[]) {
         fprintf(stderr, "Error al asignar memoria\n");
         exit(EXIT_FAILURE);
     }
+    pthread_mutex_init(&mutex_memoria, NULL);
     t_kernel_memory* kernel_memory = conectarse_a_kernel_memory();
     generar_hilo_kernel_memory((void*)kernel_memory);
     iniciar_servidor_memory_stick();

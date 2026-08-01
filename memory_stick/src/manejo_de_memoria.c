@@ -1,12 +1,20 @@
 #include <headers/manejo_de_memoria.h>
 
 char* leer_memoria(int inicio, int bytes) {
+    if (inicio + bytes > tam_memoria) {
+        log_error(logger, "Error al leer memoria: inicio %d + bytes %d excede el tamaño de la memoria %d", inicio, bytes, tam_memoria);
+        return NULL;
+    }
     char* buffer = malloc(bytes);
     if (buffer == NULL) {
         fprintf(stderr, "Error al asignar memoria\n");
         return NULL;
     }
+    pthread_mutex_lock(&mutex_memoria);
+
     memcpy(buffer, memoria + inicio, bytes);
+
+    pthread_mutex_unlock(&mutex_memoria);
 
     log_info(logger, "## Lectura de %d bytes", bytes);
 
@@ -16,7 +24,11 @@ char* leer_memoria(int inicio, int bytes) {
 bool escribir_memoria(int inicio, void* datos, int tamano) {
     if (inicio + tamano > tam_memoria) return false;
 
+    pthread_mutex_lock(&mutex_memoria);
+
     memcpy(memoria + inicio, datos, tamano);
+
+    pthread_mutex_unlock(&mutex_memoria);
 
     log_info(logger, "## Escritura de %d bytes", tamano);
 
