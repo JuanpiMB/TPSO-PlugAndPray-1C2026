@@ -109,7 +109,7 @@ void* manejar_kernel_memory() {
                     break;
                 }
                 
-                // OJO: ASIGNACION_SEGMENTO usa 0=éxito/-1=fallo
+                //ASIGNACION_SEGMENTO usa 0=éxito/-1=fallo
                 if (resultado == 0) {
                     pthread_mutex_lock(&mutex_exec);
                     list_add(estados->lista_exec, pedido->pcb);
@@ -128,6 +128,37 @@ void* manejar_kernel_memory() {
                 }
 
                 eliminar_pedido_mem_alloc(pid);
+                break;
+            }
+            case ELIMINAR_SEGMENTO: {
+                int pid = *(int*)paquete->campos[1].dato;
+                int resultado = *(int*)paquete->campos[2].dato;
+                t_pedido_mem_free* pedido = buscar_pedido_mem_free(pid);
+
+                if (pedido == NULL){
+                    log_error(logger, "ELIMINAR_SEGMENTO: No se ha encontrado pedido para PID %d", pid);
+                    break;
+                }
+
+                //1=éxito (al revés que ASIGNACION_SEGMENTO, que usa 0=éxito)
+                if (resultado == 1) {
+                    pthread_mutex_lock(&mutex_exec);
+                    list_add(estados->lista_exec, pedido->pcb);
+                    pthread_mutex_unlock(&mutex_exec);
+
+                    pthread_mutex_lock(&pedido->cpu->mutex_envio);
+                    enviar_pcb(pedido->pcb, pedido->cpu->socket, logger);
+                    pthread_mutex_unlock(&pedido->cpu->mutex_envio);
+                    pedido->cpu->ejecutando_activamente = true;
+                } else {
+                    log_error(logger, "SYSCALL_MEM_FREE falló para PID %d", pid);
+                    enviar_eliminar_proceso(pedido->pcb->pid);
+                    free(pedido->pcb->path_programa);
+                    free(pedido->pcb);
+                    liberar_cpu(pedido->cpu);
+                }
+
+                eliminar_pedido_mem_free(pid);
                 break;
             }
             default:

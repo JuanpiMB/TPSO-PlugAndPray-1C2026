@@ -7,8 +7,7 @@
 #include <headers/cpu_handler.h>
 #include <headers/planificador_corto_plazo.h>
 #include <headers/planificador_largo_plazo.h>
-#include <headers/pedidos_stdin.h>
-#include <headers/pedidos_mem_alloc.h>
+#include <headers/pedidos.h>
 #include <utils/utils.h>
 
 

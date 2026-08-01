@@ -166,6 +166,16 @@ void* manejar_cpu(t_cpu* cpu) {
                 int pid = *(int*)paquete->campos[1].dato;
                 int id_segmento = atoi((char*)paquete->campos[2].dato);
                 log_info(logger, "SYSCALL_MEM_FREE recibido de CPU %d - PID: %d", cpu->identificador, pid);
+
+                t_pcb* pcb = buscar_y_remover_de_exec(pid);
+                if (pcb == NULL) {
+                    log_error(logger, "SYSCALL_MEM_FREE: PID %d no encontrado en EXEC", pid);
+                    break;
+                }
+                
+                agregar_pedido_mem_free(pid, pcb, cpu);
+                envio_eliminar_segmento_km(pid, id_segmento);
+                cpu->ejecutando_activamente = false;      // reservada, pero no corriendo
                 break;
             }
             case SYSCALL_SLEEP: {

@@ -83,6 +83,7 @@ void inicializar_listas(){
     lista_cpus = list_create();
     inicializar_pedidos_stdin();
     inicializar_pedidos_mem_alloc();
+    inicializar_pedidos_mem_free();
 }
 
 void inicializar_semaforos(){

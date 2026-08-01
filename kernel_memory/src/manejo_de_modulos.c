@@ -271,11 +271,13 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 pid = *(int*)paquete->campos[1].dato;
                 id_segmento = *(int*)paquete->campos[2].dato;
 
-                eliminar_segmento(pid, id_segmento);
+                int resultado = eliminar_segmento(pid, id_segmento);
                 
                 loggear_estado_de_memoria();
 
                 loggear_estado_contextos();
+
+                enviar_eliminacion_segmento(pid, resultado);
 
                 break;
 
