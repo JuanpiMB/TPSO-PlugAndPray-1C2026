@@ -1382,7 +1382,7 @@ void enviar_eliminacion_segmento(int pid, int resultado){
     list_add(datos_a_enviar, &resultado);//1 exito 0 fracaso
     list_add(tipos, &tipo_int);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
 
     list_destroy(datos_a_enviar);
     list_destroy(tipos);

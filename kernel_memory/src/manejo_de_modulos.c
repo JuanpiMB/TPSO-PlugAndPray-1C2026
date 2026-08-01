@@ -325,6 +325,8 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
             
             case COMPACTACION:
 
+                log_info(logger, "Kernel desalojo cpus para compactación");
+
                 compactacion();
                 
                 if (memoria_usuario_datos->hilos_esperando_compactacion > 0) {
