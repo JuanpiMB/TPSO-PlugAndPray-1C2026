@@ -235,7 +235,7 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
     list_destroy(lista_segmentos_vecinos);
 }
 
-void eliminar_segmento(int pid, int id_segmento){
+int eliminar_segmento(int pid, int id_segmento){
 
     char* pid_str = string_itoa(pid);
 
@@ -243,7 +243,7 @@ void eliminar_segmento(int pid, int id_segmento){
     free(pid_str);
     if (contexto == NULL){
         log_error(logger, "Error al encontrar el contexto del PID %d", pid);
-        return;
+        return 0;
     }
 
     t_tabla_segmentos* tabla = contexto->tabla_segmentos;
@@ -251,7 +251,7 @@ void eliminar_segmento(int pid, int id_segmento){
     t_segmento* segmento_eliminar = obtener_segmento(id_segmento, tabla->segmentos);
     if (segmento_eliminar == NULL){
         log_error(logger, "Error al encontrar el segmento con ID %d para el PID %d", id_segmento, pid);
-        return;
+        return 0;
     }
 
     list_remove_element(tabla->segmentos, segmento_eliminar);
@@ -263,6 +263,7 @@ void eliminar_segmento(int pid, int id_segmento){
     pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     juntar_segmentos_vecinos(segmento_eliminar);
+    return 1;
 }
 
 t_segmento* obtener_segmento_por_inicio(int inicio, t_list* lista_segmentos){
@@ -1360,6 +1361,28 @@ void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado){
     enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
 
     log_info(logger, "Se envió al scheduler el resultado de la asignación de segmento para el PID %d: %d", pid, resultado);
+
+    list_destroy(datos_a_enviar);
+    list_destroy(tipos);
+}
+
+void enviar_eliminacion_segmento(int pid, int resultado){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+
+    int codigo_operacion = ELIMINAR_SEGMENTO;
+    int tipo_int = INT;
+
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos_a_enviar, &pid);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos_a_enviar, &resultado);//1 exito 0 fracaso
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
 
     list_destroy(datos_a_enviar);
     list_destroy(tipos);

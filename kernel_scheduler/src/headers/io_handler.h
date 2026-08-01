@@ -2,7 +2,7 @@
 #define HEADERS_IO_HANDLER_H
 
 #include <headers/estructuras.h>
-#include <headers/pedidos_stdin.h>
+#include <headers/pedidos.h>
 #include <headers/planificador_corto_plazo.h>
 
 void* manejar_io(t_IO* io);

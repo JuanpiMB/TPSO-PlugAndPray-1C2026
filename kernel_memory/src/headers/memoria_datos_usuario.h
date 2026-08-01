@@ -27,7 +27,7 @@ int asignar_segmento(int tam, int pid, int id);
 
 void juntar_segmentos_vecinos(t_segmento* segmento);
 
-void eliminar_segmento(int pid, int id_segmento);
+int eliminar_segmento(int pid, int id_segmento);
 
 t_segmento* obtener_segmento_por_inicio(int inicio, t_list* lista_segmentos);
 
@@ -103,6 +103,8 @@ void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick);
 void avisar_fin_escritura_io(int pid);
 
 void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado);
+
+void enviar_eliminacion_segmento(int pid, int resultado);
 
 // Funciones de swap
 void pedir_segmentos_para_mover_a_swap(char* pid);

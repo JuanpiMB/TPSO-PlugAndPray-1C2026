@@ -4,8 +4,7 @@
 #include <headers/estructuras.h>
 #include <headers/planificador_corto_plazo.h>
 #include <headers/manejo_mutex.h>
-#include <headers/pedidos_stdin.h>
-#include <headers/pedidos_mem_alloc.h>
+#include <headers/pedidos.h>
 #include <headers/kernel_memory_handler.h>
 
 
