@@ -29,6 +29,7 @@ typedef struct CONFIGURACION{
     bool queue_preemption;
     t_list* queues_algorithms;
     t_log_level log_level;
+    int suspension_timeout;
 } t_configuracion;
 
 typedef struct IO {
@@ -66,6 +67,12 @@ typedef enum{
 
 typedef struct {
     int pid;
+    uint64_t generacion;
+    int timeout_ms;
+} t_timer_suspension;
+
+typedef struct {
+    int pid;
     int prioridad;
     int prioridad_efectiva;  //la que se usa para decidir la cola; se puede heredar temporalmente
     char* path_programa;
@@ -73,6 +80,7 @@ typedef struct {
     bool confirmacion_contexto_creado; //el resultado de la creacion (exitosa o no)
     struct timespec entra_a_block; // en el instante que entra a block
     struct timespec inicio_susp; 
+    uint64_t generacion_block;
 } t_pcb;
 
 typedef struct{

@@ -179,10 +179,13 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                pthread_mutex_lock(&mutex_block);
+                /*pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
                 log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+                */
+
+                ingresar_proceso_a_block(pcb);
 
                 bool enviado = envio_paquete_io_sleep(pid, tiempo);
                 if (!enviado) {
@@ -204,10 +207,12 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                pthread_mutex_lock(&mutex_block);
+                /*pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
-                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);*/
+
+                ingresar_proceso_a_block(pcb);
 
                 envio_pedido_lectura_KM(pid, direccion_fisica, tamano);
                 
@@ -226,10 +231,12 @@ void* manejar_cpu(t_cpu* cpu) {
                     break;
                 }
 
-                pthread_mutex_lock(&mutex_block);
+                /*pthread_mutex_lock(&mutex_block);
                 list_add(estados->lista_block, pcb);
                 pthread_mutex_unlock(&mutex_block);
-                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);
+                log_info(logger, "## %d - Pasa del estado EXEC al estado BLOCKED", pcb->pid);*/
+
+                ingresar_proceso_a_block(pcb);
 
                 agregar_pedido_stdin(pid, direccion_fisica, tamano);
                 envio_paquete_io_stdin(pid, tamano);

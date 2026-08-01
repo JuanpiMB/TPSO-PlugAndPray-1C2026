@@ -13,5 +13,6 @@
 
 void* manejar_kernel_memory();
 void avisar_a_kernel_memory_de_compactacion();
+void avisar_a_memoria_poner_en_swap(t_pcb* pcb);
 
 #endif /* HEADERS_KERNEL_MEMORY_HANDLER_H */

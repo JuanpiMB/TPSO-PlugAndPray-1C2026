@@ -74,7 +74,7 @@ bool finalizar_todos_los_procesos(int motivo, int cant_a_desalojar){
     int cantidad_desalojadas = 0;
     for (int i = 0; i < cant_a_desalojar; i++) {
         t_cpu* cpu = list_get(lista_cpus, i);
-        if (cpu->ocupado) {
+        if (cpu->ocupado && cpu->ejecutando_activamente) {
             enviar_interrupcion(cpu->identificador, motivo);
             cantidad_desalojadas++;
         }

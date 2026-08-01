@@ -135,3 +135,18 @@ void avisar_a_kernel_memory_de_compactacion(){
     list_destroy(datos_a_enviar);
     list_destroy(tipos);
 }
+
+void avisar_a_memoria_poner_en_swap(t_pcb* pcb){
+    t_list* datos = list_create();
+    t_list* tipos = list_create();
+    int codigo_operacion = PONER_SWAP;
+    list_add(datos, &codigo_operacion);
+    TipoDato tipo_codigo = INT;
+    list_add(tipos, &tipo_codigo);
+    list_add(datos, &pcb->pid);
+    TipoDato tipo_pid = INT;
+    list_add(tipos, &tipo_pid);
+    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
+    list_destroy(datos);
+    list_destroy(tipos);
+}
