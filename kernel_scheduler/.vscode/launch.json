@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["configs/kernel_scheduler.config", "PRUEBA_COMPACTACION.prc"],
+      "args": ["configs/kernel_scheduler.config", "prueba_cpu.prc"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

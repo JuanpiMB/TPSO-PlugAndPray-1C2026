@@ -188,10 +188,12 @@ void enviar_datos_a_memory_stick(uint32_t num_stick, uint8_t *datos_a_escribir, 
     list_add(datos, &codigo_operacion);
     list_add(datos, &dir_fisica);
     list_add(datos, &buffer);
+    list_add(datos, &tam_a_escribir);
 
     list_add(tipos, &tipo_int);
     list_add(tipos, &tipo_uint32);
     list_add(tipos, &tipo_buffer);
+    list_add(tipos, &tipo_uint32);
 
     enviar_paquete(obtener_memory_stick(num_stick)->socket, logger, datos, tipos);
     
