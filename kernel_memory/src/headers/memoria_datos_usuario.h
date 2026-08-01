@@ -89,8 +89,6 @@ void enviar_dato_a_stick(int socket, char* datos_enviar, int direccion_fisica, i
 
 void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido, int codigo_operacion);
 
-void esperar_respuesta_de_stick(int socket, t_log* logger, int codigo_esperado);
-
 // Funciones de envio y recepcion de datos entre la memoria de datos y usuario y el Kernel Scheduler
 void enviar_datos_a_scheduler(int pid, char* datos);
 

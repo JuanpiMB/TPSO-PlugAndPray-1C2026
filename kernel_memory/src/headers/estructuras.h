@@ -144,7 +144,6 @@ typedef struct {
     t_list* lista_pedidos_lectura_compactacion;
 
     t_swap* swap;
-    t_kernel_scheduler* kernel_scheduler;
 
     int id_lectura_global;
     int hilos_esperando_compactacion;
@@ -158,6 +157,7 @@ typedef struct {
     sem_t sem_esperar_compactacion;
     sem_t sem_esperar_segmento_compactacion;
     sem_t sem_pedidos_lectura_compactacion;
+    sem_t sem_esperar_escritura;
 
 } t_memoria_usuario_datos;
 

@@ -30,6 +30,7 @@ void inicializar_memoria_usuario_datos() {
     sem_init(&memoria_usuario_datos->sem_esperar_compactacion, 0, 0);
     sem_init(&memoria_usuario_datos->sem_esperar_segmento_compactacion, 0, 0);
     sem_init(&memoria_usuario_datos->sem_pedidos_lectura_compactacion, 0, 0);
+    sem_init(&memoria_usuario_datos->sem_esperar_escritura, 0, 0);
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -188,11 +189,9 @@ int asignar_segmento(int tam, int pid, int id){
 
     pthread_mutex_unlock(&contexto->mutex_contexto);
 
-    log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tam);
-
     free(pid_str);
 
-    return 1;
+    return 0;
 }
 
 void juntar_segmentos_vecinos(t_segmento* segmento){
@@ -468,7 +467,7 @@ void escribir_en_memoria(int direccion_fisica, char* datos, int tam, int pid){
 
         enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, tam_a_escribir);
 
-        esperar_respuesta_de_stick(stick->socket, logger, CONFIRMACION_ESCRITURA);
+        sem_wait(&memoria_usuario_datos->sem_esperar_escritura);
 
         free(datos_a_enviar);
         
@@ -1197,19 +1196,6 @@ void pedir_dato_a_stick(int socket, int direccion_fisica, int tam, int id_pedido
     list_destroy(tipos);
 }
 
-void esperar_respuesta_de_stick(int socket, t_log* logger, int codigo_esperado){
-    Paquete* paquete = recibir_datos(socket, logger);
-    if (paquete == NULL){
-        log_error(logger, "Error al recibir datos del Stick de memoria");
-        return;
-    }
-    int codigo_operacion = *(int*)paquete->campos[0].dato;
-    if (codigo_operacion != codigo_esperado){
-        log_error(logger, "Error: se esperaba el código de operación %d pero se recibió %d", codigo_esperado, codigo_operacion);
-    }
-    return;
-}
-
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
 // Funciones de envio y recepcion de datos entre la memoria de datos y usuario y el Kernel Scheduler
 
@@ -1217,7 +1203,7 @@ void enviar_datos_a_scheduler(int pid, char* datos){
     t_list* datos_a_enviar = list_create();
     t_list* tipos = list_create();
 
-    int codigo_operacion = PEDIDO_LECTURA_IO;
+    int codigo_operacion = RESPUESTA_LECTURA_IO;
     int tipo_codigo = INT;
     int tipo_pid = INT;
     int tipo_datos = CHAR_PTR;
@@ -1231,7 +1217,8 @@ void enviar_datos_a_scheduler(int pid, char* datos){
     list_add(datos_a_enviar, datos);
     list_add(tipos, &tipo_datos);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+
 
     list_destroy(datos_a_enviar);
     list_destroy(tipos);
@@ -1263,7 +1250,7 @@ void avisar_a_scheduler_de_compactacion(int pid, int tam, int id_segmento){
     list_add(datos_a_enviar, &id_segmento_a_enviar);
     list_add(tipos, &tipo_id_segmento);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
     
     list_destroy(datos_a_enviar);
     list_destroy(tipos);
@@ -1279,7 +1266,7 @@ void avisar_fin_de_compactacion_a_scheduler() {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
 
     list_destroy(datos);
     list_destroy(tipos);
@@ -1325,7 +1312,7 @@ void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
     list_add(datos, &codigo_operacion);
     list_add(tipos, &tipo_codigo_operacion);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
     
     list_destroy(datos);
     list_destroy(tipos);
@@ -1366,7 +1353,9 @@ void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado){
     list_add(datos_a_enviar, &resultado);
     list_add(tipos, &tipo_int);
 
-    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+    enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+
+    log_info(logger, "Se envió al scheduler el resultado de la asignación de segmento para el PID %d: %d", pid, resultado);
 
     list_destroy(datos_a_enviar);
     list_destroy(tipos);

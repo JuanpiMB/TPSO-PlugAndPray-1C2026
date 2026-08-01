@@ -304,7 +304,7 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 direccion_fisica = *(int*)paquete->campos[2].dato;
                 int tam = *(int*)paquete->campos[3].dato;
 
-                leer_en_memoria(direccion_fisica, pid, tam, LEER_DE_MEMORIA_IO, PEDIDO_LECTURA_IO);
+                leer_en_memoria(direccion_fisica, pid, tam, LEER_DE_MEMORIA_IO, LEER_DE_MEMORIA_IO);
 
                 break;
 
@@ -424,6 +424,7 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 
             case CONFIRMACION_ESCRITURA:{
                 log_info(logger, "Recibida confirmacion de escritura de memory stick en socket %d", memory_stick->socket);
+                sem_post(&memoria_usuario_datos->sem_esperar_escritura);
                 break;
             }
 
