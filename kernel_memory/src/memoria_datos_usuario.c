@@ -29,7 +29,6 @@ void inicializar_memoria_usuario_datos() {
 
     sem_init(&memoria_usuario_datos->sem_esperar_compactacion, 0, 0);
     sem_init(&memoria_usuario_datos->sem_esperar_segmento_compactacion, 0, 0);
-    sem_init(&memoria_usuario_datos->sem_pedidos_lectura_compactacion, 0, 0);
     sem_init(&memoria_usuario_datos->sem_esperar_escritura, 0, 0);
 }
 
@@ -194,19 +193,22 @@ int asignar_segmento(int tam, int pid, int id){
     return 0;
 }
 
-void juntar_segmentos_vecinos(t_segmento* segmento){
+void juntar_segmentos_vecinos(t_segmento* segmento) {
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
+    
+    _juntar_segmentos_vecinos_sin_lock(segmento);
+    
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
+}
 
+void _juntar_segmentos_vecinos_sin_lock(t_segmento* segmento) {
     bool _es_vecino(void* ptr){
-
         t_segmento* segmento_actual = (t_segmento*) ptr;
-
         return (segmento_actual->inicio + segmento_actual->tam == segmento->inicio) ||
                (segmento->inicio + segmento->tam == segmento_actual->inicio);
     }
 
-    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     t_list* lista_segmentos_vecinos = list_filter(memoria_usuario_datos->lista_segmentos_libres, _es_vecino);
-    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     int cant_vecinos = list_size(lista_segmentos_vecinos);
     if (cant_vecinos == 0){
@@ -215,22 +217,18 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
     }
 
     list_sort(lista_segmentos_vecinos, _menor_inicio);
-
     int tam_acum = 0;
     tam_acum = *(int*)list_fold(lista_segmentos_vecinos, &tam_acum, _sum_tam_segmento);
 
     if (segmento->inicio > ((t_segmento*)list_get(lista_segmentos_vecinos,0))->inicio){
         segmento->inicio = ((t_segmento*)list_get(lista_segmentos_vecinos,0))->inicio;
-    }
-    else{
+    } else {
         segmento->inicio = segmento->inicio;
     }
 
     segmento->tam += tam_acum;
 
-    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     remover_y_eliminar_elementos_de_sublista(lista_segmentos_vecinos, memoria_usuario_datos->lista_segmentos_libres);
-    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     list_destroy(lista_segmentos_vecinos);
 }
@@ -329,7 +327,7 @@ void compactacion(){
         t_contexto_proceso* contexto_a_compactar = info_segmento_a_compactar.contexto;
 
         if(info_segmento_a_compactar.segmento == NULL){
-            juntar_segmentos_vecinos(segmento_inicial);
+            _juntar_segmentos_vecinos_sin_lock(segmento_inicial);
             continue;
         }
 
@@ -349,7 +347,6 @@ void compactacion(){
         free(pedido->datos);
         free(pedido);
         
-        sem_post(&memoria_usuario_datos->sem_pedidos_lectura_compactacion);
     }
 
     pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
@@ -636,8 +633,6 @@ void agregar_datos_a_pedido_lectura(int id_pedido, char* datos_nuevos, int tam_d
         case LEER_DE_MEMORIA_COMPACTACION:
 
             sem_post(&memoria_usuario_datos->sem_esperar_segmento_compactacion);
-
-            sem_wait(&memoria_usuario_datos->sem_pedidos_lectura_compactacion);
 
             return;
             
@@ -1254,6 +1249,8 @@ void avisar_a_scheduler_de_compactacion(int pid, int tam, int id_segmento){
 
     list_add(datos_a_enviar, &id_segmento_a_enviar);
     list_add(tipos, &tipo_id_segmento);
+
+    log_info(logger, "Avisando al scheduler de la compactación del PID %d, tamaño %d y ID de segmento %d", pid, tam, id_segmento);
 
     enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
     

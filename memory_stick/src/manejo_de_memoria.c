@@ -59,6 +59,7 @@ void manejo_comunicacion(int socket){
                     responder_escritura(socket, true);
                     break;
                 case LEER_DE_MEMORIA_IO:
+                case LEER_DE_MEMORIA_COMPACTACION:
                 case LEER_DE_MEMORIA_SWAP:
                 case LEER_DE_MEMORIA_CPU:
                     int inicio_lectura = *(int*)paquete->campos[1].dato;

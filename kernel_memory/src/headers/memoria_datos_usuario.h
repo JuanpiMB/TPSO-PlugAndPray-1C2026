@@ -27,6 +27,8 @@ int asignar_segmento(int tam, int pid, int id);
 
 void juntar_segmentos_vecinos(t_segmento* segmento);
 
+void _juntar_segmentos_vecinos_sin_lock(t_segmento* segmento);
+
 int eliminar_segmento(int pid, int id_segmento);
 
 t_segmento* obtener_segmento_por_inicio(int inicio, t_list* lista_segmentos);

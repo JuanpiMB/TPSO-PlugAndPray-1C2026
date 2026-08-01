@@ -156,7 +156,6 @@ typedef struct {
     
     sem_t sem_esperar_compactacion;
     sem_t sem_esperar_segmento_compactacion;
-    sem_t sem_pedidos_lectura_compactacion;
     sem_t sem_esperar_escritura;
 
 } t_memoria_usuario_datos;
