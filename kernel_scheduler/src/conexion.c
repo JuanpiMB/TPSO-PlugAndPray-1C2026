@@ -101,6 +101,7 @@ void* generar_estructura_para_conexion(Paquete* paquete, int socket) {
         nueva_cpu->socket = socket;
         nueva_cpu->identificador = *(int*)paquete->campos[1].dato;
         nueva_cpu->ocupado = false;   // inicialmente libre
+        nueva_cpu->ejecutando_activamente = false;
         nueva_cpu->pid_actual = -1;
         pthread_mutex_init(&nueva_cpu->mutex_envio, NULL);
         

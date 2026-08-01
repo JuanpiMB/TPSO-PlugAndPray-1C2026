@@ -422,6 +422,7 @@ t_cpu* obtener_cpu_libre(){
         if (!cpu->ocupado) {
             cpu_libre = cpu;
             cpu->ocupado = true;
+            cpu_libre->ejecutando_activamente = true;
             break;
         }
     }

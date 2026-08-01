@@ -159,7 +159,7 @@ void* manejar_cpu(t_cpu* cpu) {
 
                 agregar_pedido_mem_alloc(pid, pcb, cpu);
                 enviar_escritura_mem_km(pid, id_segmento, tamano);
-                liberar_cpu(cpu);
+                cpu->ejecutando_activamente = false;
                 break;
             }
             case SYSCALL_MEM_FREE: {
@@ -355,6 +355,7 @@ t_pcb* buscar_y_remover_de_exec(int pid) {
 void liberar_cpu(t_cpu* cpu) {
     cancelar_timer_quantum(cpu);
     cpu->ocupado = false;
+    cpu->ejecutando_activamente = false;
     cpu->pid_actual = -1;
     sem_post(&sem_cpus_libres);
 }

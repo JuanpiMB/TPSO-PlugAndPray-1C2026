@@ -157,7 +157,6 @@ void execute(t_list* instruccion_decodificada, t_pcb* pcb) {
         }
         case EXIT:
             log_info(logger, "## PID: %d - Ejecutando: EXIT", pcb->pid);
-            actualizar_contexto();
             enviar_syscall(SYSCALL_EXIT, instruccion_decodificada);
             motivo_desalojo = MOTIVO_EXIT;
             desalojar_cpu = true;

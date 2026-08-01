@@ -108,8 +108,9 @@ void* manejar_kernel_memory() {
                     log_error(logger, "ASIGNACION_SEGMENTO: No se ha encontrado el pcb con el pid buscado %d", pid);
                     break;
                 }
-
-                if (resultado == 1) {
+                
+                // OJO: ASIGNACION_SEGMENTO usa 0=éxito/-1=fallo
+                if (resultado == 0) {
                     pthread_mutex_lock(&mutex_exec);
                     list_add(estados->lista_exec, pedido->pcb);
                     pthread_mutex_unlock(&mutex_exec);
@@ -117,12 +118,14 @@ void* manejar_kernel_memory() {
                     pthread_mutex_lock(&pedido->cpu->mutex_envio);
                     enviar_pcb(pedido->pcb, pedido->cpu->socket, logger);
                     pthread_mutex_unlock(&pedido->cpu->mutex_envio);
+                    pedido->cpu->ejecutando_activamente = true;
                 } else {
-                    log_error(logger, "SYSCALL_MEM_ALLOC falló para PID %d (resultado %d)", pid, resultado);
-                    // decisión de diseño pendiente: finalizar el proceso? el enunciado no lo especifica
+                    log_error(logger, "SYSCALL_MEM_ALLOC falló para PID %d (resultado %d) - finalizando proceso", pid, resultado);
+                    enviar_eliminar_proceso(pedido->pcb->pid);
+                    free(pedido->pcb->path_programa);
+                    free(pedido->pcb);
+                    liberar_cpu(pedido->cpu);
                 }
-                
-                log_info(logger, "Compactacion");//eliminar
 
                 eliminar_pedido_mem_alloc(pid);
                 break;

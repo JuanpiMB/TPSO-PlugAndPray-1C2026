@@ -42,6 +42,7 @@ typedef struct Cpu {
     bool ocupado;
     int pid_actual;
     pthread_mutex_t mutex_envio;//para que se envie solo un paquete a la vez
+    bool ejecutando_activamente;  // true solo mientras hay ciclo de instrucciones corriendo de verdad
 } t_cpu;
 
 typedef struct KernelMemory{
