@@ -35,6 +35,8 @@ t_info_busqueda obtener_info_por_inicio(int inicio);
 
 void compactacion();
 
+void loggear_estado_de_memoria();
+
 // Funciones sobre memoria fisica de los sticks
 int obtener_inicio_stick(t_memory_stick* stick);
 
@@ -92,7 +94,7 @@ void esperar_respuesta_de_stick(int socket, t_log* logger, int codigo_esperado);
 // Funciones de envio y recepcion de datos entre la memoria de datos y usuario y el Kernel Scheduler
 void enviar_datos_a_scheduler(int pid, char* datos);
 
-void avisar_a_scheduler_de_compactacion();
+void avisar_a_scheduler_de_compactacion(int pid, int tam, int id_segmento);
 
 void avisar_fin_de_compactacion_a_scheduler();
 
@@ -101,6 +103,8 @@ void enviar_tam_a_scheduler(int tam);
 void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick);
 
 void avisar_fin_escritura_io(int pid);
+
+void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado);
 
 // Funciones de swap
 void pedir_segmentos_para_mover_a_swap(char* pid);

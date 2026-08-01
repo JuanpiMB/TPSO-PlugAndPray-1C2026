@@ -43,7 +43,6 @@ void manejar_cliente(void *socket_cliente) {
 
 void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
     TipoConexion modulo = *(TipoConexion*)paquete->campos[0].dato;
-    log_info(logger, "modulo: %i", modulo);
     switch (modulo)
     {
     case NUEVA_CPU:
@@ -60,7 +59,6 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
 
         break;
     case NUEVA_KERNEL_SCHEDULER:
-        log_info(logger, "Nueva scheduler");
         memoria_instrucciones_contextos->kernel_scheduler = malloc(sizeof(t_kernel_scheduler));
         memoria_instrucciones_contextos->kernel_scheduler->socket = socket_cliente;
 
@@ -75,6 +73,8 @@ void generar_estructuras_modulos(Paquete* paquete, int socket_cliente){
         nueva_memory_stick->tam = 0;
 
         list_add(memoria_usuario_datos->lista_sticks, nueva_memory_stick);
+
+        log_info(logger, "Cantidad de memory sticks conectadas: %d", list_size(memoria_usuario_datos->lista_sticks));
 
         generar_hilo_nuevo_memory_stick(nueva_memory_stick);
 
@@ -115,11 +115,7 @@ void generar_hilo_nueva_cpu(t_cpu* cpu) {
 void generar_hilo_nuevo_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
     log_info(logger, "## Kernel Scheduler Conectado - FD de socket: %d", kernel_scheduler->socket);
     pthread_t hilo_kernel_scheduler;
-    if (pthread_create(&hilo_kernel_scheduler, NULL, (void*) manejar_peticiones_kernel_scheduler, kernel_scheduler) != 0) {
-        log_error(logger, "Error al crear el hilo para manejar la conexion Kernel Scheduler en socket %d", kernel_scheduler->socket);
-        free(kernel_scheduler);
-        return;
-    }
+    pthread_create(&hilo_kernel_scheduler, NULL, (void*) manejar_peticiones_kernel_scheduler, kernel_scheduler);
     pthread_detach(hilo_kernel_scheduler);
 }
 
@@ -127,7 +123,6 @@ void generar_hilo_nuevo_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 // Funciones de manejo de conexion de la memoria de usuario y datos
 
 void generar_hilo_nuevo_memory_stick(t_memory_stick* memory_stick) {
-    log_info(logger, "## Memory Stick de tamaño %d Conectada", memory_stick->tam);
     pthread_t hilo_memory_stick;
     if (pthread_create(&hilo_memory_stick, NULL, (void*) manejar_peticiones_memory_stick, memory_stick) != 0) {
         log_error(logger, "Error al crear el hilo para manejar la conexion Memory Stick en socket %d", memory_stick->socket);

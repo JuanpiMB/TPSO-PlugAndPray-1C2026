@@ -24,6 +24,8 @@ void inicializar_memoria_usuario_datos() {
     memoria_usuario_datos->tabla_proceso_desuspendiendose = NULL;
 
     pthread_mutex_init(&memoria_usuario_datos->mutex_desuspension, NULL);
+    pthread_mutex_init(&memoria_usuario_datos->mutex_lista_sticks, NULL);
+    pthread_mutex_init(&memoria_usuario_datos->mutex_lista_segmentos_libres, NULL);
 
     sem_init(&memoria_usuario_datos->sem_esperar_compactacion, 0, 0);
     sem_init(&memoria_usuario_datos->sem_esperar_segmento_compactacion, 0, 0);
@@ -46,7 +48,9 @@ int tam_libre_memoria (){
 
     int tam_libre = 0;
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     list_fold(memoria_usuario_datos->lista_segmentos_libres, &tam_libre, _sum_tam_segmento);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     return tam_libre;
 }
@@ -70,7 +74,9 @@ void agregar_segmento_libre(int tam){
     segmento->inicio = tam_maximo_memoria() - tam;
     segmento->tam = tam;
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     list_add(memoria_usuario_datos->lista_segmentos_libres, segmento);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     
     juntar_segmentos_vecinos(segmento);
 }
@@ -106,8 +112,10 @@ t_segmento* ocupar_segmento_libre(t_segmento* segmento_libre, int tam, int id){
     segmento_libre->inicio += tam;
     segmento_libre->tam -= tam;
     if (segmento_libre->tam == 0){
+        pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
         list_remove_element(memoria_usuario_datos->lista_segmentos_libres, segmento_libre);
         free(segmento_libre);
+        pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     }
 
     return nuevo_segmento_ocupado;
@@ -126,12 +134,14 @@ int asignar_segmento(int tam, int pid, int id){
 
         case BEST_FIT:
 
+            pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
             list_sort(memoria_usuario_datos->lista_segmentos_libres, _menor_tam);
 
             break;
 
         case WORST_FIT:
 
+            pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
             list_sort(memoria_usuario_datos->lista_segmentos_libres, _mayor_tam);
 
             break;
@@ -140,12 +150,14 @@ int asignar_segmento(int tam, int pid, int id){
             return -1;   
     }
 
+
     segmento_asignable = encontrar_segmento_asignable(tam, memoria_usuario_datos->lista_segmentos_libres);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     if (segmento_asignable == NULL){
         log_error(logger, "No se encontró un segmento asignable para el tamaño solicitado: %d", tam);
 
         if (chequear_si_hay_suficiente_espacio(tam)){
-            avisar_a_scheduler_de_compactacion();
+            avisar_a_scheduler_de_compactacion(pid, tam, id);
             return 2;
         }
 
@@ -176,6 +188,8 @@ int asignar_segmento(int tam, int pid, int id){
 
     pthread_mutex_unlock(&contexto->mutex_contexto);
 
+    log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id, tam);
+
     free(pid_str);
 
     return 1;
@@ -191,7 +205,9 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
                (segmento->inicio + segmento->tam == segmento_actual->inicio);
     }
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     t_list* lista_segmentos_vecinos = list_filter(memoria_usuario_datos->lista_segmentos_libres, _es_vecino);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     int cant_vecinos = list_size(lista_segmentos_vecinos);
     if (cant_vecinos == 0){
@@ -201,7 +217,7 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
 
     list_sort(lista_segmentos_vecinos, _menor_inicio);
 
-    int tam_acum;
+    int tam_acum = 0;
     tam_acum = *(int*)list_fold(lista_segmentos_vecinos, &tam_acum, _sum_tam_segmento);
 
     if (segmento->inicio > ((t_segmento*)list_get(lista_segmentos_vecinos,0))->inicio){
@@ -213,7 +229,9 @@ void juntar_segmentos_vecinos(t_segmento* segmento){
 
     segmento->tam += tam_acum;
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     remover_y_eliminar_elementos_de_sublista(lista_segmentos_vecinos, memoria_usuario_datos->lista_segmentos_libres);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     list_destroy(lista_segmentos_vecinos);
 }
@@ -241,7 +259,9 @@ void eliminar_segmento(int pid, int id_segmento){
 
     segmento_eliminar->id = -1;
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     list_add(memoria_usuario_datos->lista_segmentos_libres, segmento_eliminar);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     juntar_segmentos_vecinos(segmento_eliminar);
 }
@@ -282,15 +302,20 @@ t_info_busqueda obtener_info_por_inicio(int inicio) {
 
 void compactacion(){
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     int tam_lista = list_size(memoria_usuario_datos->lista_segmentos_libres);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     if (tam_lista == 0 || tam_lista == 1){
         return;
     }
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     list_sort(memoria_usuario_datos->lista_segmentos_libres, _menor_inicio);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
 
     pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     while(list_size(memoria_usuario_datos->lista_segmentos_libres) > 1){
 
         t_segmento* segmento_inicial = (t_segmento*) list_get(memoria_usuario_datos->lista_segmentos_libres, 0);
@@ -327,9 +352,62 @@ void compactacion(){
         sem_post(&memoria_usuario_datos->sem_pedidos_lectura_compactacion);
     }
 
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
     pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 }
 
+void loggear_estado_de_memoria() {
+    // 1. Obtenemos los tamaños globales usando tus funciones auxiliares
+    int max_mem = tam_maximo_memoria();
+    int libre_mem = tam_libre_memoria();
+
+    log_info(logger, "========== ESTADO DE LA MEMORIA ==========");
+    log_info(logger, "Tamaño Total: %d bytes | Tamaño Libre: %d bytes", max_mem, libre_mem);
+    log_info(logger, "------------------------------------------");
+
+    // 2. Creamos una lista temporal para unificar todos los segmentos
+    t_list* todos_los_segmentos = list_create();
+
+    // Agregamos los segmentos libres
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
+    list_add_all(todos_los_segmentos, memoria_usuario_datos->lista_segmentos_libres);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_segmentos_libres);
+
+    // 3. Extraemos los segmentos ocupados de los procesos
+    pthread_mutex_lock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+    t_list* contextos = dictionary_elements(memoria_instrucciones_contextos->diccionario_contextos_ejecucion);
+    
+    for (int i = 0; i < list_size(contextos); i++) {
+        t_contexto_proceso* contexto_actual = list_get(contextos, i);
+        
+        // Bloqueamos el contexto individual para lectura segura
+        pthread_mutex_lock(&contexto_actual->mutex_contexto);
+        list_add_all(todos_los_segmentos, contexto_actual->tabla_segmentos->segmentos);
+        pthread_mutex_unlock(&contexto_actual->mutex_contexto);
+    }
+    pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
+
+    // 4. Ordenamos la lista unificada físicamente por su dirección de inicio
+    list_sort(todos_los_segmentos, _menor_inicio);
+
+    // 5. Imprimimos el mapa ordenado
+    for (int i = 0; i < list_size(todos_los_segmentos); i++) {
+        t_segmento* seg = list_get(todos_los_segmentos, i);
+        
+        // Sabemos que es libre porque le asignaste ID -1 al crearlos
+        if (seg->id == -1) {
+            log_info(logger, "[Base: %4d] | Estado: LIBRE   | Tamaño: %4d", seg->inicio, seg->tam);
+        } else {
+            log_info(logger, "[Base: %4d] | Estado: OCUPADO | Tamaño: %4d | ID Seg: %d", seg->inicio, seg->tam, seg->id);
+        }
+    }
+
+    log_info(logger, "==========================================");
+
+    // Limpiamos las estructuras temporales (sin hacer free de los elementos internos)
+    list_destroy(contextos);
+    list_destroy(todos_los_segmentos);
+}
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------
 // Funciones sobre memoria fisica de los sticks
@@ -1159,15 +1237,31 @@ void enviar_datos_a_scheduler(int pid, char* datos){
     list_destroy(tipos);
 }
 
-void avisar_a_scheduler_de_compactacion(){
+void avisar_a_scheduler_de_compactacion(int pid, int tam, int id_segmento){
     t_list* datos_a_enviar = list_create();
     t_list* tipos = list_create();
 
     int codigo_operacion = COMPACTACION;
     int tipo_codigo = INT;
+    int tipo_pid = INT;
+    int tipo_tam = INT;
+    int tipo_id_segmento = INT;
+
+    int pid_a_enviar = pid;
+    int tam_a_enviar = tam;
+    int id_segmento_a_enviar = id_segmento;
 
     list_add(datos_a_enviar, &codigo_operacion);
     list_add(tipos, &tipo_codigo);
+
+    list_add(datos_a_enviar, &pid_a_enviar);
+    list_add(tipos, &tipo_pid);
+
+    list_add(datos_a_enviar, &tam_a_enviar);
+    list_add(tipos, &tipo_tam);
+
+    list_add(datos_a_enviar, &id_segmento_a_enviar);
+    list_add(tipos, &tipo_id_segmento);
 
     enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
     
@@ -1204,7 +1298,6 @@ void enviar_tam_a_scheduler(int tam) {
     list_add(datos, &tam);
     list_add(tipos, &tipo_codigo_operacion);
     //log_info(logger, "Socker: %i, Codigo operacion: %i, Datos: %s, Tipos: %s", memoria_usuario_datos->kernel_scheduler->socket, codigo_operacion, datos, tipos);
-    log_info(logger, "Hola");
 
     enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
 
@@ -1215,6 +1308,10 @@ void enviar_tam_a_scheduler(int tam) {
 void protocolo_desconexion_memory_stick(t_memory_stick* memory_stick) {
 
     log_info(logger, "Desconexión de la memory stick en socket %d", memory_stick->socket);
+
+    pthread_mutex_lock(&memoria_usuario_datos->mutex_lista_sticks);
+    list_remove_element(memoria_usuario_datos->lista_sticks, memory_stick);
+    pthread_mutex_unlock(&memoria_usuario_datos->mutex_lista_sticks);
 
     close(memory_stick->socket);
     free(memory_stick);
@@ -1250,5 +1347,27 @@ void avisar_fin_escritura_io(int pid){
     enviar_paquete(memoria_instrucciones_contextos->kernel_scheduler->socket, logger, datos, tipos);
 
     list_destroy(datos);
+    list_destroy(tipos);
+}
+
+void avisar_a_scheduler_de_asignacion_segmento(int pid, int resultado){
+    t_list* datos_a_enviar = list_create();
+    t_list* tipos = list_create();
+
+    int codigo_operacion = ASIGNACION_SEGMENTO;
+    int tipo_int = INT;
+
+    list_add(datos_a_enviar, &codigo_operacion);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos_a_enviar, &pid);
+    list_add(tipos, &tipo_int);
+
+    list_add(datos_a_enviar, &resultado);
+    list_add(tipos, &tipo_int);
+
+    enviar_paquete(memoria_usuario_datos->kernel_scheduler->socket, logger, datos_a_enviar, tipos);
+
+    list_destroy(datos_a_enviar);
     list_destroy(tipos);
 }

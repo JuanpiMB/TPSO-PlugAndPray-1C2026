@@ -54,11 +54,11 @@ bool chequear_configuracion(t_config* config, t_log* logger_debug) {
         log_error(logger_debug, "No se encontro la propiedad LOG_LEVEL en el archivo de configuracion");
         return false;
     }
-    return true;
     if (config_has_property(config, "MEMORY_DELAY") == false) {
         log_error(logger_debug, "No se encontro la propiedad MEMORY_DELAY en el archivo de configuracion");
         return false;
     }
+    return true;
 }
 
 bool chequear_validez_configuracion(t_log* logger_debug) {

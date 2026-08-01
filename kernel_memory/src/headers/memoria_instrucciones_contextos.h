@@ -20,6 +20,8 @@ void eliminar_proceso(char* pid_str);
 
 void actualizar_contexto(Paquete* paquete, t_contexto_proceso* contexto);
 
+void loggear_estado_contextos();
+
 // Funciones de manejo de instrucciones
 bool validar_pc(t_contexto_proceso* contexto, int pc);
 

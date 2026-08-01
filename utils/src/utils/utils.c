@@ -460,6 +460,6 @@ void enviar_identificacion_modulo(int socket, TipoConexion tipo, t_log* logger, 
     if (!enviado) {
         log_error(logger, "Error al enviar la identificación del módulo");
     } else {
-        log_info(logger, "Identificación del módulo enviada correctamente");
+        log_debug(logger, "Identificación del módulo enviada correctamente");
     }
 }

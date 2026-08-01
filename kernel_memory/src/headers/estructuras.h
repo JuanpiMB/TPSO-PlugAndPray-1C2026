@@ -152,6 +152,8 @@ typedef struct {
     t_tabla_segmentos* tabla_proceso_desuspendiendose;
 
     pthread_mutex_t mutex_desuspension;
+    pthread_mutex_t mutex_lista_sticks;
+    pthread_mutex_t mutex_lista_segmentos_libres;
     
     sem_t sem_esperar_compactacion;
     sem_t sem_esperar_segmento_compactacion;

@@ -14,13 +14,12 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
     enviar_msticks_a_cpu(cpu);
     enviar_tam_max_segmento(cpu->socket);
 
-    while(cpu->conectada){
-
-        log_info(logger, "Conectada la cpu");       
+    while(cpu->conectada){       
 
         paquete = recibir_datos(cpu->socket, logger);
         if(paquete == NULL){
             desconectar_cpu(cpu);
+            return;
         }
 
         int codigo_operacion = *(int*)paquete->campos[0].dato;
@@ -85,7 +84,7 @@ void manejar_peticiones_cpu(t_cpu* cpu) {
                 pthread_mutex_unlock(&memoria_instrucciones_contextos->mutex_diccionario_contextos_ejecucion);
 
                 enviar_contexto(contexto, cpu->socket, logger);
-                log_info(logger, "Contexto enviado");
+                log_info(logger, "Contexto enviado %s", pid_str);
                 pthread_mutex_unlock(&contexto->mutex_contexto);
 
                 break;
@@ -189,7 +188,7 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
         paquete = recibir_datos(kernel_scheduler->socket, logger);
         if(paquete == NULL){
             desconectar_kernel_scheduler(kernel_scheduler);
-            log_error(logger, "Error al recibir datos del Kernel Scheduler en socket %d", kernel_scheduler->socket);
+            return;
         }
 
         codigo_operacion = *(int*)paquete->campos[0].dato;
@@ -220,7 +219,9 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 log_info(logger, "## PID: %d - Proceso Creado", pid);
 
-                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);                
+                enviar_confirmacion_proceso_creado(kernel_scheduler->socket, pid, true);
+                
+                loggear_estado_contextos();
 
                 break;
 
@@ -232,6 +233,10 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 eliminar_proceso(pid_str);
 
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
+
                 break;
 
             case CREAR_SEGMENTO:
@@ -240,8 +245,24 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 id_segmento = *(int*)paquete->campos[2].dato;
                 tam_segmento = *(int*)paquete->campos[3].dato;
 
-                log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tam_segmento);
-                asignar_segmento(tam_segmento, pid, id_segmento);
+                
+                int resultado_segmento = asignar_segmento(tam_segmento, pid, id_segmento);
+
+                if(resultado_segmento == 0){
+                    log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_segmento, tam_segmento);
+                    avisar_a_scheduler_de_asignacion_segmento(pid, resultado_segmento);
+                }
+                else if(resultado_segmento == -1){
+                    log_error(logger, "No hay suficiente espacio libre en memoria para el tamaño solicitado: %d", tam_segmento);
+                    avisar_a_scheduler_de_asignacion_segmento(pid, resultado_segmento);
+                }
+                else if(resultado_segmento == 2){
+                    log_info(logger, "Se solicitó compactación para el PID %d y el segmento %d", pid, id_segmento);
+                }
+
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
 
                 break;
 
@@ -251,12 +272,18 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
                 id_segmento = *(int*)paquete->campos[2].dato;
 
                 eliminar_segmento(pid, id_segmento);
+                
+                loggear_estado_de_memoria();
+
+                loggear_estado_contextos();
 
                 break;
 
             case PONER_SWAP:
 
                 pid = *(int*)paquete->campos[1].dato;
+
+                pid_str = string_itoa(pid);
 
                 pedir_segmentos_para_mover_a_swap(pid_str);
 
@@ -304,6 +331,8 @@ void manejar_peticiones_kernel_scheduler(t_kernel_scheduler* kernel_scheduler) {
 
                 avisar_fin_de_compactacion_a_scheduler();
 
+                loggear_estado_de_memoria();
+
                 break;
 
             default:
@@ -348,12 +377,12 @@ void* manejar_peticiones_memory_stick(t_memory_stick* memory_stick) {
                 memory_stick->tam = tam;
 
                 agregar_segmento_libre(tam);
-                log_info(logger, "Tamaño stick: %i", tam);
+                log_info(logger, "## Memory Stick de tamaño %d Conectada", memory_stick->tam);
                 enviar_tam_a_scheduler(tam);
                 
                 envio_mstick_a_cpus(memory_stick->tam);
 
-                log_info(logger, "Recibido tamaño de memory stick: %d bytes en socket %d", tam, memory_stick->socket);
+                loggear_estado_de_memoria();
 
                 break;
 
