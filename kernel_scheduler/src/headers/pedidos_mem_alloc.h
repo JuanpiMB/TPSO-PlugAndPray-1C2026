@@ -20,4 +20,6 @@ void agregar_pedido_mem_alloc(int pid, t_pcb* pcb, t_cpu* cpu);
 t_pedido_mem_alloc* buscar_pedido_mem_alloc(int pid);
 void eliminar_pedido_mem_alloc(int pid);
 
+void enviar_escritura_mem_km(int pid, int id_segmento, int tamano);
+
 #endif /* _HEADERS_PEDIDOS_MEM_ALLOC_H_ */

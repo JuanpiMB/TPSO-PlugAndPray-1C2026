@@ -1,5 +1,7 @@
 #include <headers/kernel_memory_handler.h>
 
+t_segmento_devuelto_compactacion seg_devuelto;
+
 void* manejar_kernel_memory() {
     log_info(logger, "Valor de NUEVA_KERNEL_SCHEDULER: %d", NUEVA_KERNEL_SCHEDULER); // debugging
     log_info(logger, "Manejando conexión con Kernel Memory en socket %d", kernel_memory->socket);
@@ -8,6 +10,10 @@ void* manejar_kernel_memory() {
     // HARDCODEADO PORQUE SINO A VECES FUNCIONA Y A VECES RECIBE 0
     enviar_identificacion_modulo(kernel_memory->socket, NUEVA_KERNEL_SCHEDULER, logger, NULL);
     
+    seg_devuelto.pid = -1;
+    seg_devuelto.num_segmento = -1;
+    seg_devuelto.tam = -1;
+
     while (1) {
         Paquete* paquete = recibir_datos(kernel_memory->socket, logger);
         if (paquete == NULL) {
@@ -49,6 +55,10 @@ void* manejar_kernel_memory() {
                 break;
             }
             case COMPACTACION:{
+                seg_devuelto.pid = *(int*)paquete->campos[1].dato;
+                seg_devuelto.tam = *(int*)paquete->campos[2].dato;
+                seg_devuelto.num_segmento = *(int*)paquete->campos[3].dato;
+
                 pthread_mutex_lock(&mutex_compactando);
                 compactando = true;
                 pthread_mutex_unlock(&mutex_compactando);
@@ -84,6 +94,7 @@ void* manejar_kernel_memory() {
 
                 log_info(logger, "## Fin de compactación");
                 sem_post(&sem_fin_compactacion);
+                enviar_escritura_mem_km(seg_devuelto.pid, seg_devuelto.num_segmento, seg_devuelto.tam);
                 //no hace nada mas porque todos los procesos estan en ready y las cpus libres, entonces ya entrarian de vuelta a ejecutarse en el 
                 //planificador de corto plazo
                 break;

@@ -158,7 +158,7 @@ void* manejar_cpu(t_cpu* cpu) {
                 }
 
                 agregar_pedido_mem_alloc(pid, pcb, cpu);
-                enviar_mem_alloc_km(pid, id_segmento, tamano);
+                enviar_escritura_mem_km(pid, id_segmento, tamano);
                 liberar_cpu(cpu);
                 break;
             }
@@ -436,26 +436,6 @@ void envio_paquete_io_stdin(int pid, int tamano){
     list_add(tipos, &tipo_int);
 
     enviar_paquete(io_stdin->socket, logger, datos, tipos);
-    list_destroy(datos);
-    list_destroy(tipos);
-}
-
-void enviar_mem_alloc_km(int pid, int id_segmento, int tamano){
-    t_list* datos = list_create();
-    t_list* tipos = list_create();
-    int tipo_int = INT;
-    int codigo_operacion = CREAR_SEGMENTO;
-
-    list_add(datos, &codigo_operacion);
-    list_add(tipos, &tipo_int);
-    list_add(datos, &pid);
-    list_add(tipos, &tipo_int);
-    list_add(datos, &id_segmento);
-    list_add(tipos, &tipo_int);
-    list_add(datos, &tamano);
-    list_add(tipos, &tipo_int);
-
-    enviar_paquete(kernel_memory->socket, logger, datos, tipos);
     list_destroy(datos);
     list_destroy(tipos);
 }

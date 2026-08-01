@@ -8,6 +8,11 @@
 #include <headers/pedidos_mem_alloc.h>
 #include "headers/planificador_corto_plazo.h"
 
+typedef struct {
+    int pid;
+    int tam;
+    int num_segmento;
+}t_segmento_devuelto_compactacion;
 
 
 

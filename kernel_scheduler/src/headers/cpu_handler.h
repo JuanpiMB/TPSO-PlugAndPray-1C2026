@@ -20,7 +20,6 @@ bool envio_paquete_io_sleep(int pid, int tiempo);
 void envio_paquete_io_stdout(int pid, char* mensaje, int tamano);
 void envio_pedido_lectura_KM(int pid, int dir_fisica, int tamano);
 void envio_paquete_io_stdin(int pid, int tamano);
-void enviar_mem_alloc_km(int pid, int id_segmento, int tamano);
 
 
 #endif /* HEADERS_CPU_HANDLER_H */
