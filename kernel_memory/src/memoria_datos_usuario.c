@@ -460,12 +460,14 @@ void escribir_en_memoria(int direccion_fisica, char* datos, int tam, int pid){
             tam_a_escribir = tam;
         }
 
+        int offset_local = direccion_fisica - obtener_inicio_stick(stick);
+
         char* datos_a_enviar = malloc(tam_a_escribir);
         memcpy(datos_a_enviar, datos, tam_a_escribir);
 
         log_info(logger, "## PID %d - Escritura - Dirección física: %d - Tamaño: %d", pid, direccion_fisica, tam_a_escribir);
 
-        enviar_dato_a_stick(stick->socket, datos_a_enviar, direccion_fisica, tam_a_escribir);
+        enviar_dato_a_stick(stick->socket, datos_a_enviar, offset_local, tam_a_escribir);
 
         sem_wait(&memoria_usuario_datos->sem_esperar_escritura);
 
@@ -494,9 +496,11 @@ void leer_en_memoria(int direccion_fisica, int pid, int tam, int codigo_operacio
             tam_a_leer = tam;
         }
 
+        int offset_local = direccion_fisica - obtener_inicio_stick(stick);
+
         log_info(logger, "## PID %d - Lectura - Dirección física: %d - Tamaño: %d", pid, direccion_fisica, tam_a_leer);
 
-        pedir_dato_a_stick(stick->socket, direccion_fisica, tam_a_leer, pedido->id, codigo_operacion);
+        pedir_dato_a_stick(stick->socket, offset_local, tam_a_leer, pedido->id, codigo_operacion);
 
         direccion_fisica += tam_a_leer;
         tam -= tam_a_leer;
